@@ -1,0 +1,87 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.AuditLog>
+
+@{
+    ViewBag.Title = "سجلات التدقيق";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="fw-bold text-dark">
+        <i class="bi bi-shield-check text-primary me-2"></i> سجلات تدقيق النظام
+    </h4>
+    <span class="badge bg-secondary">آخر 100 عملية</span>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="py-3 ps-4">الوقت والتاريخ</th>
+                        <th class="py-3">المستخدم</th>
+                        <th class="py-3">الإجراء</th>
+                        <th class="py-3">التفاصيل</th>
+                        <th class="py-3">IP Address</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var log in Model)
+                        {
+                            <tr>
+                                <td class="ps-4 text-muted small" dir="ltr">
+                                    @log.Timestamp.ToString("yyyy-MM-dd HH:mm:ss")
+                                </td>
+                                <td>
+                                    @if (log.User != null)
+                                    {
+                                        <div class="d-flex align-items-center">
+                                            <div class="fw-bold text-dark">@log.User.FullName</div>
+                                        </div>
+                                        <div class="small text-muted">@log.User.Username</div>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">نظام / غير معروف</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (log.Action.Contains("حذف") || log.Action.Contains("Delete"))
+                                    {
+                                        <span class="badge bg-danger bg-opacity-10 text-danger">@log.Action</span>
+                                    }
+                                    else if (log.Action.Contains("تعديل") || log.Action.Contains("Edit"))
+                                    {
+                                        <span class="badge bg-warning bg-opacity-10 text-warning">@log.Action</span>
+                                    }
+                                    else if (log.Action.Contains("إضافة") || log.Action.Contains("Create"))
+                                    {
+                                        <span class="badge bg-success bg-opacity-10 text-success">@log.Action</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-info bg-opacity-10 text-info">@log.Action</span>
+                                    }
+                                </td>
+                                <td class="text-wrap" style="max-width: 300px;">
+                                    <small>@log.Details</small>
+                                </td>
+                                <td class="font-monospace small text-secondary">
+                                    @log.IpAddress
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-muted">لا توجد سجلات لعرضها حالياً</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

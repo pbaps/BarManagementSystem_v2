@@ -1,0 +1,64 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.StampSalesReportViewModel
+@{
+    ViewBag.Title = "تقرير حركة مبيعات الطوابع";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="card shadow-sm border-0 rounded-4 mb-4">
+        <div class="card-header py-3 bg-white border-bottom">
+            <h5 class="m-0 fw-bold text-primary"><i class="bi bi-graph-up-arrow me-2"></i> تقرير تفصيلي لمبيعات الطوابع</h5>
+        </div>
+        <div class="card-body p-4">
+            @using (Html.BeginForm("SalesReport", "StampSales", new { area = "Admin" }, FormMethod.Get, new { @class = "row g-3 mb-4 p-3 bg-light rounded border" }))
+            {
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">من تاريخ</label>
+                    @Html.TextBoxFor(m => m.FromDate, "{0:yyyy-MM-dd}", new { @class = "form-control", type = "date" })
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">إلى تاريخ</label>
+                    @Html.TextBoxFor(m => m.ToDate, "{0:yyyy-MM-dd}", new { @class = "form-control", type = "date" })
+                </div>
+                if (ViewBag.ContractorsList != null)
+                {
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">المتعهد البائع</label>
+                        @Html.DropDownListFor(m => m.ContractorId, (SelectList)ViewBag.ContractorsList, "-- الكل --", new { @class = "form-select" })
+                    </div>
+                }
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100 fw-bold"><i class="bi bi-search me-1"></i> استعلام</button>
+                </div>
+            }
+
+            <div class="row mb-4 g-3">
+                <div class="col-md-3"><div class="p-3 bg-primary bg-opacity-10 text-primary rounded border border-primary text-center"><h6>إجمالي المبيعات</h6><h4 class="fw-bold m-0">@Model.TotalQuantity طابع</h4></div></div>
+                <div class="col-md-3"><div class="p-3 bg-success bg-opacity-10 text-success rounded border border-success text-center"><h6>القيمة الإجمالية</h6><h4 class="fw-bold m-0">@Model.TotalValue.ToString("N2") ₪</h4></div></div>
+                <div class="col-md-3"><div class="p-3 bg-warning bg-opacity-10 text-dark rounded border border-warning text-center"><h6>إجمالي حصة المحامين</h6><h4 class="fw-bold m-0">@Model.TotalLawyerShare.ToString("N2") ₪</h4></div></div>
+                <div class="col-md-3"><div class="p-3 bg-info bg-opacity-10 text-info rounded border border-info text-center"><h6>إجمالي حصة النقابة</h6><h4 class="fw-bold m-0">@Model.TotalBarShare.ToString("N2") ₪</h4></div></div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover table-sm text-center align-middle">
+                    <thead class="table-light">
+                        <tr><th>التاريخ</th><th>المتعهد</th><th>المحامي المشتري</th><th>رقم الطابع</th><th>القيمة</th><th>حصة المحامي</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var s in Model.Sales)
+                        {
+                            <tr>
+                                <td>@s.SaleDate.ToString("yyyy/MM/dd HH:mm")</td>
+                                <td>@s.ContractorName</td>
+                                <td class="fw-bold text-primary">@s.LawyerName</td>
+                                <td>@s.SerialNumber</td>
+                                <td>@s.Value.ToString("N2")</td>
+                                <td class="text-success fw-bold">@s.LawyerShare.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

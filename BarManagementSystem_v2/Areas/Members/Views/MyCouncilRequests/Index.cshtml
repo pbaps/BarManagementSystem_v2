@@ -1,0 +1,91 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.AgendaItem>
+@{
+    ViewBag.Title = "متابعة طلبات المجلس";
+    Layout = "~/Areas/Members/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold text-dark"><i class="bi bi-mailbox2 text-primary me-2"></i> طلباتي المرفوعة للمجلس</h4>
+        <a href="@Url.Action("Create")" class="btn btn-primary rounded-pill fw-bold shadow-sm"><i class="bi bi-plus-lg me-1"></i> تقديم طلب جديد</a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {<div class="alert alert-success shadow-sm rounded-4 border-0 mb-4"><i class="bi bi-check-circle-fill me-2"></i>@TempData["SuccessMessage"]</div>}
+
+    <div class="row g-4">
+        @foreach (var item in Model)
+        {
+            // 💡 المترجم الذكي لحالة القرار من الإنجليزية للعربية
+            string decisionAr = item.CouncilDecisionType;
+            if (decisionAr == "Pending") { decisionAr = "قيد الانتظار"; }
+            else if (decisionAr == "Approved") { decisionAr = "موافق عليه"; }
+            else if (decisionAr == "Rejected") { decisionAr = "مرفوض"; }
+            else if (decisionAr == "Deferred") { decisionAr = "مؤجل"; }
+            else if (string.IsNullOrEmpty(decisionAr)) { decisionAr = "قيد الدراسة"; }
+
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border-0 shadow-sm rounded-4 position-relative overflow-hidden">
+                    <!-- الشريط الجانبي لتوضيح الحالة -->
+                    <div class="position-absolute top-0 bottom-0 start-0" style="width: 5px; background-color: @(item.IsVisibleToRequester ? "#198754" : (item.IsApprovedForAgenda ? "#0dcaf0" : "#ffc107"));"></div>
+
+                    <div class="card-body p-4 ps-5">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <span class="badge bg-light text-dark border font-monospace">طلب رقم #@item.Id</span>
+
+                            @if (item.IsVisibleToRequester)
+                            {
+                                <span class="badge bg-success rounded-pill"><i class="bi bi-check-all me-1"></i> صدر القرار</span>
+                            }
+                            else if (item.IsApprovedForAgenda)
+                            {
+                                <span class="badge bg-info text-dark rounded-pill"><i class="bi bi-calendar-check me-1"></i> مُدرج بالجلسة</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning text-dark rounded-pill"><i class="bi bi-hourglass-split me-1"></i> قيد المراجعة</span>
+                            }
+                        </div>
+
+                        <h5 class="fw-bold text-dark mt-3 mb-1 text-truncate" title="@item.Title">@item.Title</h5>
+                        <p class="small text-muted mb-3"><i class="bi bi-tag-fill me-1"></i> @item.RequestType</p>
+
+                        @if (item.IsVisibleToRequester)
+                        {
+                            <div class="p-3 bg-success bg-opacity-10 border border-success border-opacity-25 rounded-3 mt-3">
+                                <!-- تم تصحيح الأقواس هنا -->
+                                <span class="d-block small text-success fw-bold mb-1">قرار المجلس (جلسة @(item.CouncilSession?.SessionNumber)):</span>
+                                <div class="fw-bold text-dark">
+                                    <span class="badge bg-dark me-1">@decisionAr</span>
+                                    @item.DecisionText
+                                </div>
+                            </div>
+                        }
+                        else if (item.IsApprovedForAgenda && item.CouncilSession != null)
+                        {
+                            <div class="p-3 bg-light rounded-3 mt-3">
+                                <span class="d-block small text-muted mb-1">حالة الإدراج:</span>
+                                <div class="fw-bold text-primary small">تم الإدراج في الجلسة القادمة بتاريخ @(item.CouncilSession.SessionDate.ToString("yyyy/MM/dd"))</div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="p-3 bg-light rounded-3 mt-3 text-muted small text-center">
+                                سيتم إشعارك فور إدراج الطلب أو صدور القرار.
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+
+        @if (!Model.Any())
+        {
+            <div class="col-12 text-center py-5 text-muted">
+                <i class="bi bi-folder-x display-1 d-block mb-3 opacity-25"></i>
+                <h5>لا يوجد طلبات سابقة.</h5>
+                <p>يمكنك تقديم طلب جديد لمجلس النقابة في أي وقت.</p>
+            </div>
+        }
+    </div>
+</div>

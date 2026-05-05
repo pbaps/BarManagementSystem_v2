@@ -1,0 +1,114 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.HR.Payroll>
+@{
+    ViewBag.Title = "مسيّرات الرواتب";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    int currentYear = DateTime.Now.Year;
+    int currentMonth = DateTime.Now.Month;
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="card shadow-sm border-0 rounded-4 mb-4">
+        <div class="card-body p-4 bg-primary bg-opacity-10 d-flex justify-content-between align-items-center rounded-4 border border-primary border-opacity-25">
+            <div>
+                <h4 class="fw-bold text-primary mb-1"><i class="bi bi-magic me-2"></i> محرك الرواتب الآلي</h4>
+                <p class="text-muted mb-0">قم بتوليد كشوفات الرواتب للموظفين بضغطة زر واحدة بناءً على ملفاتهم المالية.</p>
+            </div>
+            @using (Html.BeginForm("Generate", "Payrolls", FormMethod.Post, new { id = "generateForm", @class = "d-flex gap-2" }))
+            {
+                @Html.AntiForgeryToken()
+                <select name="month" class="form-select fw-bold" style="width: 120px;">
+                    @for (int i = 1; i <= 12; i++)
+                    {
+                        <option value="@i" @(i == currentMonth ? "selected" : "")>شهر @i</option>
+}
+                </select>
+                <select name="year" class="form-select fw-bold" style="width: 120px;">
+                    <option value="@currentYear">@currentYear</option>
+                    <option value="@(currentYear-1)">@(currentYear - 1)</option>
+                </select>
+                <button type="button" class="btn btn-primary fw-bold px-4" onclick="confirmGenerate()"><i class="bi bi-gear-fill me-1"></i> إعداد مسيّر الرواتب</button>
+            }
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="m-0 fw-bold text-dark"><i class="bi bi-card-list me-2"></i> أرشيف مسيّرات الرواتب</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle text-center mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>رقم المسيّر</th>
+                            <th>الشهر / السنة</th>
+                            <th>إجمالي المستحقات</th>
+                            <th>إجمالي الخصومات</th>
+                            <th>الصافي للتحويل</th>
+                            <th>الحالة</th>
+                            <th>إجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="fw-bold font-monospace">PR-@item.Id.ToString("D4")</td>
+                                <td class="fw-bold text-primary">@item.Month / @item.Year</td>
+                                <td class="text-success fw-bold font-monospace">@item.TotalGrossPay.ToString("N2")</td>
+                                <td class="text-danger fw-bold font-monospace">@item.TotalDeductions.ToString("N2")</td>
+                                <td class="text-dark fw-bolder font-monospace fs-5">@item.TotalNetPay.ToString("N2") ₪</td>
+                                <td>
+                                    @if (item.IsApproved)
+                                    {<span class="badge bg-success px-3 py-2"><i class="bi bi-check-circle-fill me-1"></i> معتمد ومرحّل</span> }
+                                    else
+                                    { <span class="badge bg-warning text-dark px-3 py-2"><i class="bi bi-hourglass-split me-1"></i> بانتظار الاعتماد</span>}
+                                </td>
+                                <td>
+                                    <a href="@Url.Action("Details", new { id = item.Id })" class="btn btn-sm btn-info text-white fw-bold"><i class="bi bi-eye"></i> الكشف التفصيلي</a>
+                                    @if (item.JournalEntryId != null)
+                                    {
+                                        <a href="@Url.Action("Details", "JournalEntries", new { id = item.JournalEntryId })" class="btn btn-sm btn-outline-primary fw-bold" target="_blank"><i class="bi bi-journal-check"></i> القيد</a>
+                                    }
+                                    else
+                                    {
+                                        <button class="btn btn-sm btn-outline-danger" onclick="deletePayroll(@item.Id)"><i class="bi bi-trash"></i></button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        @if (!Model.Any())
+                        {
+                            <tr><td colspan="7" class="py-4 text-muted">لم يتم إصدار أي رواتب بعد.</td></tr>
+}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function confirmGenerate() {
+            Swal.fire({
+                title: 'تأكيد إعداد الرواتب', text: "سيقوم النظام باحتساب الرواتب والخصومات لجميع الموظفين للشهر المحدد. هل ترغب بالاستمرار؟", icon: 'question', showCancelButton: true, confirmButtonColor: '#0d6efd', cancelButtonColor: '#6c757d', confirmButtonText: 'نعم، ابدأ الحساب', cancelButtonText: 'إلغاء'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.post($('#generateForm').attr('action'), $('#generateForm').serialize(), function(res) {
+                        if(res.success) { Swal.fire({ icon: 'success', title: 'تم بنجاح', text: res.message, timer: 2000, showConfirmButton: false }).then(() => location.reload()); }
+                        else { Swal.fire('تنبيه!', res.message, 'warning'); }
+                    });
+                }
+            });
+        }
+
+        function deletePayroll(id) {
+            Swal.fire({
+                title: 'حذف المسيّر المبدئي؟', text: "لا يمكن التراجع عن هذه الخطوة.", icon: 'warning', showCancelButton: true, confirmButtonColor: '#dc3545', confirmButtonText: 'حذف'
+            }).then((r) => {
+                if(r.isConfirmed) { $.post('@Url.Action("Delete")', { id: id }, function(res) { if(res.success) location.reload(); }); }
+            });
+        }
+    </script>
+}

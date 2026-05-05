@@ -1,0 +1,150 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.ContractPrintViewModel
+@using BarManagementSystem_v2.Helpers
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <title>سند قبض مالي - @Model.ReceiptFullNumber</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        body { font-family: 'Cairo', sans-serif; background-color: #f8f9fa; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        .page-container { max-width: 210mm; margin: 20px auto; background: #fff; padding: 20px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        .receipt-card { border: 2px solid #198754; border-radius: 10px; padding: 20px; position: relative; margin-bottom: 20px; overflow: hidden; }
+        .header-title { font-size: 18px; color: #198754; font-weight: 900; }
+        .copy-type { position: absolute; top: 0; left: 0; background: #198754; color: #fff; padding: 5px 20px; font-weight: bold; border-bottom-right-radius: 10px; }
+        .receipt-stamp { border: 3px solid #198754; color: #198754; padding: 5px 15px; font-size: 18px; font-weight: 900; border-radius: 10px; transform: rotate(-15deg); display: inline-block; position: absolute; top: 20px; right: 20px; opacity: 0.8; }
+        .info-box { background-color: #f8f9fa; border: 1px solid #e9ecef; border-radius: 6px; padding: 10px; margin-bottom: 15px; }
+        .table-custom th { background-color: #198754 !important; color: white !important; padding: 5px; }
+        .table-custom td { padding: 5px; }
+        .total-box { border: 2px dashed #198754; padding: 10px; font-size: 18px; font-weight: 900; text-align: center; border-radius: 6px; }
+        .cut-line { border-top: 2px dashed #999; margin: 30px 0; position: relative; text-align: center; }
+        .cut-line i { position: absolute; top: -14px; right: 20px; font-size: 20px; color: #666; background: #fff; padding: 0 10px; }
+        .sig-line { border-top: 1px dotted #000; width: 150px; margin: 30px auto 10px auto; }
+        .qr-code img { width: 60px; height: 60px; }
+
+        @@media print {
+            body { background: transparent; margin: 0; }
+            .page-container { margin: 0; padding: 0; box-shadow: none; max-width: 100%; width: 100%; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="text-center mt-3 mb-3 no-print">
+        <button onclick="window.print()" class="btn btn-success fw-bold"><i class="bi bi-printer me-2"></i> طباعة السند</button>
+        <button onclick="window.close()" class="btn btn-secondary fw-bold ms-2">إغلاق</button>
+    </div>
+
+    <div class="page-container">
+        <div class="receipt-card">
+            <div class="copy-type">نسخة المستفيد</div>
+            <div class="receipt-stamp">مسدد نقداً</div>
+
+            <div class="row align-items-center mb-3 border-bottom pb-2">
+                <div class="col-2 text-center"><img src="~/Content/Images/logo.png" style="width:70px;"></div>
+                <div class="col-8 text-center">
+                    <div class="header-title">نقابة المحامين النظاميين الفلسطينيين</div>
+                    <div class="fs-5 fw-bold text-dark mt-1">سند قبض مالي</div>
+                </div>
+            </div>
+
+            <div class="row g-2 mb-3">
+                <div class="col-6">
+                    <div class="info-box h-100">
+                        <div class="d-flex justify-content-between mb-1"><span class="text-muted fw-bold small">رقم السند:</span><span class="fw-bold font-monospace text-danger">@Model.ReceiptFullNumber</span></div>
+                        <div class="d-flex justify-content-between mb-1"><span class="text-muted fw-bold small">التاريخ:</span><span class="fw-bold font-monospace small">@(Model.PaymentDate?.ToString("yyyy/MM/dd") ?? "---")</span></div>
+                        <div class="d-flex justify-content-between"><span class="text-muted fw-bold small">البيان:</span><span class="fw-bold text-dark small">رسوم تصديق: @Model.ContractTypeName</span></div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="info-box h-100">
+                        <div class="d-flex justify-content-between mb-1"><span class="text-muted fw-bold small">اسم المحامي:</span><span class="fw-bold text-dark small">@Model.LawyerName</span></div>
+                        <div class="d-flex justify-content-between mb-1"><span class="text-muted fw-bold small">رقم العضوية:</span><span class="fw-bold font-monospace small">@Model.LawyerMembershipId</span></div>
+                        <div class="d-flex justify-content-between"><span class="text-muted fw-bold small">أمين الصندوق:</span><span class="fw-bold text-dark small">@Model.EmployeeName</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row align-items-center mb-3">
+                <div class="col-9">
+                    <div class="text-muted fw-bold small mb-1">وصلنا المبلغ وقدره:</div>
+                    <div class="fw-bold text-dark"># @Model.TotalAmountInWords #</div>
+                </div>
+                <div class="col-3">
+                    <div class="total-box"><span class="text-dark font-monospace">@Model.TotalAmount.ToString("0.00")</span> <span class="small text-success">@Model.CurrencySymbol</span></div>
+                </div>
+            </div>
+
+            <div class="row mt-4 align-items-end">
+                <div class="col-4 text-center small fw-bold"><div class="sig-line"></div>توقيع المستلم (النقابة)</div>
+                <div class="col-4 text-center"><div id="qrcode1" class="qr-code d-inline-block border p-1 bg-white"></div></div>
+                <div class="col-4 text-center small fw-bold"><div class="sig-line"></div>توقيع الدافع (المحامي)</div>
+            </div>
+        </div>
+
+        <div class="cut-line"><i class="bi bi-scissors"></i></div>
+
+        <div class="receipt-card">
+            <div class="copy-type" style="background:#dc3545">نسخة النقابة (المالية)</div>
+            <div class="receipt-stamp">مسدد نقداً</div>
+
+            <div class="row align-items-center mb-3 border-bottom pb-2">
+                <div class="col-2 text-center"><img src="~/Content/Images/logo.png" style="width:70px;"></div>
+                <div class="col-8 text-center">
+                    <div class="header-title">نقابة المحامين النظاميين الفلسطينيين</div>
+                    <div class="fs-5 fw-bold text-dark mt-1">سند قبض مالي</div>
+                </div>
+            </div>
+
+            <div class="row g-2 mb-3">
+                <div class="col-6">
+                    <div class="info-box h-100">
+                        <div class="d-flex justify-content-between mb-1"><span class="text-muted fw-bold small">رقم السند:</span><span class="fw-bold font-monospace text-danger">@Model.ReceiptFullNumber</span></div>
+                        <div class="d-flex justify-content-between mb-1"><span class="text-muted fw-bold small">التاريخ:</span><span class="fw-bold font-monospace small">@(Model.PaymentDate?.ToString("yyyy/MM/dd") ?? "---")</span></div>
+                        <div class="d-flex justify-content-between"><span class="text-muted fw-bold small">البيان:</span><span class="fw-bold text-dark small">رسوم تصديق: @Model.ContractTypeName</span></div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="info-box h-100">
+                        <div class="d-flex justify-content-between mb-1"><span class="text-muted fw-bold small">اسم المحامي:</span><span class="fw-bold text-dark small">@Model.LawyerName</span></div>
+                        <div class="d-flex justify-content-between mb-1"><span class="text-muted fw-bold small">رقم العضوية:</span><span class="fw-bold font-monospace small">@Model.LawyerMembershipId</span></div>
+                        <div class="d-flex justify-content-between"><span class="text-muted fw-bold small">أمين الصندوق:</span><span class="fw-bold text-dark small">@Model.EmployeeName</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row align-items-center mb-3">
+                <div class="col-9">
+                    <div class="text-muted fw-bold small mb-1">وصلنا المبلغ وقدره:</div>
+                    <div class="fw-bold text-dark"># @Model.TotalAmountInWords #</div>
+                </div>
+                <div class="col-3">
+                    <div class="total-box"><span class="text-dark font-monospace">@Model.TotalAmount.ToString("0.00")</span> <span class="small text-success">@Model.CurrencySymbol</span></div>
+                </div>
+            </div>
+
+            <div class="row mt-4 align-items-end">
+                <div class="col-4 text-center small fw-bold"><div class="sig-line"></div>توقيع المستلم (النقابة)</div>
+                <div class="col-4 text-center"><div id="qrcode2" class="qr-code d-inline-block border p-1 bg-white"></div></div>
+                <div class="col-4 text-center small fw-bold"><div class="sig-line"></div>توقيع الدافع (المحامي)</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.onload = function () {
+            var qrText = "Receipt: " + "@Model.ReceiptFullNumber" + " | Amount: " + "@Model.TotalAmount" + " | Lawyer: " + "@Model.LawyerMembershipId";
+            new QRCode(document.getElementById("qrcode1"), { text: qrText, width: 60, height: 60, colorDark: "#198754", colorLight: "#fff", correctLevel: QRCode.CorrectLevel.L });
+            new QRCode(document.getElementById("qrcode2"), { text: qrText, width: 60, height: 60, colorDark: "#198754", colorLight: "#fff", correctLevel: QRCode.CorrectLevel.L });
+        };
+    </script>
+</body>
+</html>

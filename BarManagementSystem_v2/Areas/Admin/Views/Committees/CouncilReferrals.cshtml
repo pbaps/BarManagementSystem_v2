@@ -1,0 +1,59 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.AgendaItem>
+@{
+    ViewBag.Title = "محالات مجلس النقابة";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold text-danger"><i class="bi bi-arrow-down-left-square me-2"></i> طلبات محالة من المجلس</h4>
+            <h6 class="text-muted">لجنة: @ViewBag.CommitteeName</h6>
+        </div>
+        <a href="@Url.Action("Details", new { id = ViewBag.CommitteeId })" class="btn btn-outline-secondary btn-sm fw-bold">العودة للجنة</a>
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">الموضوع</th>
+                        <th>من جلسة رقم</th>
+                        <th>توجيهات المجلس</th>
+                        <th class="text-center pe-4">الإجراء</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="ps-4">
+                                <div class="fw-bold text-dark">@item.Title</div>
+                                <div class="small text-muted">@item.RequestType</div>
+                            </td>
+                            <td>@item.CouncilSession.SessionNumber / @item.CouncilSession.Year</td>
+                            <td class="small">@item.DecisionText</td>
+                            <td class="text-center pe-4">
+                                @* خيار لفتح "قضية تحكيم/شكوى" مباشرة بناءً على هذا البند *@
+                                @using (Html.BeginForm("CreateCaseFromReferral", "Committees", FormMethod.Post))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="agendaItemId" value="@item.Id" />
+                                    <input type="hidden" name="committeeId" value="@ViewBag.CommitteeId" />
+                                    <button type="submit" class="btn btn-success btn-sm fw-bold shadow-sm">
+                                        <i class="bi bi-folder-plus"></i> فتح ملف قضية
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Any())
+                    {
+                        <tr><td colspan="4" class="text-center py-5 text-muted">لا يوجد محالات جديدة من المجلس.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

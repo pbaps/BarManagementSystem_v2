@@ -1,0 +1,355 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.FinancialDashboardViewModel
+@{
+    ViewBag.Title = "الإدارة المالية (Financial Dashboard)";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .stat-card {
+        border: none;
+        border-radius: 1.2rem;
+        transition: all 0.3s ease;
+        padding: 1.5rem;
+        position: relative;
+        overflow: hidden;
+        z-index: 1;
+    }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 25px rgba(0,0,0,0.08);
+        }
+
+    .bg-pastel-blue {
+        background-color: #eef2ff;
+        border: 1px solid #dbe2fe;
+    }
+
+    .bg-pastel-green {
+        background-color: #eafbf3;
+        border: 1px solid #cbf4df;
+    }
+
+    .bg-pastel-orange {
+        background-color: #fff9e6;
+        border: 1px solid #ffecb3;
+    }
+
+    .bg-pastel-purple {
+        background-color: #f3ebff;
+        border: 1px solid #e9d5ff;
+    }
+
+    .icon-wrapper {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+    }
+
+    .icon-blue {
+        background-color: #0d6efd;
+        color: white;
+    }
+
+    .icon-green {
+        background-color: #198754;
+        color: white;
+    }
+
+    .icon-orange {
+        background-color: #ffc107;
+        color: #000;
+    }
+
+    .icon-purple {
+        background-color: #6f42c1;
+        color: white;
+    }
+
+    .quick-action-btn {
+        border-radius: 0.8rem;
+        padding: 1rem;
+        text-align: right;
+        transition: 0.2s;
+        border: 1px solid #eee;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+        .quick-action-btn:hover {
+            background-color: #f8f9fa;
+            border-color: #0d6efd;
+        }
+
+    .quick-icon {
+        width: 45px;
+        height: 45px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+    }
+</style>
+
+<div class="container-fluid pt-4 px-4 pb-5">
+
+    <div class="d-flex justify-content-between align-items-center mb-5 border-bottom pb-3">
+        <div class="d-flex align-items-center">
+            <div class="bg-success bg-opacity-10 p-3 rounded-circle me-3">
+                <i class="bi bi-bank fs-2 text-success"></i>
+            </div>
+            <div>
+                <h4 class="fw-bold text-dark mb-1">لوحة القيادة المالية</h4>
+                <p class="text-muted small mb-0">نظرة شاملة على الإيرادات، القسائم، والذمم المالية.</p>
+            </div>
+        </div>
+        <div class="text-end d-none d-md-block bg-white p-3 rounded-4 border shadow-sm">
+            <a href="@Url.Action("Index", "Home")" class="btn btn-sm btn-outline-secondary fw-bold">
+                <i class="bi bi-arrow-return-right me-1"></i> العودة للرئيسية
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-5">
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card bg-pastel-green">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1 fw-bold small">إيرادات اليوم</p>
+                        <h3 class="fw-black text-success mb-0 font-monospace">@Model.TodayRevenue.ToString("N2") <small class="fs-6 text-muted">JD</small></h3>
+                    </div>
+                    <div class="icon-wrapper icon-green"><i class="bi bi-cash-coin"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card bg-pastel-blue">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1 fw-bold small">إيرادات الشهر الحالي</p>
+                        <h3 class="fw-black text-primary mb-0 font-monospace">@Model.CurrentMonthRevenue.ToString("N2") <small class="fs-6 text-muted">JD</small></h3>
+                    </div>
+                    <div class="icon-wrapper icon-blue"><i class="bi bi-safe"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card bg-pastel-orange">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1 fw-bold small">قسائم بانتظار الدفع</p>
+                        <h3 class="fw-black text-dark mb-0">@Model.PendingVouchersCount</h3>
+                    </div>
+                    <div class="icon-wrapper icon-orange"><i class="bi bi-receipt-cutoff"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card bg-pastel-purple">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1 fw-bold small">إيصالات الشهر</p>
+                        <h3 class="fw-black text-dark mb-0">@Model.TotalReceiptsThisMonth</h3>
+                    </div>
+                    <div class="icon-wrapper icon-purple"><i class="bi bi-stack"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <h5 class="fw-bold text-dark mb-4"><i class="bi bi-lightning-charge-fill text-warning me-2"></i> أدوات الإدارة المالية</h5>
+
+            <a href="@Url.Action("Index", "Receipts")" class="text-decoration-none text-dark">
+                <div class="quick-action-btn bg-white mb-3">
+                    <div class="d-flex align-items-center">
+                        <div class="quick-icon bg-primary bg-opacity-10 text-primary me-3"><i class="bi bi-journal-text"></i></div>
+                        <div>
+                            <h6 class="fw-bold mb-1">سجل الإيصالات والواردات</h6>
+                            <p class="small text-muted mb-0">عرض وبحث كافة الإيصالات المالية المعتمدة.</p>
+                        </div>
+                    </div>
+                    <i class="bi bi-chevron-left text-muted"></i>
+                </div>
+            </a>
+
+            <a href="@Url.Action("Index", "PaymentVouchers")" class="text-decoration-none text-dark">
+                <div class="quick-action-btn bg-white mb-3">
+                    <div class="d-flex align-items-center">
+                        <div class="quick-icon bg-warning bg-opacity-10 text-warning me-3"><i class="bi bi-receipt"></i></div>
+                        <div>
+                            <h6 class="fw-bold mb-1">إدارة قسائم الدفع</h6>
+                            <p class="small text-muted mb-0">اعتماد وتحصيل القسائم المرفوعة من الأقسام.</p>
+                        </div>
+                    </div>
+                    <i class="bi bi-chevron-left text-muted"></i>
+                </div>
+            </a>
+
+
+
+            <button type="button" onclick="confirmAnnualBilling()" class="text-decoration-none text-dark border-danger border border-2 rounded-4 d-block mt-4 opacity-75 hover-opacity-100">
+                <div class="quick-action-btn bg-danger bg-opacity-10 border-0 p-3">
+                    <div class="d-flex align-items-center">
+                        <div class="quick-icon bg-danger text-white me-3"><i class="bi bi-robot"></i></div>
+                        <div class="text-start">
+                            <h6 class="fw-bold text-danger mb-1">محرك المطالبات الآلي (@DateTime.Now.Year)</h6>
+                            <p class="small text-danger mb-0">توليد رسوم التجديد السنوي لجميع الأعضاء.</p>
+                        </div>
+                    </div>
+                    <i class="bi bi-gear-fill text-danger animate-spin"></i>
+                </div>
+            </button>
+
+            @section Scripts {
+ 
+                <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+                <script>
+    function confirmAnnualBilling() {
+        Swal.fire({
+            title: 'إعداد تسعيرة المطالبات السنوية',
+            width: '600px',
+            html: `
+                <div class="text-start" style="font-family: 'Cairo', sans-serif;">
+                    <div class="mb-3">
+                        <label class="small fw-bold text-danger">السنة المالية المستهدفة:</label>
+                        <input type="number" id="bYear" class="form-control font-monospace fw-bold" value="${new Date().getFullYear()}">
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6 border-end">
+                            <h6 class="fw-bold text-primary border-bottom pb-2"><i class="bi bi-briefcase-fill me-1"></i> تسعيرة الأساتذة المزاولين</h6>
+                            <div class="mb-2"><label class="small text-muted">مزاولة:</label><input type="number" id="advPractice" class="form-control form-control-sm" value="30"></div>
+                            <div class="mb-2"><label class="small text-muted">البطاقة:</label><input type="number" id="advCard" class="form-control form-control-sm" value="5"></div>
+                            <div class="mb-2"><label class="small text-muted">التعاون:</label><input type="number" id="advCoop" class="form-control form-control-sm" value="10"></div>
+                            <div class="mb-2"><label class="small text-muted">التقاعد (الأساسي)*:</label><input type="number" id="advPension" class="form-control form-control-sm" value="20"></div>
+                            <div class="mb-2"><label class="small text-muted">الزمالة:</label><input type="number" id="advFellow" class="form-control form-control-sm" value="5"></div>
+                            <div class="mb-2"><label class="small text-muted">أخرى:</label><input type="number" id="advOther" class="form-control form-control-sm" value="0"></div>
+                            <small class="text-danger" style="font-size:0.65rem;">*سيقوم النظام بزيادة التقاعد آلياً حسب الفئة العمرية للمحامي.</small>
+                        </div>
+
+                        <div class="col-md-6">
+                            <h6 class="fw-bold text-success border-bottom pb-2"><i class="bi bi-mortarboard-fill me-1"></i> تسعيرة المتدربين</h6>
+                            <div class="mb-2"><label class="small text-muted">تجديد التدريب:</label><input type="number" id="traRenewal" class="form-control form-control-sm" value="15"></div>
+                            <div class="mb-2"><label class="small text-muted">تعاون المتدربين:</label><input type="number" id="traCoop" class="form-control form-control-sm" value="5"></div>
+                        </div>
+                    </div>
+                </div>`,
+            icon: 'info',
+            showCancelButton: true,
+            confirmButtonColor: '#0d6efd',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: '<i class="bi bi-robot me-1"></i> ابدأ التوليد الآلي',
+            cancelButtonText: 'إلغاء',
+            preConfirm: () => {
+                return {
+                    year: document.getElementById('bYear').value,
+                    advPractice: document.getElementById('advPractice').value,
+                    advCard: document.getElementById('advCard').value,
+                    advCoop: document.getElementById('advCoop').value,
+                    advPension: document.getElementById('advPension').value,
+                    advFellow: document.getElementById('advFellow').value,
+                    advOther: document.getElementById('advOther').value,
+                    traRenewal: document.getElementById('traRenewal').value,
+                    traCoop: document.getElementById('traCoop').value
+                }
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // إظهار شاشة تحميل (Loading) لأن العملية قد تستغرق بضع ثوانٍ
+                Swal.fire({ title: 'جاري العمل...', html: 'يقوم النظام بحساب الرسوم وتوزيعها على صناديق النقابة لآلاف المحامين...', allowOutsideClick: false, didOpen: () => { Swal.showLoading() } });
+
+                // إرسال الطلب عبر AJAX
+                $.post('@Url.Action("RunAnnualBilling")', {
+                    year: result.value.year,
+                    advPractice: result.value.advPractice,
+                    advCard: result.value.advCard,
+                    advCooperation: result.value.advCoop,
+                    baseAdvPension: result.value.advPension,
+                    advFellowship: result.value.advFellow,
+                    advOther: result.value.advOther,
+                    traRenewal: result.value.traRenewal,
+                    traCooperation: result.value.traCoop,
+                    __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                }, function(res) {
+                    if(res.success) {
+                        Swal.fire('تمت العملية بنجاح! 🎉', res.message, 'success').then(() => location.reload());
+                    } else {
+                        Swal.fire('حدث خطأ', res.message, 'error');
+                    }
+                });
+            }
+        });
+    }
+                </script>
+                <style>
+                    .animate-spin {
+                        animation: spin 2s linear infinite;
+                    }
+
+                    @@keyframes spin {
+                        100% {
+                            transform: rotate(360deg);
+                        }
+                    }
+                </style>
+            }
+
+
+
+
+
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0 rounded-4 h-100">
+                <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold text-dark mb-0"><i class="bi bi-clock-history text-secondary me-2"></i> أحدث المقبوضات</h5>
+                    <a href="@Url.Action("Index", "Receipts")" class="btn btn-sm btn-outline-primary">عرض الكل</a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 text-center">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-3 text-start">رقم الإيصال</th>
+                                    <th>المستفيد / المحامي</th>
+                                    <th>المبلغ</th>
+                                    <th class="pe-3 text-end">التاريخ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var receipt in Model.RecentReceipts)
+                                {
+                                    <tr>
+                                        <td class="ps-3 text-start font-monospace fw-bold text-success">@receipt.Year - @receipt.SequenceNumber.ToString("D4")</td>
+                                        <td class="fw-bold">
+                                            @(receipt.PaymentVoucher?.GraduateApplication?.ArabicName ?? receipt.PaymentVoucher?.CheckNumber ?? "إيراد عام")
+                                        </td>
+                                        <td class="font-monospace fw-bold">@(receipt.PaymentVoucher?.TotalAmount.ToString("N2")) JD</td>
+                                        <td class="pe-3 text-end text-muted small">@receipt.CreationDate.ToString("yyyy-MM-dd hh:mm tt")</td>
+                                    </tr>
+                                }
+                                @if (!Model.RecentReceipts.Any())
+                                {
+                                    <tr><td colspan="4" class="py-4 text-muted">لا توجد حركات مالية حديثة.</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

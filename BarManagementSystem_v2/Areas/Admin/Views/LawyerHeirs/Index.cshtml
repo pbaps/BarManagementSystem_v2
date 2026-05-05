@@ -1,0 +1,153 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.LawyerHeir>
+@{
+    ViewBag.Title = "إدارة الورثة والمستفيدين";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+
+    <div class="card border-0 shadow-sm mb-4 rounded-4" style="background: linear-gradient(135deg, #1e293b 0%, #334155 100%);">
+        <div class="card-body p-4 d-flex justify-content-between align-items-center">
+            <div class="text-white">
+                <h4 class="fw-bold mb-1"><i class="bi bi-people-fill text-warning me-2"></i> ملف الورثة والمستفيدين</h4>
+                <p class="mb-0 opacity-75">إدارة المستفيدين من المخصصات المالية للأستاذ: <span class="fw-bold text-warning">@ViewBag.LawyerName</span> (رحمه الله)</p>
+            </div>
+            <div>
+                <button class="btn btn-warning btn-lg fw-bold shadow" data-bs-toggle="modal" data-bs-target="#addHeirModal">
+                    <i class="bi bi-person-plus-fill me-1"></i> إضافة مستفيد جديد
+                </button>
+                <a href="@Url.Action("Details", "Advocates", new { id = ViewBag.LawyerId })" class="btn btn-outline-light btn-lg ms-2 rounded-circle" title="العودة لملف المحامي">
+                    <i class="bi bi-arrow-return-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 text-center">
+                <thead class="table-light text-secondary">
+                    <tr>
+                        <th class="text-start ps-4">اسم المستفيد</th>
+                        <th>رقم الهوية</th>
+                        <th>صلة القرابة</th>
+                        <th>نسبة الاستفادة</th>
+                        <th>الحالة المالية</th>
+                        <th class="text-center pe-4">الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="text-start ps-4 fw-bold text-primary">@item.HeirName</td>
+                            <td class="font-monospace">@(item.NationalId ?? "---")</td>
+                            <td><span class="badge bg-info text-dark px-3 py-2 rounded-pill shadow-sm">@item.KinshipRelation</span></td>
+                            <td><span class="fw-bold text-success fs-5">@(item.BenefitPercentage?.ToString("0.##") ?? "0")%</span></td>
+
+                            <td>
+                                @if (item.PaymentStatus == "فعال")
+                                {
+                                    <span class="badge bg-success px-3 py-2 rounded-pill"><i class="bi bi-check-circle me-1"></i> يصرف له</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger px-3 py-2 rounded-pill"><i class="bi bi-x-circle me-1"></i> @item.PaymentStatus</span>
+                                }
+                            </td>
+
+                            <td class="text-center pe-4">
+                                <div class="d-flex justify-content-center gap-2">
+                                    <a href="@Url.Action("Documents", "LawyerHeirs", new { heirId = item.Id, area = "Admin" })" class="btn btn-sm btn-outline-dark fw-bold shadow-sm" title="إدارة وثائق المستفيد">
+                                        <i class="bi bi-file-earmark-medical text-primary"></i> الوثائق
+                                        @if (item.Documents != null && item.Documents.Any(d => d.ExpiryDate < DateTime.Now))
+                                        {
+                                            <span class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle" title="يوجد وثائق منتهية"></span>
+                                        }
+                                    </a>
+
+                                    @using (Html.BeginForm("ToggleStatus", "LawyerHeirs", new { area = "Admin" }, FormMethod.Post, new { @class = "d-inline" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="heirId" value="@item.Id" />
+                                        if (item.PaymentStatus == "فعال")
+                                        {
+                                            <button type="submit" class="btn btn-sm btn-danger fw-bold shadow-sm" title="إيقاف الصرف مؤقتاً" onclick="return confirm('هل تريد إيقاف صرف المخصص لهذا المستفيد؟');">
+                                                <i class="bi bi-pause-circle"></i> تجميد
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button type="submit" class="btn btn-sm btn-success fw-bold shadow-sm" title="إعادة تفعيل الصرف" onclick="return confirm('هل تريد إعادة تفعيل الصرف؟');">
+                                                <i class="bi bi-play-circle"></i> تفعيل
+                                            </button>
+                                        }
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-muted">
+                                <i class="bi bi-people fs-1 d-block mb-3 opacity-50"></i>
+                                <h5>لم يتم إدراج أي ورثة أو مستفيدين حتى الآن.</h5>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addHeirModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-warning border-0 rounded-top-4">
+                <h5 class="modal-title fw-bold text-dark"><i class="bi bi-person-plus-fill me-2"></i> إضافة مستفيد جديد</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            @using (Html.BeginForm("Create", "LawyerHeirs", new { area = "Admin" }, FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="GraduateApplicationId" value="@ViewBag.LawyerId" />
+
+                <div class="modal-body p-4 row g-3">
+                    <div class="col-12">
+                        <label class="form-label fw-bold">اسم المستفيد (الوريث الشرعي)</label>
+                        <input type="text" name="HeirName" class="form-control" required placeholder="الاسم الرباعي للوريث" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">رقم الهوية</label>
+                        <input type="text" name="NationalId" class="form-control font-monospace" placeholder="رقم هوية الوريث" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">صلة القرابة</label>
+                        <select name="KinshipRelation" class="form-select fw-bold" required>
+                            <option value="" disabled selected>-- اختر --</option>
+                            <option value="زوجة">زوجة (أرملة)</option>
+                            <option value="زوج">زوج (أرمل)</option>
+                            <option value="ابن">ابن</option>
+                            <option value="ابنة">ابنة</option>
+                            <option value="أب">أب</option>
+                            <option value="أم">أم</option>
+                            <option value="أخرى">أخرى</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-bold">نسبة الاستفادة المقررة (%)</label>
+                        <div class="input-group">
+                            <input type="number" name="BenefitPercentage" class="form-control text-center text-success fw-bold fs-5" step="0.01" min="0" max="100" />
+                            <span class="input-group-text bg-light">% من إجمالي الراتب</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 bg-light rounded-bottom-4">
+                    <button type="submit" class="btn btn-dark btn-lg w-100 fw-bold rounded-pill shadow">حفظ وإضافة المستفيد</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>

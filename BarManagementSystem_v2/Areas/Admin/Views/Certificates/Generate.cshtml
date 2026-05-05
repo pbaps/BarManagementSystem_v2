@@ -1,0 +1,68 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.CertificateGeneratorViewModel
+@{
+    ViewBag.Title = "إصدار إفادة / كتاب رسمي";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-header bg-white py-3 border-bottom d-flex align-items-center">
+            <div class="bg-primary bg-opacity-10 p-2 rounded-circle me-3"><i class="bi bi-file-earmark-text fs-4 text-primary"></i></div>
+            <h5 class="fw-bold mb-0">إصدار إفادة نقابية للمحامي: <span class="text-primary">@Model.AdvocateName</span></h5>
+        </div>
+        <div class="card-body p-4">
+            @using (Html.BeginForm("Generate", "Certificates", FormMethod.Post, new { target = "_blank" }))
+            {
+                @Html.AntiForgeryToken()
+                @Html.HiddenFor(m => m.AdvocateId)
+                @Html.HiddenFor(m => m.AdvocateName)
+                @Html.HiddenFor(m => m.MembershipNumber)
+                @Html.HiddenFor(m => m.PracticeDate)
+                @Html.HiddenFor(m => m.RegistryType)
+                @Html.HiddenFor(m => m.RegistryYear)
+
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold text-dark">نوع الإفادة / الكتاب المطلوب</label>
+                        @Html.DropDownListFor(m => m.CertificateType, (SelectList)ViewBag.CertificateTypes, "--- اختر نوع الإفادة ---", new { @class = "form-select border-2 shadow-sm", @id = "certType", required = "required" })
+                    </div>
+
+                    <div class="col-md-6" id="bankNameContainer" style="display: none;">
+                        <label class="form-label fw-bold text-dark">اسم البنك (بدون كلمة بنك)</label>
+                        <div class="input-group shadow-sm">
+                            <span class="input-group-text bg-light border-2">السيد/ مدير بنك</span>
+                            @Html.TextBoxFor(m => m.BankName, new { @class = "form-control border-2" })
+                        </div>
+                    </div>
+
+                    <div class="col-md-12">
+                        <label class="form-label fw-bold text-dark">عضو المجلس المُوقّع على الإفادة</label>
+                        @Html.DropDownListFor(m => m.SignatoryName, (SelectList)ViewBag.Signatories, "--- اختر عضو المجلس ---", new { @class = "form-select border-2 shadow-sm", required = "required" })
+                    </div>
+                </div>
+
+                <div class="mt-5 text-end border-top pt-3">
+                    <button type="submit" class="btn btn-primary btn-lg fw-bold px-5 shadow-sm rounded-pill">
+                        <i class="bi bi-printer me-2"></i> إنشاء ومعاينة للطباعة
+                    </button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // إظهار وإخفاء حقل البنك بناءً على نوع الإفادة
+        $(document).ready(function() {
+            $('#certType').change(function() {
+                var val = $(this).val();
+                if(val === 'OpenBank' || val === 'ActivateBank') {
+                    $('#bankNameContainer').slideDown();
+                } else {
+                    $('#bankNameContainer').slideUp();
+                }
+            });
+        });
+    </script>
+}

@@ -1,0 +1,175 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.ContractTransaction>
+@{
+    ViewBag.Title = "سجل التصديقات والوكالات";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    /* 💡 إصلاح مشكلة تداخل القوائم المنسدلة داخل الجداول المتجاوبة */
+    .table-responsive {
+        overflow-y: visible !important;
+        min-height: 300px; /* لضمان وجود مساحة كافية للقائمة السفلية */
+    }
+</style>
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold text-dark mb-1"><i class="bi bi-file-earmark-text-fill text-info me-2"></i> سجل التصديقات والوكالات</h4>
+            <p class="text-muted small mb-0">إدارة ومتابعة جميع المعاملات والعقود التي تصادق عليها النقابة.</p>
+        </div>
+        <div>
+            <a href="@Url.Action("Create")" class="btn btn-info text-dark btn-lg fw-bold shadow-sm">
+                <i class="bi bi-pencil-square me-1"></i> إصدار تصديق جديد
+            </a>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 text-center">
+                <thead class="table-light text-secondary">
+                    <tr>
+                        <th>رقم</th>
+                        <th>التاريخ</th>
+                        <th class="text-start">المحامي</th>
+                        <th>نوع المعاملة</th>
+                        <th>الرسوم</th>
+                        <th>الحالة</th>
+                        <th class="text-center pe-4">الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="font-monospace fw-bold text-muted">#@item.Id</td>
+                            <td>@item.TransactionDate.ToString("yyyy/MM/dd")</td>
+                            <td class="text-start fw-bold text-primary">@item.Lawyer.ArabicName</td>
+                            <td><span class="badge bg-light text-dark border">@item.ContractType.Name</span></td>
+                            <td><span class="fw-bold text-success">@item.FinalFee.ToString("0.##")</span></td>
+                            <td>
+                                @if (item.Status == "بانتظار الدفع")
+                                {
+                                    <span class="badge bg-warning text-dark rounded-pill">@item.Status</span>
+                                }
+                                else if (item.Status == "مكتمل" || item.Status.Contains("معفى"))
+                                {
+                                    <span class="badge bg-success rounded-pill"><i class="bi bi-check-circle me-1"></i> @item.Status</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary rounded-pill">@item.Status</span>
+                                }
+                            </td>
+                            <td class="text-center pe-4">
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-dark fw-bold dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-boundary="window">خيارات</button>
+
+                                    <ul class="dropdown-menu shadow-lg border-0" style="z-index: 9999;">
+                                        @if (item.PaymentVoucherId.HasValue)
+                                        {
+                                            <li><a class="dropdown-item fw-bold py-2" href="@Url.Action("PrintContractVoucher", new { id = item.PaymentVoucherId })" target="_blank"><i class="bi bi-printer text-primary me-2"></i> طباعة المطالبة</a></li>
+
+                                            if (item.Status == "مكتمل")
+                                            {
+                                                <li><a class="dropdown-item fw-bold text-success py-2" href="@Url.Action("PrintContractReceipt", new { id = item.PaymentVoucherId })" target="_blank"><i class="bi bi-receipt-cutoff me-2"></i> طباعة سند القبض</a></li>
+                                            }
+                                        }
+
+                                        <li><hr class="dropdown-divider"></li>
+
+                                        @if (string.IsNullOrEmpty(item.ScannedContractPath))
+                                        {
+                                            <li><button class="dropdown-item fw-bold text-dark py-2" onclick="openUploadModal(@item.Id)"><i class="bi bi-cloud-upload me-2 text-warning"></i> أرشفة العقد المصدق</button></li>
+                                        }
+                                        else
+                                        {
+                                            <li><a class="dropdown-item fw-bold text-info py-2" href="@Url.Content(item.ScannedContractPath)" target="_blank"><i class="bi bi-eye me-2"></i> عرض العقد المؤرشف</a></li>
+                                        }
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="uploadModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-success text-white border-0">
+                <h5 class="modal-title fw-bold"><i class="bi bi-cloud-upload-fill me-2"></i> أرشفة العقد المصدق</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            @using (Html.BeginForm("UploadScan", "ContractTransactions", FormMethod.Post, new { enctype = "multipart/form-data" }))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="uploadTxId" name="id" />
+                <div class="modal-body p-4">
+                    <p class="text-muted small">قم برفع النسخة الورقية النهائية (التي تحمل ختم وتوقيع النقابة) لأرشفتها.</p>
+                    <input type="file" name="ScannedFile" class="form-control" accept=".pdf,.jpg,.png" required />
+                </div>
+                <div class="modal-footer bg-light border-0">
+                    <button type="submit" class="btn btn-success fw-bold w-100">أرشفة وإغلاق المعاملة</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // دالة فتح نافذة الرفع
+        function openUploadModal(id) {
+            $('#uploadTxId').val(id);
+            $('#uploadModal').modal('show');
+        }
+
+        // معالجة نموذج الرفع باستخدام AJAX لعدم مغادرة الصفحة
+        $(document).ready(function () {
+            $('#uploadModal form').on('submit', function (e) {
+                e.preventDefault(); // منع الإرسال العادي
+
+                var formData = new FormData(this);
+                var submitBtn = $(this).find('button[type="submit"]');
+                var originalText = submitBtn.text();
+
+                // تغيير شكل الزر أثناء الرفع
+                submitBtn.html('<i class="spinner-border spinner-border-sm me-2"></i> جاري الرفع...').prop('disabled', true);
+
+                $.ajax({
+                    url: $(this).attr('action'),
+                    type: 'POST',
+                    data: formData,
+                    processData: false, // مهم جداً لرفع الملفات
+                    contentType: false, // مهم جداً لرفع الملفات
+                    success: function (res) {
+                        if (res.success) {
+                            $('#uploadModal').modal('hide');
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'تمت الأرشفة',
+                                text: 'تم رفع العقد المصدق وأرشفة المعاملة بنجاح.',
+                                timer: 2000,
+                                showConfirmButton: false
+                            }).then(() => {
+                                window.location.href = res.redirectUrl; // إعادة التوجيه بسلاسة
+                            });
+                        } else {
+                            Swal.fire('خطأ', res.message, 'error');
+                            submitBtn.html(originalText).prop('disabled', false);
+                        }
+                    },
+                    error: function () {
+                        Swal.fire('خطأ', 'حدث خطأ في الاتصال بالخادم.', 'error');
+                        submitBtn.html(originalText).prop('disabled', false);
+                    }
+                });
+            });
+        });
+    </script>
+}

@@ -1,0 +1,76 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.StampShareManagementViewModel
+@{
+    ViewBag.Title = "إدارة حجوزات المحامي";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="card shadow-sm border-0 rounded-4 mb-4">
+        <div class="card-header py-3 bg-white">
+            <h5 class="m-0 fw-bold text-primary"><i class="bi bi-person-lock me-2"></i> إدارة حجوزات: @Model.LawyerName</h5>
+            <p class="m-0 mt-1 small text-muted">حالة المحامي الحالية: <span class="badge bg-secondary">@Model.LawyerStatus</span></p>
+        </div>
+        <div class="card-body p-4 row g-4">
+
+            <div class="col-lg-6">
+                <div class="card h-100 border-success shadow-sm">
+                    <div class="card-header bg-success text-white fw-bold"><i class="bi bi-unlock-fill me-1"></i> حصص جاهزة للدفع (@Model.ReleasedShares.Count)</div>
+                    <div class="card-body">
+                        @if (!Model.ReleasedShares.Any())
+                        {<p class="text-muted text-center mt-4">لا توجد حصص جاهزة للدفع.</p> }
+                        else
+                        {
+                            using (Html.BeginForm("HoldShares", "StampShareManagement", new { area = "Admin" }, FormMethod.Post))
+                            {
+                                @Html.AntiForgeryToken()
+                                @Html.HiddenFor(m => m.LawyerId)
+                                <div class="mb-3">
+                                    <input type="text" name="HoldReason" class="form-control border-warning" placeholder="اكتب سبب الحجز (إلزامي)..." required />
+                                </div>
+                                <table class="table table-sm text-center">
+                                    <thead class="table-light"><tr><th><input type="checkbox" class="form-check-input" onchange="$('.rel-chk').prop('checked', $(this).prop('checked'));" /></th><th>التاريخ</th><th>المبلغ</th></tr></thead>
+                                    <tbody>
+                                        @foreach (var s in Model.ReleasedShares)
+                                        {
+                                            <tr><td><input type="checkbox" name="selectedSaleIds" value="@s.Id" class="form-check-input rel-chk" /></td><td>@s.SaleDate.ToString("yyyy/MM/dd")</td><td class="fw-bold">@s.AmountToLawyer.ToString("N2") ₪</td></tr>
+}
+                                    </tbody>
+                                </table>
+                                <button type="submit" class="btn btn-warning fw-bold w-100 text-dark"><i class="bi bi-lock-fill"></i> تطبيق الحجز على المحدد</button>
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="card h-100 border-danger shadow-sm">
+                    <div class="card-header bg-danger text-white fw-bold"><i class="bi bi-lock-fill me-1"></i> حصص محجوزة حالياً (@Model.HeldShares.Count)</div>
+                    <div class="card-body">
+                        @if (!Model.HeldShares.Any())
+                        {<p class="text-muted text-center mt-4">لا توجد حصص محجوزة.</p> }
+                        else
+                        {
+                            using (Html.BeginForm("ReleaseShares", "StampShareManagement", new { area = "Admin" }, FormMethod.Post))
+                            {
+                                @Html.AntiForgeryToken()
+                                @Html.HiddenFor(m => m.LawyerId)
+                                <table class="table table-sm text-center">
+                                    <thead class="table-light"><tr><th><input type="checkbox" class="form-check-input" onchange="$('.hld-chk').prop('checked', $(this).prop('checked'));" /></th><th>التاريخ</th><th>المبلغ</th><th>السبب</th></tr></thead>
+                                    <tbody>
+                                        @foreach (var s in Model.HeldShares)
+                                        {
+                                            <tr><td><input type="checkbox" name="selectedSaleIds" value="@s.Id" class="form-check-input hld-chk" /></td><td>@s.SaleDate.ToString("yyyy/MM/dd")</td><td class="fw-bold text-danger">@s.AmountToLawyer.ToString("N2") ₪</td><td><small>@s.HoldReason</small></td></tr>
+}
+                                    </tbody>
+                                </table>
+                                <button type="submit" class="btn btn-success fw-bold w-100"><i class="bi bi-unlock-fill"></i> فك الحجز عن المحدد</button>
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>

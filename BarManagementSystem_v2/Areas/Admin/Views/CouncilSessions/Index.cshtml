@@ -1,0 +1,75 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.CouncilSession>
+@{
+    ViewBag.Title = "إدارة جلسات المجلس";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold mb-1 text-primary"><i class="bi bi-people-fill me-2"></i> أرشيف جلسات مجلس النقابة</h4>
+            <p class="text-muted small mb-0">إدارة وعرض سجل الجلسات والقرارات المتخذة.</p>
+        </div>
+        <div>
+            <a href="@Url.Action("Create")" class="btn btn-success fw-bold shadow-sm">
+                <i class="bi bi-plus-lg me-1"></i> فتح جلسة جديدة
+            </a>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-4 mb-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 text-center">
+                <thead class="table-light text-secondary">
+                    <tr>
+                        <th class="text-start ps-4">رقم الجلسة</th>
+                        <th>تاريخ الانعقاد</th>
+                        <th>المكان</th>
+                        <th>البنود المدرجة</th>
+                        <th>حالة الجلسة</th>
+                        <th class="text-end pe-4">إدارة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="text-start ps-4">
+                                <span class="fw-bold text-dark fs-5">@item.SessionNumber</span> <span class="text-muted">/ @item.Year</span>
+                            </td>
+                            <td class="font-monospace text-muted">@item.SessionDate.ToString("yyyy/MM/dd")</td>
+                            <td><span class="badge bg-light text-dark border">@item.Location</span></td>
+                            <td>
+                                <span class="badge bg-info text-dark rounded-pill px-3 shadow-sm">@(item.AgendaItems?.Count ?? 0) بنود</span>
+                            </td>
+                            <td>
+                                @if (item.IsFinalized)
+                                {
+                                    <span class="badge bg-success bg-opacity-10 text-success border border-success"><i class="bi bi-lock-fill me-1"></i> مغلقة (تم الاعتماد)</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning bg-opacity-10 text-warning border border-warning"><i class="bi bi-unlock-fill me-1"></i> مفتوحة (جاري الانعقاد)</span>
+                                }
+                            </td>
+                            <td class="text-end pe-4">
+                                <a href="@Url.Action("Details", new { id = item.Id })" class="btn btn-sm btn-outline-primary fw-bold px-3">
+                                    <i class="bi bi-gear-fill me-1"></i> @(item.IsFinalized ? "عرض" : "إدارة")
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-muted">
+                                <i class="bi bi-inbox fs-1 d-block mb-3 opacity-50"></i>
+                                <h5>لا يوجد جلسات مسجلة</h5>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

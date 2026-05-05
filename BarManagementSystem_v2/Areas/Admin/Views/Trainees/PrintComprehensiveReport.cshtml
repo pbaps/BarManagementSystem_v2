@@ -1,0 +1,510 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.TraineeReviewViewModel
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>التقرير الشامل - @Model.ArabicName</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: #525659;
+            font-size: 0.9rem;
+            color: #000;
+        }
+
+        .page {
+            width: 21cm;
+            min-height: 29.7cm;
+            padding: 1.5cm;
+            margin: 1cm auto;
+            background: white;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        /* العلامة المائية للطباعة */
+        .watermark {
+            position: fixed; /* تغيير إلى fixed لتتكرر في الطباعة */
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60%;
+            opacity: 0.04;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .content-wrapper {
+            position: relative;
+            z-index: 1;
+        }
+
+        .header-logo {
+            height: 70px;
+        }
+
+        .section-title {
+            background-color: #f1f5f9;
+            border-right: 4px solid #c5a059;
+            padding: 5px 10px;
+            font-weight: bold;
+            font-size: 1rem;
+            margin-top: 1.5rem;
+            margin-bottom: 1rem;
+            color: #0f172a;
+        }
+
+        .info-table th {
+            background-color: #fafafa !important;
+            width: 25%;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .info-table td, .info-table th {
+            padding: 0.4rem 0.8rem;
+            border-color: #e2e8f0;
+        }
+
+        .badge-print {
+            border: 1px solid #000;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+
+        .status-pass {
+            color: #15803d;
+            border-color: #15803d;
+        }
+
+        .status-fail {
+            color: #b91c1c;
+            border-color: #b91c1c;
+        }
+
+        .qr-code-wrapper img {
+            padding: 4px;
+            background-color: #ffffff;
+            width: 80px !important;
+            height: 80px !important;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .signature-box {
+            text-align: center;
+            margin-top: 3cm;
+        }
+
+        .signature-line {
+            border-bottom: 1px solid #000;
+            width: 80%;
+            margin: 40px auto 10px auto;
+        }
+
+        /* 💡 إعدادات الطباعة الدقيقة 💡 */
+        @@media print {
+            body {
+                background: transparent;
+                margin: 0;
+            }
+
+            .page {
+                margin: 0;
+                box-shadow: none;
+                border: none;
+                width: 100%;
+                padding: 0cm 1.5cm;
+            }
+            /* إزالة الـ padding العلوي لأن الجدول يعوضه */
+            .no-print {
+                display: none !important;
+            }
+
+            .info-table th {
+                background-color: #f8f9fa !important;
+                -webkit-print-color-adjust: exact;
+            }
+
+            .section-title {
+                background-color: #f1f5f9 !important;
+                -webkit-print-color-adjust: exact;
+            }
+
+            @@page {
+                margin: 1cm 0;
+                size: A4 portrait;
+            }
+            /* 💡 حماية الأجزاء من الانقسام 💡 */
+            .keep-together {
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+            /* 💡 إخفاء الترويسة العادية في الطباعة لأننا سنستخدم ترويسة الجدول 💡 */
+            .screen-header {
+                display: none !important;
+            }
+        }
+
+        /* 💡 إخفاء ترويسة الجدول في الشاشة العرضية 💡 */
+        @@media screen {
+            .print-header-table {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="text-center no-print my-3">
+        <button onclick="window.print()" class="btn btn-primary fw-bold px-4 me-2 shadow-sm">
+            <i class="bi bi-printer me-1"></i> طباعة التقرير
+        </button>
+        <button onclick="goBackOrClose()" class="btn btn-secondary fw-bold px-4 shadow-sm">
+            <i class="bi bi-arrow-return-right me-1"></i> عودة للصفحة السابقة
+        </button>
+    </div>
+
+    <div class="page">
+        <img src="~/Content/Images/logo.png" class="watermark" />
+
+        <div class="content-wrapper">
+
+            <div class="row align-items-center border-bottom border-2 border-dark pb-3 mb-4 screen-header">
+                <div class="col-3">
+                    <div class="qr-code-wrapper">
+                        <div id="qrcode_screen"></div>
+                        <div class="fw-bold mt-1 text-center" style="font-size: 9px; width: 80px;">امسح للتحقق</div>
+                    </div>
+                </div>
+                <div class="col-6 text-center">
+                    <img src="~/Content/Images/logo.png" class="header-logo mb-2" onerror="this.style.display='none'">
+                    <h5 class="fw-bold mb-1">نقابة المحامين الفلسطينيين</h5>
+                    <h6 class="fw-bold text-decoration-underline mb-0 mt-2" style="color: #c5a059;">التقرير التقييمي الشامل للمتدرب</h6>
+                </div>
+                <div class="col-3 text-start">
+                    <div class="fw-bold text-muted small">التاريخ: <span class="text-dark font-monospace">@DateTime.Now.ToString("yyyy/MM/dd")</span></div>
+                    <div class="fw-bold text-muted small mt-1">الوقت: <span class="text-dark font-monospace">@DateTime.Now.ToString("HH:mm")</span></div>
+                </div>
+            </div>
+
+            <table style="width: 100%; border: none;">
+                <thead class="print-header-table">
+                    <tr>
+                        <td style="border: none; padding-bottom: 20px;">
+                            <div class="row align-items-center border-bottom border-2 border-dark pb-3">
+                                <div class="col-3">
+                                    <div class="qr-code-wrapper">
+                                        <div id="qrcode_print"></div>
+                                        <div class="fw-bold mt-1 text-center" style="font-size: 9px; width: 80px;">امسح للتحقق</div>
+                                    </div>
+                                </div>
+                                <div class="col-6 text-center">
+                                    <img src="~/Content/Images/logo.png" class="header-logo mb-2" onerror="this.style.display='none'">
+                                    <h5 class="fw-bold mb-1">نقابة المحامين الفلسطينيين</h5>
+                                    <h6 class="fw-bold text-decoration-underline mb-0 mt-2" style="color: #c5a059;">التقرير التقييمي الشامل للمتدرب</h6>
+                                </div>
+                                <div class="col-3 text-start">
+                                    <div class="fw-bold text-muted small">التاريخ: <span class="text-dark font-monospace">@DateTime.Now.ToString("yyyy/MM/dd")</span></div>
+                                    <div class="fw-bold text-muted small mt-1">الوقت: <span class="text-dark font-monospace">@DateTime.Now.ToString("HH:mm")</span></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr>
+                        <td style="border: none;">
+
+                            <div class="keep-together">
+                                <div class="section-title mt-0">أولاً: البيانات الأساسية للمتدرب</div>
+                                <table class="table table-bordered info-table align-middle">
+                                    <tbody>
+                                        <tr>
+                                            <th>الاسم الرباعي</th>
+                                            <td class="fw-bold fs-6">@Model.ArabicName</td>
+                                            <th>رقم القيد (النقابة)</th>
+                                            <td class="font-monospace fw-bold">@(string.IsNullOrEmpty(Model.TraineeSerialNo) ? "غير محدد" : Model.TraineeSerialNo)</td>
+                                        </tr>
+                                        <tr>
+                                            <th>رقم الهوية</th>
+                                            <td class="font-monospace">@Model.NationalIdNumber</td>
+                                            <th>تاريخ بداية التدريب</th>
+                                            <td class="font-monospace">@(Model.TrainingStartDate?.ToString("yyyy/MM/dd") ?? "-")</td>
+                                        </tr>
+                                        <tr>
+                                            <th>المحامي المشرف</th>
+                                            <td colspan="3" class="fw-bold text-primary">@(Model.Supervisor != null ? Model.Supervisor.ArabicName : "لا يوجد مشرف مقيد")</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="keep-together mt-4">
+                                <div class="section-title">ثانياً: سجل إنجاز المتطلبات القانونية</div>
+                                <table class="table table-bordered info-table align-middle text-center">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th style="width: 50%;">المتطلب</th>
+                                            <th style="width: 25%;">التفاصيل</th>
+                                            <th style="width: 25%;">حالة الإنجاز</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td class="text-start fw-bold">انقضاء مدة التدريب القانونية (24 شهر)</td>
+                                            <td class="small text-muted font-monospace">@Math.Floor(Model.NetTrainingDays / 30.4) أشهر صافية</td>
+                                            <td>
+                                                @if (Model.IsPeriodCompleted)
+                                                {<span class="badge-print status-pass">مستوفى</span> }
+                                                else
+                                                { <span class="badge-print status-fail">غير مستوفى</span>}
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="text-start fw-bold">ساعات المحاضرات المعتمدة</td>
+                                            <td class="small text-muted font-monospace">@Model.CompletedHours / @Model.RequiredHours ساعة</td>
+                                            <td>
+                                                @if (Model.HoursCompleted)
+                                                {<span class="badge-print status-pass">مستوفى</span> }
+                                                else
+                                                { <span class="badge-print status-fail">غير مستوفى</span>}
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="text-start fw-bold">اجتياز الامتحان التحريري (إنهاء تدريب)</td>
+                                            <td class="small text-muted font-monospace">
+                                                @{ var written = Model.ExamHistory?.FirstOrDefault(e => e.Exam.ExamType.Name.Contains("إنهاء تدريب") && e.Result == "ناجح"); }
+                                                @(written != null ? written.Exam.StartTime.ToString("yyyy-MM-dd") : "-")
+                                            </td>
+                                            <td>
+                                                @if (Model.PassedWrittenExam)
+                                                {<span class="badge-print status-pass">مستوفى</span> }
+                                                else
+                                                { <span class="badge-print status-fail">غير مستوفى</span>}
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="text-start fw-bold">اجتياز الامتحان الشفوي</td>
+                                            <td class="small text-muted font-monospace">
+                                                @{ var oral = Model.OralExamHistory?.FirstOrDefault(o => o.Result == "ناجح"); }
+                                                @(oral != null ? oral.ExamDate.ToString("yyyy-MM-dd") : "-")
+                                            </td>
+                                            <td>
+                                                @if (Model.PassedOralExam)
+                                                {<span class="badge-print status-pass">مستوفى</span> }
+                                                else
+                                                { <span class="badge-print status-fail">غير مستوفى</span>}
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="text-start fw-bold">اعتماد البحث القانوني</td>
+                                            <td class="small text-muted text-truncate" style="max-width: 150px;">
+                                                @{ var research = Model.LegalResearches?.FirstOrDefault(r => r.Status == "مكتمل" || r.Status == "مقبول"); }
+                                                @(research != null ? research.Title : "-")
+                                            </td>
+                                            <td>
+                                                @if (Model.ResearchCompleted)
+                                                {<span class="badge-print status-pass">مستوفى</span> }
+                                                else
+                                                { <span class="badge-print status-fail">غير مستوفى</span>}
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="text-start fw-bold">براءة الذمة المالية (الرسوم السنوية)</td>
+                                            <td class="small text-danger font-monospace">
+                                                @(Model.NeedsAnnualRenewal ? string.Join("، ", Model.PendingRenewalYears) : "لا يوجد متأخرات")
+                                            </td>
+                                            <td>
+                                                @if (!Model.NeedsAnnualRenewal)
+                                                {<span class="badge-print status-pass">مستوفى</span> }
+                                                else
+                                                { <span class="badge-print status-fail">غير مستوفى</span>}
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="keep-together mt-4">
+                                <div class="section-title">التدقيق المالي لرسوم المزاولة واليمين (العمر: @ViewBag.TraineeAge سنة)</div>
+                                <table class="table table-bordered info-table align-middle text-center mb-4">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th style="width: 50%;">البيان / نوع الرسم</th>
+                                            <th style="width: 25%;">المبلغ (دينار أردني)</th>
+                                            <th style="width: 25%;">الحالة</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="fw-bold">
+                                        <tr>
+                                            <td class="text-start">رسوم انتماء </td>
+                                            <td class="font-monospace">@(ViewBag.IntimaaFee)</td>
+                                            <td><span class="text-muted small">مطلوب</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="text-start"> زمالة النقابة</td>
+                                            <td class="font-monospace">@(ViewBag.ZimalahFee)</td>
+                                            <td><span class="text-muted small">مطلوب</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="text-start">رسوم صندوق التعاون</td>
+                                            <td class="font-monospace">@ViewBag.TaawonFee</td>
+                                            <td><span class="text-muted small">مطلوب</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="text-start">رسوم التقاعد <span class="text-muted small fw-normal">(@ViewBag.PensionCategory)</span></td>
+                                            <td class="font-monospace">@ViewBag.PensionFee</td>
+                                            <td><span class="text-muted small">مطلوب</span></td>
+                                        </tr>
+
+                                        @if (ViewBag.ClearanceFee > 0)
+                                        {
+                                            <tr>
+                                                <td class="text-start">رسوم براءة ذمة</td>
+                                                <td class="font-monospace">@ViewBag.ClearanceFee</td>
+                                                <td><span class="text-muted small">مطلوب</span></td>
+                                            </tr>
+                                        }
+
+                                        @if (ViewBag.OathExpensesFee > 0)
+                                        {
+                                            <tr>
+                                                <td class="text-start">مصاريف وتجهيزات أداء اليمين</td>
+                                                <td class="font-monospace">@ViewBag.OathExpensesFee</td>
+                                                <td><span class="text-muted small">مطلوب</span></td>
+                                            </tr>
+                                        }
+
+                                        @if (ViewBag.TotalRenewalFees > 0)
+                                        {
+                                            <tr class="table-warning">
+                                                <td class="text-start text-danger">متأخرات: تجديد رسوم التدريب (<span class="font-monospace">@ViewBag.PendingRenewalCount</span> سنوات)</td>
+                                                <td class="font-monospace text-danger">@ViewBag.TotalRenewalFees</td>
+                                                <td><span class="badge-print status-fail">مستحق عاجل</span></td>
+                                            </tr>
+                                        }
+
+                                        @if (ViewBag.TotalDelayFine > 0)
+                                        {
+                                            <tr class="table-warning">
+                                                <td class="text-start text-danger">متأخرات: غرامة تأخير أداء اليمين (<span class="font-monospace">@ViewBag.DelayYears</span> سنوات)</td>
+                                                <td class="font-monospace text-danger">@ViewBag.TotalDelayFine</td>
+                                                <td><span class="badge-print status-fail">مستحق عاجل</span></td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                    <tfoot class="table-light">
+                                        <tr>
+                                            <th class="text-start fs-6 text-dark">الإجمالي التقريبي المطلوب لأداء اليمين:</th>
+                                            <th class="font-monospace fs-5 text-danger">@ViewBag.TotalOathFees</th>
+                                            <th></th>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+
+                            <div class="keep-together mt-4">
+                                <div class="section-title">ثالثاً: التوصية النهائية</div>
+                                <div class="p-3 border rounded">
+                                    @if (Model.IsFullyEligibleForOath)
+                                    {
+                                        <div class="d-flex align-items-center text-success mb-2">
+                                            <i class="bi bi-check-circle-fill fs-4 me-2"></i>
+                                            <h5 class="fw-bold mb-0">المتدرب مؤهل بالكامل لأداء اليمين القانونية</h5>
+                                        </div>
+                                        <p class="mb-0 text-muted small">أتم المتدرب المذكور أعلاه كافة متطلبات فترة التدريب من الناحية الأكاديمية، الإدارية، والمالية. يُوصى برفع ملفه إلى مجلس النقابة لتحديد موعد أداء اليمين وتسجيله في سجل المحامين المزاولين.</p>
+                                    }
+                                    else
+                                    {
+                                        <div class="d-flex align-items-center text-danger mb-2">
+                                            <i class="bi bi-x-circle-fill fs-4 me-2"></i>
+                                            <h5 class="fw-bold mb-0">المتدرب غير مؤهل لأداء اليمين حالياً</h5>
+                                        </div>
+                                        <p class="mb-2 text-muted small">يوجد نواقص تمنع المتدرب من الانتقال لمرحلة المزاولة، وهي كالتالي:</p>
+                                        <ul class="mb-0 text-danger small fw-bold">
+                                            @foreach (var issue in Model.EligibilityIssues)
+                                            {
+                                                <li>@issue</li>
+                                            }
+                                        </ul>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="keep-together mt-5">
+                                <div class="row signature-box" style="margin-top: 1cm;">
+                                    <div class="col-4">
+                                        <div class="fw-bold">تدقيق قسم شؤون التدريب</div>
+                                        <div class="signature-line"></div>
+                                        <div class="text-muted small">الاسم والتوقيع</div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="fw-bold">تدقيق الدائرة المالية</div>
+                                        <div class="signature-line"></div>
+                                        <div class="text-muted small">الاسم والتوقيع</div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="fw-bold">اعتماد مقرر لجنة التدريب</div>
+                                        <div class="signature-line"></div>
+                                        <div class="text-muted small">الاسم والتوقيع</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+        </div>
+    </div>
+
+    <script>
+        // دالة العودة الذكية
+        function goBackOrClose() {
+            if (window.history.length > 1 && document.referrer !== "") {
+                window.history.back();
+            } else {
+                window.close();
+            }
+        }
+
+        window.onload = function () {
+            var verificationUrl = window.location.origin + "/Verify/TraineeReport/" + "@Model.Id";
+
+            var qrConfig = {
+                text: verificationUrl,
+                width: 256,
+                height: 256,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.M
+            };
+
+            // توليد الرمز مرتين (واحد للشاشة وواحد للطباعة المتكررة)
+            new QRCode(document.getElementById("qrcode_screen"), qrConfig);
+            new QRCode(document.getElementById("qrcode_print"), qrConfig);
+
+            setTimeout(function () {
+                window.print();
+            }, 800);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,198 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.CreateVoucherViewModel
+@{
+    ViewBag.Title = "تعديل ومراجعة قسيمة الرسوم";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="mb-0 fw-bold text-primary"><i class="bi bi-pencil-square me-2"></i> @ViewBag.Title</h4>
+        <a href="@Url.Action("Index")" class="btn btn-outline-secondary shadow-sm fw-bold">العودة للقائمة</a>
+    </div>
+
+    @using (Html.BeginForm("Edit", "PaymentVouchers", new { area = "Admin" }, FormMethod.Post, new { id = "editVoucherForm" }))
+    {
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="voucherId" value="@ViewBag.VoucherId" />
+        @Html.HiddenFor(m => m.CurrentTraineeStatus)
+
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="card shadow-sm border-0 border-start border-5 border-warning mb-4">
+                    <div class="card-body p-4 bg-light">
+                        <div class="mb-2">
+                            @Html.LabelFor(m => m.TraineeName, "اسم الدافع / المستفيد", new { @class = "form-label fw-bold text-dark" })
+                            @Html.TextBoxFor(m => m.TraineeName, new { @class = "form-control form-control-lg fw-bold shadow-sm bg-white", @readonly = "readonly" })
+                        </div>
+                        <div class="text-muted small mt-2">
+                            البيان:
+                            @if (Model.CurrentTraineeStatus.Contains("مسودة"))
+                            {
+                                <span class="badge bg-danger px-3 py-1 animate__animated animate__flash animate__infinite">@Model.CurrentTraineeStatus</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">@Model.CurrentTraineeStatus</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    @Html.ValidationSummary(false, "", new { @class = "alert alert-danger shadow-sm fw-bold" })
+                }
+
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-list-check me-2"></i> تعديل أنواع الرسوم والمبالغ</h6>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="text-center" style="width:50px;">#</th>
+                                    <th>نوع الإيراد / الرسم</th>
+                                    <th style="width:200px;">المبلغ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @for (int i = 0; i < Model.Fees.Count; i++)
+                                {
+                                    <tr class="fee-row @(Model.Fees[i].IsSelected ? "table-active bg-warning bg-opacity-10" : "")">
+                                        <td class="text-center">
+                                            @Html.HiddenFor(m => m.Fees[i].FeeTypeId)
+                                            @Html.HiddenFor(m => m.Fees[i].FeeTypeName)
+                                            @Html.HiddenFor(m => m.Fees[i].BankAccountId)
+                                            @Html.CheckBoxFor(m => m.Fees[i].IsSelected, new { @class = "form-check-input fee-check", style = "transform: scale(1.3); cursor:pointer;" })
+                                        </td>
+                                        <td>
+                                            <label class="form-check-label fw-bold d-block text-dark" style="cursor:pointer;" for="@("Fees_" + i + "__IsSelected")">
+                                                @Model.Fees[i].FeeTypeName
+                                                <small class="d-block text-muted fw-normal"><i class="bi bi-bank"></i> @Model.Fees[i].BankName</small>
+                                            </label>
+                                        </td>
+                                        <td>
+                                            <div class="input-group input-group-sm">
+                                                @Html.TextBoxFor(m => m.Fees[i].Amount, new { @class = "form-control fw-bold text-center fee-amount", type = "number", step = "0.01" })
+                                                <span class="input-group-text bg-white">@Model.Fees[i].CurrencySymbol</span>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card shadow-sm border-0 sticky-top" style="top: 20px;">
+                    <div class="card-header bg-dark text-white py-3">
+                        <h6 class="mb-0 fw-bold"><i class="bi bi-calculator me-2"></i> الإجمالي (بعد التعديل)</h6>
+                    </div>
+                    <div class="card-body bg-light">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-muted">طريقة الدفع</label>
+                            @Html.DropDownListFor(m => m.PaymentMethod, new SelectList(new[] { "نقدي", "إيداع بنكي" }), new { @class = "form-select fw-bold" })
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label fw-bold small text-muted">تاريخ الصلاحية</label>
+                            @Html.TextBoxFor(m => m.ExpiryDate, "{0:yyyy-MM-dd}", new { @class = "form-control", type = "date" })
+                        </div>
+                        <hr class="border-secondary opacity-25" />
+                        <div class="text-center mb-4 mt-4">
+                            <h1 class="display-5 fw-bold text-warning mb-0">
+                                <span id="totalDisplay">0.00</span> <small class="fs-4 text-muted">₪</small>
+                            </h1>
+                        </div>
+
+                        @if (Model.CurrentTraineeStatus.Contains("مسودة"))
+                        {
+                            <div class="alert alert-danger small border-0 shadow-sm text-center mb-3">
+                                <i class="bi bi-info-circle-fill me-1 d-block fs-4 mb-2"></i>
+                                <strong>تنبيه للمحاسب:</strong> هذه القسيمة مخفية عن المتدرب حالياً.<br />
+                                يرجى مراجعتها مالياً وإضافة أي رسوم أخرى مستحقة ثم الضغط على <strong>اعتماد</strong> لتظهر في حساب المتدرب.
+                            </div>
+                            <button type="submit" class="btn btn-danger btn-lg w-100 fw-bold shadow hover-scale">
+                                <i class="bi bi-check-circle-fill me-2"></i> مراجعة واعتماد الإصدار <i class="bi bi-send ms-1"></i>
+                            </button>
+                        }
+                        else
+                        {
+                            <button type="submit" class="btn btn-warning btn-lg w-100 fw-bold shadow hover-scale text-dark">
+                                <i class="bi bi-save-fill me-2"></i> حفظ التعديلات
+                            </button>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            function calculateTotal() {
+                var total = 0;
+                $('.fee-row').each(function () {
+                    var checkbox = $(this).find('.fee-check');
+                    var amountInput = $(this).find('.fee-amount');
+                    if (checkbox.is(':checked')) {
+                        total += parseFloat(amountInput.val()) || 0;
+                        $(this).addClass('table-active bg-warning bg-opacity-10');
+                    } else {
+                        $(this).removeClass('table-active bg-warning bg-opacity-10');
+                    }
+                });
+                $('#totalDisplay').text(total.toLocaleString('en-US', { minimumFractionDigits: 2 }));
+            }
+
+            $('.fee-check, .fee-amount').on('change input', calculateTotal);
+            calculateTotal(); // حساب أولي عند فتح شاشة التعديل
+
+            // 💡 التعديل هنا: اعتراض إرسال النموذج واستخدام SweetAlert
+            $('#editVoucherForm').on('submit', function (e) {
+                var form = $(this);
+                if (!form.data('is-confirmed')) {
+                    e.preventDefault();
+
+                    var isDraft = '@Model.CurrentTraineeStatus'.indexOf('مسودة') > -1;
+                    var swalTitle = isDraft ? 'تأكيد الاعتماد المالي' : 'حفظ التعديلات؟';
+                    var swalText = isDraft
+                        ? 'هل أنت متأكد من صحة كافة الرسوم المحددة؟ بمجرد الاعتماد، ستظهر القسيمة في لوحة تحكم المتدرب وسيُطالب بسدادها.'
+                        : 'سيتم تحديث القسيمة بالرسوم والمبالغ الجديدة. هل تريد الاستمرار؟';
+                    var confirmColor = isDraft ? '#dc3545' : '#ffc107';
+                    var confirmIcon = isDraft ? '<i class="bi bi-check-circle"></i> نعم، اعتمد وأصدر القسيمة' : '<i class="bi bi-save"></i> نعم، احفظ التعديلات';
+
+                    Swal.fire({
+                        title: swalTitle,
+                        text: swalText,
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: confirmColor,
+                        cancelButtonColor: '#6c757d',
+                        confirmButtonText: confirmIcon,
+                        cancelButtonText: 'إلغاء المراجعة',
+                        reverseButtons: true
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            form.data('is-confirmed', true);
+                            form.submit();
+                        }
+                    });
+                }
+            });
+        });
+    </script>
+    <style>
+        .hover-scale {
+            transition: transform 0.3s ease;
+        }
+
+            .hover-scale:hover {
+                transform: translateY(-2px);
+            }
+    </style>
+}

@@ -1,0 +1,53 @@
+﻿@model BarManagementSystem_v2.Models.HR.EmployeeAdvance
+@{
+    ViewBag.Title = "صرف سلفة لموظف";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-header bg-white py-3 border-bottom">
+            <h5 class="m-0 fw-bold text-danger"><i class="bi bi-cash-coin me-2"></i> صرف وتسجيل سلفة نقدية لموظف</h5>
+        </div>
+
+        @using (Html.BeginForm("Create", "EmployeeAdvances", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+    <div class="card-body p-4 row g-4 bg-light rounded m-3">
+        <div class="col-md-6">
+            <label class="form-label fw-bold">اسم الموظف <span class="text-danger">*</span></label>
+            @Html.DropDownList("EmployeeId", (SelectList)ViewBag.EmployeeId, "-- اختر الموظف --", new { @class = "form-select select2 fw-bold", required = "required" })
+        </div>
+        <div class="col-md-6">
+            <label class="form-label fw-bold">حساب الدفع (من أين سيتم صرف السلفة؟) <span class="text-danger">*</span></label>
+            @Html.DropDownList("BankAccountId", (SelectList)ViewBag.BankAccounts, "-- اختر الصندوق أو البنك --", new { @class = "form-select fw-bold text-primary", required = "required" })
+        </div>
+
+        <div class="col-md-4">
+            @Html.LabelFor(m => m.RequestDate, new { @class = "form-label fw-bold" }) <span class="text-danger">*</span>
+            @Html.TextBoxFor(m => m.RequestDate, "{0:yyyy-MM-dd}", new { @class = "form-control", type = "date", required = "required" })
+        </div>
+        <div class="col-md-4">
+            @Html.LabelFor(m => m.TotalAmount, new { @class = "form-label fw-bold" }) <span class="text-danger">*</span>
+            <div class="input-group">
+                @Html.TextBoxFor(m => m.TotalAmount, new { @class = "form-control font-monospace fw-bold text-danger", type = "number", step = "0.01", min = "1", required = "required" })
+                <span class="input-group-text bg-white">₪</span>
+            </div>
+        </div>
+        <div class="col-md-4">
+            @Html.LabelFor(m => m.MonthlyInstallment, new { @class = "form-label fw-bold text-primary" }) <span class="text-danger">*</span>
+            <div class="input-group">
+                @Html.TextBoxFor(m => m.MonthlyInstallment, new { @class = "form-control font-monospace fw-bold text-primary", type = "number", step = "0.01", min = "1", required = "required" })
+                <span class="input-group-text bg-white">₪</span>
+            </div>
+            <small class="text-muted">المبلغ الذي سيتم خصمه آلياً كل شهر.</small>
+        </div>
+    </div>
+
+            <div class="card-footer bg-white border-0 p-3 text-center">
+                <button type="submit" class="btn btn-danger btn-lg fw-bold px-5"><i class="bi bi-save me-1"></i> صرف السلفة وتوليد القيد</button>
+                <a href="@Url.Action("Index")" class="btn btn-secondary btn-lg fw-bold px-4 ms-2">إلغاء</a>
+            </div>
+        }
+    </div>
+</div>

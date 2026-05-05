@@ -1,0 +1,122 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.CourseDetailsViewModel
+@{
+    ViewBag.Title = "رصد حضور الجلسة";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="text-primary fw-bold mb-1"><i class="bi bi-ui-checks me-2"></i> رصد كشف الحضور</h4>
+            <p class="text-muted fw-bold mb-0">جلسة: <span class="text-dark">@Model.SessionTitle</span> | الدورة: <span class="text-dark">@Model.CourseName</span></p>
+        </div>
+        <a href="@Url.Action("Index", new { courseId = Model.CourseId })" class="btn btn-outline-secondary fw-bold shadow-sm">
+            <i class="bi bi-arrow-right me-1"></i> عودة للجلسات
+        </a>
+    </div>
+
+    @using (Html.BeginForm("Details", "TrainingSessions", FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+
+        @Html.HiddenFor(m => m.CourseId)
+        @Html.HiddenFor(m => m.CourseName)
+        @Html.HiddenFor(m => m.SessionId)
+        @Html.HiddenFor(m => m.SessionTitle)
+        <input type="hidden" name="SessionDate" value="@Model.SessionDate.ToString("yyyy-MM-dd")" />
+
+        <div class="card shadow-sm border-0 rounded-4">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <span class="fw-bold"><i class="bi bi-people-fill text-primary me-2"></i> قائمة المتدربين المقيدين حالياً</span>
+                <span class="badge bg-primary rounded-pill px-3">إجمالي: @Model.Trainees.Count</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive" style="max-height: 60vh; overflow-y: auto;">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light sticky-top shadow-sm">
+                            <tr>
+                                <th class="ps-4" style="width: 15%">رقم القيد</th>
+                                <th>اسم المتدرب</th>
+                                <th class="text-center" style="width: 20%">
+                                    <div class="form-check d-flex justify-content-center align-items-center m-0">
+                                        <input class="form-check-input me-2 border-secondary" type="checkbox" id="checkAll" style="transform: scale(1.3);">
+                                        <label class="form-check-label fw-bold text-dark" for="checkAll">تحديد الكل (حاضر)</label>
+                                    </div>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (int i = 0; i < Model.Trainees.Count; i++)
+                            {
+                                <tr>
+                                    <td class="ps-4 font-monospace text-muted fw-bold">@Model.Trainees[i].TraineeSerialNo</td>
+                                    <td class="fw-bold text-dark">
+                                        @Model.Trainees[i].TraineeName
+
+                                        @Html.HiddenFor(m => m.Trainees[i].TraineeId)
+                                        @Html.HiddenFor(m => m.Trainees[i].TraineeSerialNo)
+                                        @Html.HiddenFor(m => m.Trainees[i].TraineeName)
+                                    </td>
+                                    <td class="text-center bg-light border-start">
+                                        <div class="form-check form-switch d-flex justify-content-center m-0">
+                                            @Html.CheckBoxFor(m => m.Trainees[i].IsAttended, new { @class = "form-check-input attendance-checkbox cursor-pointer", style = "transform: scale(1.5);" })
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                            @if (!Model.Trainees.Any())
+                            {
+                                <tr>
+                                    <td colspan="3" class="text-center py-5 text-muted">
+                                        لا يوجد محامين متدربين (حالتهم "مقيد") في النظام حالياً.
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer bg-white text-end p-3 border-top shadow-sm">
+                <button type="submit" class="btn btn-primary fw-bold px-5">
+                    <i class="bi bi-save me-1"></i> حفظ سجل الحضور
+                </button>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // كود زر تحديد الكل
+            $('#checkAll').change(function () {
+                var isChecked = $(this).prop('checked');
+                $('.attendance-checkbox').prop('checked', isChecked);
+
+                // إضافة تأثير بصري عند التحديد
+                if(isChecked) {
+                    $('.attendance-checkbox').closest('td').css('background-color', '#e8f5e9'); // أخضر فاتح
+                } else {
+                    $('.attendance-checkbox').closest('td').css('background-color', '');
+                }
+            });
+
+            // تأثير بصري عند التحديد الفردي
+            $('.attendance-checkbox').change(function() {
+                if($(this).prop('checked')) {
+                    $(this).closest('td').css('background-color', '#e8f5e9');
+                } else {
+                    $(this).closest('td').css('background-color', '');
+                }
+
+                // فك تحديد "الكل" إذا تم فك تحديد واحد
+                if (!$(this).prop('checked')) {
+                    $('#checkAll').prop('checked', false);
+                }
+            });
+
+            // تطبيق اللون الأخضر مبدئياً على الحاضرين المحفوظين سابقاً
+            $('.attendance-checkbox:checked').closest('td').css('background-color', '#e8f5e9');
+        });
+    </script>
+}

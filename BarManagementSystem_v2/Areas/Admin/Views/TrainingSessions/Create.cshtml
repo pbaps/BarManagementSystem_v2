@@ -1,0 +1,65 @@
+﻿@model BarManagementSystem_v2.Models.TrainingSession
+@{
+    ViewBag.Title = "إضافة جلسة تدريبية جديدة";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="text-primary fw-bold mb-1"><i class="bi bi-plus-circle me-2"></i> @ViewBag.Title</h4>
+            <span class="text-muted fw-bold">للدورة: @ViewBag.CourseName</span>
+        </div>
+        <a href="@Url.Action("Index", new { courseId = Model.TrainingCourseId })" class="btn btn-outline-secondary fw-bold shadow-sm">
+            <i class="bi bi-arrow-right me-1"></i> إلغاء وعودة
+        </a>
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-4" style="max-width: 800px;">
+        <div class="card-body p-4">
+            @using (Html.BeginForm())
+            {
+                @Html.AntiForgeryToken()
+                @Html.HiddenFor(model => model.TrainingCourseId)
+                @Html.ValidationSummary(true, "", new { @class = "text-danger mb-3 fw-bold" })
+
+                <div class="row g-4">
+                    <div class="col-md-12">
+                        @Html.LabelFor(model => model.SessionTitle, htmlAttributes: new { @class = "form-label fw-bold" }) <span class="text-danger">*</span>
+                        @Html.EditorFor(model => model.SessionTitle, new { htmlAttributes = new { @class = "form-control form-control-lg", placeholder = "مثال: مقدمة في قانون الشركات" } })
+                        @Html.ValidationMessageFor(model => model.SessionTitle, "", new { @class = "text-danger small" })
+                    </div>
+
+                    <div class="col-md-12">
+                        @Html.LabelFor(model => model.InstructorName, htmlAttributes: new { @class = "form-label fw-bold" }) <span class="text-danger">*</span>
+                        @Html.EditorFor(model => model.InstructorName, new { htmlAttributes = new { @class = "form-control", placeholder = "اسم المحاضر/المدرب" } })
+                        @Html.ValidationMessageFor(model => model.InstructorName, "", new { @class = "text-danger small" })
+                    </div>
+
+                    <div class="col-md-6">
+                        @Html.LabelFor(model => model.SessionDate, htmlAttributes: new { @class = "form-label fw-bold" }) <span class="text-danger">*</span>
+                        @Html.EditorFor(model => model.SessionDate, new { htmlAttributes = new { @class = "form-control text-start font-monospace", type = "date" } })
+                        @Html.ValidationMessageFor(model => model.SessionDate, "", new { @class = "text-danger small" })
+                    </div>
+
+                    <div class="col-md-6">
+                        @Html.LabelFor(model => model.CreditHours, htmlAttributes: new { @class = "form-label fw-bold" }) <span class="text-danger">*</span>
+                        @Html.EditorFor(model => model.CreditHours, new { htmlAttributes = new { @class = "form-control font-monospace text-start", type = "number", step = "0.5", min = "0" } })
+                        @Html.ValidationMessageFor(model => model.CreditHours, "", new { @class = "text-danger small" })
+                    </div>
+                </div>
+
+                <hr class="my-4 text-muted" />
+                <div class="text-end">
+                    <button type="submit" class="btn btn-success fw-bold px-5 shadow-sm">
+                        <i class="bi bi-save me-1"></i> حفظ الجلسة
+                    </button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @Scripts.Render("~/bundles/jqueryval")
+}

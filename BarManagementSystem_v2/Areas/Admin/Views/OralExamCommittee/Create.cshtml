@@ -1,0 +1,92 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.OralExamCommitteeViewModel
+@{
+    ViewBag.Title = "تشكيل لجنة اختبار شفوي جديدة";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="text-primary fw-bold"><i class="bi bi-plus-circle me-2"></i> @ViewBag.Title</h4>
+        <a href="@Url.Action("Index")" class="btn btn-outline-secondary fw-bold shadow-sm"><i class="bi bi-arrow-right me-1"></i> عودة للجان</a>
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-body p-4">
+            @using (Html.BeginForm())
+            {
+                @Html.AntiForgeryToken()
+                @Html.ValidationSummary(true, "", new { @class = "text-danger mb-3 fw-bold" })
+
+                <div class="row g-4 mb-4">
+                    <div class="col-md-6">
+                        @Html.LabelFor(model => model.CommitteeName, htmlAttributes: new { @class = "form-label fw-bold" }) <span class="text-danger">*</span>
+                        @Html.EditorFor(model => model.CommitteeName, new { htmlAttributes = new { @class = "form-control form-control-lg", placeholder = "مثال: لجنة الشفوي الأولى 2026" } })
+                        @Html.ValidationMessageFor(model => model.CommitteeName, "", new { @class = "text-danger small" })
+                    </div>
+                    <div class="col-md-4">
+                        @Html.LabelFor(model => model.FormationDate, htmlAttributes: new { @class = "form-label fw-bold" })
+                        <input type="date" name="FormationDate" class="form-control form-control-lg font-monospace text-start" value="@Model.FormationDate.ToString("yyyy-MM-dd")" required />
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <div class="form-check form-switch mb-2">
+                            @Html.CheckBoxFor(model => model.IsActive, new { @class = "form-check-input", style = "transform: scale(1.5); margin-left: 10px;" })
+                            @Html.LabelFor(model => model.IsActive, htmlAttributes: new { @class = "form-check-label fw-bold ms-2" })
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card bg-light border-0 mb-4">
+                    <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center py-3">
+                        <span class="text-primary"><i class="bi bi-people me-2"></i> أعضاء اللجنة</span>
+                        <button type="button" id="btnAddMember" class="btn btn-sm btn-outline-primary fw-bold"><i class="bi bi-person-plus me-1"></i> إضافة عضو ممتحن</button>
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table table-borderless align-middle mb-0" id="membersTable">
+                            <thead class="border-bottom">
+                                <tr><th style="width: 60%">اسم المحامي المزاول</th><th style="width: 30%">الدور</th><th style="width: 10%">إزالة</th></tr>
+                            </thead>
+                            <tbody>
+                                @if (Model.Members != null)
+                                {
+                                    for (int i = 0; i < Model.Members.Count; i++)
+                                    {
+                                        ViewBag.Index = i;
+                                        @Html.Partial("_CommitteeMemberEditorRow", Model.Members[i])
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <hr class="my-4 text-muted" />
+                <div class="text-end">
+                    <button type="submit" class="btn btn-success fw-bold px-5 shadow-sm"><i class="bi bi-save me-1"></i> تشكيل اللجنة</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @Scripts.Render("~/bundles/jqueryval")
+    <script>
+        $(document).ready(function () {
+            $('.select2').select2({ theme: "bootstrap-5", width: '100%', dir: "rtl" });
+
+            let index = $('#membersTable tbody tr').length;
+            $('#btnAddMember').click(function () {
+                $.get('@Url.Action("GetNewMemberRow")', { index: index }, function (html) {
+                    $('#membersTable tbody').append(html);
+                    $('#membersTable tbody tr:last').find('.select2').select2({ theme: "bootstrap-5", width: '100%', dir: "rtl" });
+                    index++;
+                });
+            });
+
+            $(document).on('click', '.btn-remove-member', function () {
+                if ($('#membersTable tbody tr').length > 1) { $(this).closest('tr').remove(); }
+                else { alert('يجب أن تحتوي اللجنة على عضو واحد على الأقل.'); }
+            });
+        });
+    </script>
+}

@@ -1,0 +1,50 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.CreateLoanReceiptViewModel
+@{
+    ViewBag.Title = "سداد قسط قرض";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="card shadow-sm border-0 rounded-4 max-w-700 mx-auto">
+        <div class="card-header bg-primary text-white py-3 border-bottom rounded-top-4">
+            <h5 class="m-0 fw-bold"><i class="bi bi-cash-coin me-2"></i> @ViewBag.Title</h5>
+        </div>
+
+        @using (Html.BeginForm("CreateReceipt", "LoanPayments", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            @Html.HiddenFor(m => m.InstallmentId)
+            @Html.HiddenFor(m => m.VoucherId)
+            @Html.HiddenFor(m => m.Amount)
+
+            <div class="card-body p-4 bg-light">
+                <div class="alert alert-info border-info fw-bold">
+                    <i class="bi bi-info-circle-fill me-2"></i> جاري التحصيل من المحامي: <strong>@Model.LawyerName</strong>
+                    <hr />
+                    <h4 class="text-center text-primary font-monospace mt-2 mb-0">المبلغ المطلوب: @Model.Amount.ToString("N2") ₪</h4>
+                </div>
+
+                <div class="row g-4 mt-2">
+                    <div class="col-md-6">
+                        @Html.LabelFor(m => m.BankPaymentDate, "تاريخ الإيداع / السداد", new { @class = "form-label fw-bold" }) <span class="text-danger">*</span>
+                        @Html.TextBoxFor(m => m.BankPaymentDate, "{0:yyyy-MM-dd}", new { @class = "form-control", type = "date", required = "required" })
+                    </div>
+                    <div class="col-md-6">
+                        @Html.LabelFor(m => m.BankReceiptNumber, "رقم إيصال الإيداع البنكي", new { @class = "form-label fw-bold" })
+                        @Html.TextBoxFor(m => m.BankReceiptNumber, new { @class = "form-control", placeholder = "رقم الفيشة إن وجدت" })
+                    </div>
+                    <div class="col-12">
+                        @Html.LabelFor(m => m.Description, "البيان المحاسبي (يظهر في القيد)", new { @class = "form-label fw-bold" })
+                        @Html.TextBoxFor(m => m.Description, new { @class = "form-control", required = "required" })
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer bg-white border-top p-3 text-center rounded-bottom-4">
+                <button type="submit" class="btn btn-success btn-lg fw-bold px-5" onclick="return confirm('هل أنت متأكد من تحصيل هذا المبلغ وتوليد قيد السداد المحاسبي؟');">
+                    <i class="bi bi-check-circle me-1"></i> تأكيد تحصيل القسط
+                </button>
+                <a href="javascript:history.back()" class="btn btn-secondary btn-lg fw-bold px-4 ms-2">إلغاء</a>
+            </div>
+        }
+    </div>
+</div>

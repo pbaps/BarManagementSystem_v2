@@ -1,0 +1,178 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.Receipt>
+
+@{
+    ViewBag.Title = "سجل إيصالات القبض المعتمدة";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="mb-0 text-success fw-bold"><i class="bi bi-cash-stack me-2"></i> @ViewBag.Title</h4>
+            <p class="text-muted small mb-0">جميع الإيصالات التي تم اعتمادها وتوليد قيود محاسبية لها.</p>
+        </div>
+        <a href="@Url.Action("PendingVerifications")" class="btn btn-warning fw-bold shadow-sm">
+            <i class="bi bi-shield-check me-1"></i> الذهاب لتدقيق الإيصالات المرفوعة
+        </a>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4 bg-light">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label small fw-bold text-muted">بحث شامل</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" id="searchInput" class="form-control border-start-0 ps-0" placeholder="ابحث برقم الإيصال، اسم المحامي، البنك، أو الموظف...">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted">تاريخ الدفع (من)</label>
+                    <input type="date" id="dateFrom" class="form-control">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted">تاريخ الدفع (إلى)</label>
+                    <input type="date" id="dateTo" class="form-control">
+                </div>
+                <div class="col-md-1">
+                    <button type="button" id="btnClear" class="btn btn-secondary w-100 shadow-sm" title="مسح الفلاتر">
+                        <i class="bi bi-eraser-fill"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="receiptsTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">رقم الإيصال </th>
+                            <th> القسيمة</th>
+                            <th class="text-start">اسم المحامي / المستفيد</th>
+                            <th>رقم فيشة البنك </th>
+                            <th>تاريخ سداد </th>
+                            <th>تاريخ الاعتماد</th>
+                            <th>الموظف المعتمد</th>
+                            <th class="text-end pe-4">الإجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr class="receipt-row" data-date="@item.BankPaymentDate.ToString("yyyy-MM-dd")">
+                                <td class="ps-4 font-monospace fw-bold text-success fs-6">
+                                    @item.Year - @item.SequenceNumber.ToString("D4")
+                                </td>
+                                <td class="font-monospace text-muted fw-bold">#@item.Id.ToString("D5")</td>
+
+                                <td class="fw-bold text-primary text-start">
+                                    <i class="bi bi-person-fill text-muted me-1"></i>
+                                    @(item.PaymentVoucher?.GraduateApplication?.ArabicName ?? item.PaymentVoucher?.CheckNumber ?? "غير محدد")
+                                </td>
+
+                                <td class="fw-bold">@item.BankReceiptNumber</td>
+                                <td class="font-monospace">@item.BankPaymentDate.ToString("yyyy-MM-dd")</td>
+                                <td class="font-monospace small text-muted">@item.CreationDate.ToString("yyyy-MM-dd hh:mm tt")</td>
+                                <td>
+                                    <span class="badge bg-light text-dark border"><i class="bi bi-person-badge me-1"></i> @item.IssuedByUserName</span>
+                                </td>
+                                <td class="text-end pe-4">
+                                    <a href="@Url.Action("PrintReceipt", new { id = item.Id })" target="_blank" class="btn btn-sm btn-dark fw-bold shadow-sm">
+                                        <i class="bi bi-printer me-1"></i> 
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+
+                        @if (!Model.Any())
+                        {
+                            <tr id="emptyDbRow"><td colspan="8" class="text-center py-5 text-muted fw-bold">لا يوجد إيصالات معتمدة في السجل حتى الآن.</td></tr>
+                        }
+
+                        <tr id="noResultsRow" style="display: none;">
+                            <td colspan="8" class="text-center py-5 text-danger fw-bold">
+                                <i class="bi bi-search fs-1 d-block mb-2 opacity-50"></i>
+                                لا توجد نتائج مطابقة للبحث الحالي.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+
+            // دالة الفلترة الشاملة
+            function filterTable() {
+                var searchText = $('#searchInput').val().toLowerCase();
+                var dateFrom = $('#dateFrom').val();
+                var dateTo = $('#dateTo').val();
+                var hasVisibleRows = false;
+
+                $('.receipt-row').each(function () {
+                    var row = $(this);
+                    var rowText = row.text().toLowerCase();
+                    var rowDateStr = row.attr('data-date');
+
+                    // 1. فحص النص (الآن يشمل اسم المحامي تلقائياً)
+                    var matchesText = rowText.indexOf(searchText) > -1;
+
+                    // 2. فحص التاريخ
+                    var matchesDate = true;
+                    if (dateFrom || dateTo) {
+                        var rowDate = new Date(rowDateStr);
+                        rowDate.setHours(0, 0, 0, 0);
+
+                        if (dateFrom) {
+                            var dFrom = new Date(dateFrom);
+                            dFrom.setHours(0, 0, 0, 0);
+                            if (rowDate < dFrom) matchesDate = false;
+                        }
+
+                        if (dateTo) {
+                            var dTo = new Date(dateTo);
+                            dTo.setHours(0, 0, 0, 0);
+                            if (rowDate > dTo) matchesDate = false;
+                        }
+                    }
+
+                    // إظهار أو إخفاء الصف بناءً على التطابق
+                    if (matchesText && matchesDate) {
+                        row.show();
+                        hasVisibleRows = true;
+                    } else {
+                        row.hide();
+                    }
+                });
+
+                // إظهار أو إخفاء رسالة "لا توجد نتائج"
+                var dbIsEmpty = $('#emptyDbRow').length > 0;
+                if (!hasVisibleRows && !dbIsEmpty) {
+                    $('#noResultsRow').show();
+                } else {
+                    $('#noResultsRow').hide();
+                }
+            }
+
+            // ربط أحداث الإدخال والتغيير بالدالة
+            $('#searchInput').on('keyup', filterTable);
+            $('#dateFrom, #dateTo').on('change', filterTable);
+
+            // زر مسح الفلاتر
+            $('#btnClear').on('click', function () {
+                $('#searchInput').val('');
+                $('#dateFrom').val('');
+                $('#dateTo').val('');
+                filterTable(); // إعادة عرض كل شيء
+                $('#searchInput').focus();
+            });
+        });
+    </script>
+}

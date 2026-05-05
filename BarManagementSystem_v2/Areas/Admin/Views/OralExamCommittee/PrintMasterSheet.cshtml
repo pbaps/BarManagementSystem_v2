@@ -1,0 +1,147 @@
+﻿@model BarManagementSystem_v2.Models.OralExamCommittee
+
+@{
+    Layout = null; // صفحة طباعة مستقلة
+    int counter = 1;
+}
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <title>الكشف التجميعي للجنة الشفوية - @Model.CommitteeName</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css">
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: #fff;
+            font-size: 13px; /* 💡 تم تصغير الخط هنا */
+            color: #000;
+        }
+        .header-logo { width: 70px; }
+
+        /* تنسيق جدول البيانات الداخلي */
+        .table-print { width: 100%; border-collapse: collapse; margin-bottom: 15px;}
+        .table-print th, .table-print td { border: 1px solid #000 !important; padding: 6px; vertical-align: middle; }
+        .table-print th { background-color: #e9ecef !important; text-align: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 14px;}
+
+        .signature-box { border-top: 1px dashed #000; width: 180px; margin: 15px auto 5px; padding-top: 5px; text-align: center; }
+
+        /* إعدادات الطباعة ومقاس A4 */
+        @@media print {
+            @@page {
+                size: A4 portrait;
+                margin: 12mm; /* 💡 تقليل هامش الصفحة لاحتواء بيانات أكثر */
+            }
+            .no-print { display: none !important; }
+            body { margin: 0; padding: 0; }
+
+            /* هذه الأوامر تجبر المتصفح على تكرار الترويسة والتذييل في كل صفحة */
+            thead.print-header { display: table-header-group; }
+            tfoot.print-footer { display: table-footer-group; }
+        }
+    </style>
+</head>
+<body onload="window.print()">
+
+    <div class="no-print text-center mb-4 mt-3">
+        <button class="btn btn-primary fw-bold" onclick="window.print()">🖨️ طباعة الكشف</button>
+        <button class="btn btn-secondary fw-bold" onclick="window.close()">إغلاق</button>
+    </div>
+
+    <table style="width: 100%; border: none;">
+
+        <thead class="print-header">
+            <tr>
+                <td style="border: none; padding-bottom: 15px;">
+                    <div class="row align-items-center border-bottom border-2 border-dark pb-2 mb-2">
+                        <div class="col-3 text-center">
+                            <img src="https://placehold.co/80x80?text=Logo" class="header-logo" />
+                        </div>
+                        <div class="col-6 text-center">
+                            <h5 class="fw-bold mb-1">نقابة المحامين النظاميين</h5>
+                            <h6 class="fw-bold mb-0">لجنة تدريب المحامين</h6>
+                        </div>
+                        <div class="col-3 text-center">
+                            <p class="mb-0 fw-bold small">التاريخ: @DateTime.Now.ToString("yyyy/MM/dd")</p>
+                        </div>
+                    </div>
+
+                    <h5 class="text-center fw-bold mb-3 text-decoration-underline">كشف تجميعي لنتائج امتحان الشفوي</h5>
+
+                    <div class="row mb-2 fw-bold small">
+                        <div class="col-md-6">
+                            <p class="mb-1">اسم اللجنة: <span class="fw-normal">@Model.CommitteeName</span></p>
+                            <p class="mb-1">تاريخ الانعقاد: <span class="fw-normal">@Model.FormationDate.ToString("yyyy/MM/dd")</span></p>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-1">رئيس اللجنة: <span class="fw-normal">@(Model.Members.FirstOrDefault(m => m.Role == "رئيس اللجنة")?.MemberLawyer.ArabicName)</span></p>
+                            <p class="mb-1">الأعضاء: <span class="fw-normal">@string.Join("، ", Model.Members.Where(m => m.Role != "رئيس اللجنة").Select(m => m.MemberLawyer.ArabicName))</span></p>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        </thead>
+
+        <tbody>
+            <tr>
+                <td style="border: none;">
+                    <table class="table-print text-center">
+                        <thead>
+                            <tr>
+                                <th style="width: 5%;">م</th>
+                                <th style="width: 35%;">اسم المتدرب الرباعي</th>
+                                <th style="width: 15%;">رقم القيد</th>
+                                <th style="width: 15%;">تاريخ الامتحان</th>
+                                <th style="width: 15%;">النتيجة</th>
+                                <th style="width: 15%;">ملاحظات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var enrollment in Model.Enrollments.OrderBy(e => e.Trainee.ArabicName))
+                            {
+                                <tr>
+                                    <td class="fw-bold">@(counter++)</td>
+                                    <td class="text-start fw-bold">@enrollment.Trainee.ArabicName</td>
+                                    <td>@enrollment.Trainee.TraineeSerialNo</td>
+                                    <td>@enrollment.ExamDate.ToString("yyyy/MM/dd")</td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                            }
+                            @if (!Model.Enrollments.Any())
+                            {
+                                <tr><td colspan="6" class="text-muted py-3">لا يوجد متدربين مسجلين في هذه اللجنة.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </td>
+            </tr>
+        </tbody>
+
+        <tfoot class="print-footer">
+            <tr>
+                <td style="border: none; padding-top: 20px;">
+                    <div class="row mt-3">
+                        @foreach (var member in Model.Members.OrderByDescending(m => m.Role == "رئيس اللجنة"))
+                        {
+                            <div class="col text-center">
+                                <div class="signature-box">
+                                    <div class="fw-bold mb-1 small">@member.Role</div>
+                                    <div class="small">@member.MemberLawyer.ArabicName</div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </td>
+            </tr>
+        </tfoot>
+
+    </table>
+</body>
+</html>

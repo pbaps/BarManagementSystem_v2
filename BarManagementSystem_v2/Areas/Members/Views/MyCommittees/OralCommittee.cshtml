@@ -1,0 +1,64 @@
+﻿@model BarManagementSystem_v2.Models.OralExamCommittee
+@{
+    ViewBag.Title = "إدارة اللجنة: " + ViewBag.CommitteeName;
+    Layout = "~/Areas/Members/Views/Shared/_Layout.cshtml";
+}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold text-dark"><i class="bi bi-mic-fill text-warning me-2"></i> مساحة عمل: @ViewBag.CommitteeName</h4>
+        <a href="@Url.Action("Index", "Dashboard")" class="btn btn-outline-secondary rounded-pill fw-bold"><i class="bi bi-arrow-right me-1"></i> العودة للمكتب</a>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 border-top border-5 border-warning">
+        <div class="card-header bg-white py-3 border-bottom-0">
+            <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-people-fill text-warning me-2"></i> جدول الممتحنين (المتدربين)</h6>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.Enrollments != null && Model.Enrollments.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 text-center">
+                        <thead class="table-light small text-muted">
+                            <tr>
+                                <th class="text-start ps-4">اسم المتدرب</th>
+                                <th>موعد الاختبار</th>
+                                <th>الدرجة</th>
+                                <th>النتيجة النهائية</th>
+                                <th>الإجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var student in Model.Enrollments.OrderBy(e => e.ExamDate))
+                            {
+                                <tr>
+                                    <td class="text-start ps-4 fw-bold text-dark">
+                                        <i class="bi bi-person text-secondary me-1"></i> @student.Trainee.ArabicName
+                                    </td>
+                                    <td class="font-monospace small fw-bold">@student.ExamDate.ToString("yyyy/MM/dd HH:mm tt")</td>
+                                    <td class="font-monospace">@(student.Score?.ToString() ?? "-")</td>
+                                    <td>
+                                        @if (string.IsNullOrEmpty(student.Result) || student.Result.Contains("بانتظار"))
+                                        {
+                                            <span class="badge bg-secondary rounded-pill px-3">بانتظار الامتحان</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge @(student.Result == "ناجح" ? "bg-success" : "bg-danger") rounded-pill px-3">@student.Result</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-sm btn-primary fw-bold rounded-pill shadow-sm px-4">رصد الدرجة <i class="bi bi-pencil-square ms-1"></i></button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5 text-muted small"><i class="bi bi-calendar-x fs-1 d-block mb-3 opacity-25"></i>لم يتم جدولة أي متدربين لهذه اللجنة بعد.</div>
+            }
+        </div>
+    </div>
+</div>

@@ -1,0 +1,83 @@
+﻿@model BarManagementSystem_v2.Models.Committee
+@{
+    ViewBag.Title = "إدارة اللجنة: " + ViewBag.CommitteeName;
+    Layout = "~/Areas/Members/Views/Shared/_Layout.cshtml";
+}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold text-dark"><i class="bi bi-hammer text-danger me-2"></i> مساحة عمل: @ViewBag.CommitteeName</h4>
+        <a href="@Url.Action("Index", "Dashboard")" class="btn btn-outline-secondary rounded-pill fw-bold"><i class="bi bi-arrow-right me-1"></i> العودة للمكتب</a>
+    </div>
+
+    <div class="row g-4">
+        <!-- 1. الملفات والقضايا المحالة -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 h-100 border-top border-5 border-danger">
+                <div class="card-header bg-white py-3 border-bottom-0">
+                    <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-folder-fill text-danger me-2"></i> القضايا والملفات المحالة</h6>
+                </div>
+                <div class="card-body p-0">
+                    @if (Model.Cases != null && Model.Cases.Any())
+                    {
+                        <div class="list-group list-group-flush">
+                            @foreach (var c in Model.Cases)
+                            {
+                                <div class="list-group-item border-0 border-bottom p-3">
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <div>
+                                            <span class="badge bg-light text-dark border font-monospace me-2">قضية #@c.CaseNumber</span>
+                                            <span class="badge bg-danger rounded-pill">@c.Status</span>
+                                        </div>
+                                        <span class="small text-muted font-monospace">@c.CreatedDate.ToString("yyyy/MM/dd")</span>
+                                    </div>
+                                    <h6 class="fw-bold text-primary mb-1">@c.Subject</h6>
+                                    <p class="small text-muted mb-2"><i class="bi bi-person-fill me-1"></i> المشتكي: @c.ComplainantName</p>
+                                    <button class="btn btn-sm btn-outline-dark fw-bold rounded-pill px-3 shadow-sm">التفاصيل والمحاضر</button>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5 text-muted small"><i class="bi bi-folder-x fs-1 d-block mb-3 opacity-25"></i>لا توجد ملفات محالة للجنة حالياً.</div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. جلسات اللجنة المجدولة -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100 border-top border-5 border-info">
+                <div class="card-header bg-white py-3 border-bottom-0">
+                    <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-calendar-check text-info me-2"></i> جلسات اللجنة</h6>
+                </div>
+                <div class="card-body p-0">
+                    @if (Model.Meetings != null && Model.Meetings.Any())
+                    {
+                        <div class="list-group list-group-flush">
+                            @foreach (var meeting in Model.Meetings.OrderByDescending(m => m.MeetingDate))
+                            {
+                                <div class="list-group-item border-0 border-bottom p-3 text-center">
+                                    <h5 class="fw-bold text-dark font-monospace mb-1">@meeting.MeetingDate.ToString("dd MMM yyyy")</h5>
+                                    <p class="small text-muted mb-2"><i class="bi bi-geo-alt-fill text-danger me-1"></i> @meeting.Location</p>
+                                    @if (meeting.IsCompleted)
+                                    {
+                                        <span class="badge bg-success rounded-pill px-3"><i class="bi bi-check-circle me-1"></i> منعقدة ومغلقة</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning text-dark rounded-pill px-3"><i class="bi bi-hourglass-split me-1"></i> قيد الانتظار</span>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5 text-muted small"><i class="bi bi-calendar-x fs-1 d-block mb-3 opacity-25"></i>لا توجد جلسات مجدولة للجنة.</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

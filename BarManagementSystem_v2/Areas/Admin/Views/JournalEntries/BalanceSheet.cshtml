@@ -1,0 +1,112 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.BalanceSheetViewModel
+@{
+    ViewBag.Title = "الميزانية العمومية";
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <title>الميزانية العمومية - المركز المالي</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Cairo', sans-serif; background-color: #525659; font-size: 13px; margin: 0; }
+        .print-toolbar { background-color: #f8f9fa; padding: 15px; border-bottom: 2px solid #dee2e6; position: sticky; top: 0; text-align: center; }
+        .a4-page { width: 210mm; min-height: 297mm; background: white; margin: 20mm auto; padding: 15mm; box-shadow: 0 0 10px rgba(0,0,0,0.3); }
+        .pba-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #d32f2f; padding-bottom: 10px; margin-bottom: 20px; }
+        .acc-group { background-color: #f0f0f0; font-weight: 800; font-size: 15px; padding: 8px; border-bottom: 2px solid #000; border-top: 2px solid #000; margin-bottom: 10px; }
+        .acc-row { display: flex; justify-content: space-between; border-bottom: 1px dotted #ccc; padding: 6px 5px; }
+        .acc-total { display: flex; justify-content: space-between; font-weight: bold; font-size: 15px; padding: 10px; background-color: #e9ecef; border: 2px solid #000; margin-top: 15px; }
+        .grand-total { background-color: #0f172a; color: white; border: 2px solid #000; }
+        @@media print { body { background-color: white; } .a4-page { margin: 0; box-shadow: none; border: none; width: 100%; } .print-toolbar { display: none !important; } * { -webkit-print-color-adjust: exact !important; } }
+    </style>
+</head>
+<body>
+    <div class="print-toolbar">
+        <form method="get" action="@Url.Action("BalanceSheet")" class="d-inline-flex gap-2 align-items-end justify-content-center">
+            <div><label class="form-label fw-bold small mb-1">تاريخ الميزانية</label><input type="date" name="asOfDate" class="form-control form-control-sm" value="@(Model.AsOfDate.ToString("yyyy-MM-dd"))" /></div>
+            <button type="submit" class="btn btn-primary btn-sm fw-bold"><i class="bi bi-funnel"></i> تحديث</button>
+            <button type="button" onclick="window.print()" class="btn btn-success btn-sm fw-bold ms-3"><i class="bi bi-printer"></i> طباعة</button>
+        </form>
+    </div>
+
+    <div class="a4-page">
+        <div class="pba-header">
+            <div class="fw-bold text-danger">تاريخ الطباعة: @DateTime.Now.ToString("yyyy/MM/dd")</div>
+            <div class="text-center flex-grow-1">
+                <h3 class="fw-bolder m-0 fs-4">نقابة المحامين الفلسطينيين</h3>
+                <h5 class="fw-bold m-0 mt-1">الميزانية العمومية (المركز المالي)</h5>
+                <div class="fw-bold mt-1 text-muted">كما في @Model.AsOfDate.ToString("yyyy/MM/dd")</div>
+            </div>
+            <div><img src="~/Content/images/logo.png" style="width: 70px;" alt="Logo"></div>
+        </div>
+
+        <div class="row g-4">
+            <!-- العمود الأيمن: الأصول -->
+            <div class="col-6">
+                <h5 class="fw-bolder text-center border-bottom border-danger pb-2 text-danger">الأصول (الموجودات)</h5>
+
+                <div class="acc-group">الأصول المتداولة والثابتة</div>
+                @foreach (var a in Model.Assets)
+                {
+                    <div class="acc-row"><div>@a.AccountCode - @a.AccountName</div><div class="font-monospace">@a.Balance.ToString("N2")</div></div>
+                }
+
+                <div class="acc-total grand-total mt-4">
+                    <div>إجمالي الأصول:</div>
+                    <div class="font-monospace">@Model.TotalAssets.ToString("N2") ₪</div>
+                </div>
+            </div>
+
+            <!-- العمود الأيسر: الخصوم وحقوق الملكية -->
+            <div class="col-6">
+                <h5 class="fw-bolder text-center border-bottom border-primary pb-2 text-primary">الخصوم وحقوق الملكية</h5>
+
+                <div class="acc-group">الالتزامات (الخصوم)</div>
+                @if (!Model.Liabilities.Any())
+                {<div class="text-muted text-center py-2">لا يوجد أرصدة</div>}
+                @foreach (var l in Model.Liabilities)
+                {
+                    <div class="acc-row"><div>@l.AccountCode - @l.AccountName</div><div class="font-monospace">@l.Balance.ToString("N2")</div></div>
+                }
+                <div class="fw-bold text-end pe-2 mt-1">إجمالي الخصوم: @Model.TotalLiabilities.ToString("N2") ₪</div>
+
+                <div class="acc-group mt-3">حقوق الملكية والفائض</div>
+                @foreach (var eq in Model.Equities)
+                {
+                    <div class="acc-row"><div>@eq.AccountCode - @eq.AccountName</div><div class="font-monospace">@eq.Balance.ToString("N2")</div></div>
+                }
+                <!-- الفائض المرحل من قائمة الدخل -->
+                <div class="acc-row text-success fw-bold bg-success bg-opacity-10">
+                    <div>الفائض / العجز (من قائمة الدخل):</div>
+                    <div class="font-monospace">@Model.NetIncome.ToString("N2")</div>
+                </div>
+
+                <div class="acc-total grand-total mt-4">
+                    <div>إجمالي الخصوم والملكية:</div>
+                    <div class="font-monospace">@Model.TotalLiabilitiesAndEquity.ToString("N2") ₪</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- فحص الاتزان -->
+        <div class="text-center mt-4">
+            @if (Model.TotalAssets == Model.TotalLiabilitiesAndEquity)
+            {
+                <span class="badge bg-success fs-6 p-2 px-4 border border-dark"><i class="bi bi-check-circle-fill me-1"></i> الميزانية متزنة تماماً</span>
+            }
+            else
+            {
+                <span class="badge bg-danger fs-6 p-2 px-4 border border-dark"><i class="bi bi-exclamation-triangle-fill me-1"></i> الميزانية غير متزنة (الفرق: @Math.Abs(Model.TotalAssets - Model.TotalLiabilitiesAndEquity).ToString("N2"))</span>
+            }
+        </div>
+
+        <div class="d-flex justify-content-between text-center fw-bold mt-5 pt-5">
+            <div style="width: 30%; border-top: 1px dotted #000; padding-top: 5px;">أمين الصندوق</div>
+            <div style="width: 30%; border-top: 1px dotted #000; padding-top: 5px;">نقيب المحامين</div>
+        </div>
+    </div>
+</body>
+</html>

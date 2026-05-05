@@ -1,0 +1,114 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.AgendaItem>
+@{
+    ViewBag.Title = "مهامي الدراسية";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    var completedTasks = ViewBag.CompletedTasks as List<BarManagementSystem_v2.Models.AgendaItem>;
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold text-primary mb-1"><i class="bi bi-person-workspace me-2"></i> سجل الملفات والدراسات</h4>
+            <p class="text-muted small mb-0">متابعة الملفات المحالة إليك للدراسة وإبداء الرأي القانوني.</p>
+        </div>
+    </div>
+
+    <ul class="nav nav-pills mb-4 bg-white p-2 rounded-3 shadow-sm" id="pills-tab" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active fw-bold" id="pills-active-tab" data-bs-toggle="pill" data-bs-target="#pills-active" type="button" role="tab">
+                <i class="bi bi-hourglass-split me-1"></i> قيد الدراسة حالياً (@Model.Count())
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-bold text-success" id="pills-completed-tab" data-bs-toggle="pill" data-bs-target="#pills-completed" type="button" role="tab">
+                <i class="bi bi-check-all me-1"></i> ملفات تمت دراستها (@completedTasks.Count)
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="pills-tabContent">
+
+        <div class="tab-pane fade show active" id="pills-active" role="tabpanel">
+            <div class="row g-4">
+                @foreach (var item in Model)
+                {
+                    <div class="col-md-6">
+                        <div class="card h-100 shadow-sm border-0 rounded-4 border-start border-4 border-warning">
+                            <div class="card-body d-flex flex-column">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="badge bg-light text-dark border">جلسة: @(item.CouncilSession != null ? $"{item.CouncilSession.SessionNumber} / {item.CouncilSession.Year}" : "غير مدرج")</span>
+                                    <span class="badge bg-warning text-dark">تحت الدراسة</span>
+                                </div>
+                                <h5 class="fw-bold text-dark mt-2">@item.Title</h5>
+                                <p class="text-muted small flex-grow-1">@item.Description</p>
+
+                                @if (item.Attachments != null && item.Attachments.Any())
+                                {
+                                    <div class="mb-3">
+                                        <h6 class="fw-bold small mb-2 text-secondary"><i class="bi bi-paperclip"></i> المرفقات المرفوعة:</h6>
+                                        <div class="d-flex flex-wrap gap-2">
+                                            @foreach (var att in item.Attachments)
+                                            {
+                                                <a href="@Url.Content(att.FilePath)" target="_blank" class="badge bg-light text-primary border text-decoration-none py-2 px-2 small">
+                                                    <i class="bi bi-file-earmark-arrow-down"></i> @att.FileName
+                                                </a>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+
+                                <div class="bg-light p-3 rounded-3 mb-3 border">
+                                    <h6 class="fw-bold small mb-1 text-danger">توجيه المجلس:</h6>
+                                    <div class="font-italic text-secondary small">@item.DecisionText</div>
+                                </div>
+
+                                <button class="btn btn-primary btn-sm fw-bold w-100 mt-auto" data-bs-toggle="modal" data-bs-target="#replyModal-@item.Id">
+                                    <i class="bi bi-pencil-square me-1"></i> إعداد مذكرة رد
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                }
+                @if (!Model.Any())
+                {
+                    <div class="col-12 text-center py-5 text-muted">لا يوجد ملفات محالة إليك حالياً.</div>
+                }
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="pills-completed" role="tabpanel">
+            <div class="row g-4">
+                @foreach (var item in completedTasks)
+                {
+                    <div class="col-md-6">
+                        <div class="card h-100 shadow-sm border-0 rounded-4 border-start border-4 border-success bg-light bg-opacity-50">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="badge bg-white text-dark border">جلسة: @item.CouncilSession.SessionNumber</span>
+                                    <span class="badge bg-success">تم تقديم الرد</span>
+                                </div>
+                                <h5 class="fw-bold text-dark mt-2">@item.Title</h5>
+
+                                <div class="p-3 bg-white rounded-3 border mb-2">
+                                    <h6 class="fw-bold small text-success mb-1">ردك الذي أُرسل للمجلس:</h6>
+                                    <p class="small mb-0 text-dark">@item.EmployeeStudyNotes</p>
+                                </div>
+
+                                <div class="d-flex justify-content-between align-items-center mt-3">
+                                    <small class="text-muted"><i class="bi bi-info-circle me-1"></i> حالة البند الحالية: <strong>@item.ExecutionStatus</strong></small>
+                                    @if (item.CouncilDecisionType == "Approved")
+                                    {<span class="badge bg-success bg-opacity-10 text-success border border-success">اعتمد المجلس توصيتك</span>}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+                @if (!completedTasks.Any())
+                {
+                    <div class="col-12 text-center py-5 text-muted">لم تقم بإنجاز أي دراسات بعد.</div>
+                }
+            </div>
+        </div>
+
+    </div>
+</div>

@@ -1,0 +1,132 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.FiscalYear>
+@{
+    ViewBag.Title = "إدارة السنوات المالية";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="m-0 fw-bold text-primary"><i class="bi bi-calendar-range me-2"></i> السنوات المالية (المالية العامة)</h5>
+            <button class="btn btn-primary btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#addYearModal">
+                <i class="bi bi-plus-lg me-1"></i> إنشاء سنة مالية جديدة
+            </button>
+        </div>
+        <div class="card-body p-4">
+            <div class="alert alert-info border-info fw-bold small">
+                <i class="bi bi-info-circle-fill me-1"></i> النظام المالي (سندات القبض، الطوابع، القيود المحاسبية) يعتمد على السنة المالية "المفعلة" لتسجيل معاملاته.
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover table-bordered text-center align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>السنة المالية</th>
+                            <th>تاريخ البداية</th>
+                            <th>تاريخ النهاية</th>
+                            <th>الحالة</th>
+                            <th>إعدادات التفعيل</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="fw-bold">@item.Name</td>
+                                <td dir="ltr">@item.StartDate.ToString("yyyy/MM/dd")</td>
+                                <td dir="ltr">@item.EndDate.ToString("yyyy/MM/dd")</td>
+                                <td>
+                                    @if (item.IsClosed)
+                                    {
+                                        <span class="badge bg-danger"><i class="bi bi-lock-fill"></i> مغلقة</span>
+                                    }
+                                    else if (item.IsCurrent)
+                                    {
+                                        <span class="badge bg-success"><i class="bi bi-check-circle-fill"></i> مفعلة (الحالية)</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">غير مفعلة</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (!item.IsCurrent && !item.IsClosed)
+                                    {
+                                        using (Html.BeginForm("SetCurrent", "FiscalYears", new { area = "Admin" }, FormMethod.Post, new { id = "form_" + item.Id, style = "display:inline;" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <button type="button" class="btn btn-sm btn-outline-success fw-bold" onclick="confirmSweetAction(event, 'form_@item.Id', 'تفعيل هذه السنة وجعلها السنة المالية الحالية للنظام؟', 'نعم، قم بالتفعيل')">
+                                                تعيين كـ حالية
+                                            </button>
+                                        }
+                                    }
+                                    else if (item.IsCurrent)
+                                    {
+                                        <button class="btn btn-sm btn-success fw-bold disabled"><i class="bi bi-check2"></i> النظام يعمل عليها</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addYearModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content border-0 rounded-4 shadow">
+            @using (Html.BeginForm("Create", "FiscalYears", new { area = "Admin" }, FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <div class="modal-header bg-light border-0">
+                    <h5 class="modal-title fw-bold text-primary">إنشاء سنة مالية جديدة</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">اسم السنة (مثال: 2026)</label>
+                        <input type="text" name="Name" class="form-control" value="@DateTime.Now.Year" required />
+                    </div>
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label class="form-label fw-bold">من تاريخ</label>
+                            <input type="date" name="StartDate" class="form-control" value="@DateTime.Now.Year-01-01" required />
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label class="form-label fw-bold">إلى تاريخ</label>
+                            <input type="date" name="EndDate" class="form-control" value="@DateTime.Now.Year-12-31" required />
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 bg-light">
+                    <button type="submit" class="btn btn-primary fw-bold px-4">حفظ</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function confirmSweetAction(event, formId, actionText, confirmText) {
+            event.preventDefault();
+            Swal.fire({
+                title: 'تأكيد العملية',
+                text: actionText,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#198754',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: confirmText,
+                cancelButtonText: 'إلغاء'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    document.getElementById(formId).submit();
+                }
+            });
+        }
+    </script>
+}

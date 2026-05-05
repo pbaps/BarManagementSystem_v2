@@ -1,0 +1,77 @@
+﻿@model BarManagementSystem_v2.Models.FeeType
+@{
+    ViewBag.Title = Model.Id > 0 ? "تعديل بيانات الرسم" : "إضافة رسم جديد";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 rounded-3">
+                <div class="card-header bg-white py-3 border-bottom-0">
+                    <h5 class="mb-0 text-primary fw-bold"><i class="bi bi-cash-coin me-2"></i> @ViewBag.Title</h5>
+                </div>
+                <div class="card-body p-4 bg-light">
+                    @using (Html.BeginForm())
+                    {
+                        @Html.AntiForgeryToken()
+                        @Html.HiddenFor(model => model.Id)
+
+                        if (!ViewData.ModelState.IsValid)
+                        {
+                            @Html.ValidationSummary(true, "", new { @class = "alert alert-danger shadow-sm" })
+                        }
+
+                        <div class="row g-4 bg-white p-4 rounded shadow-sm border mb-4">
+                            <div class="col-md-8">
+                                @Html.LabelFor(model => model.Name, new { @class = "form-label fw-bold" })
+                                @Html.TextBoxFor(model => model.Name, new { @class = "form-control", placeholder = "مثال: رسوم تسجيل متدرب" })
+                                @Html.ValidationMessageFor(model => model.Name, "", new { @class = "text-danger small" })
+                            </div>
+
+                            <div class="col-md-4">
+                                @Html.LabelFor(model => model.DefaultAmount, new { @class = "form-label fw-bold text-success" })
+                                <div class="input-group">
+                                    @Html.TextBoxFor(model => model.DefaultAmount, new { @class = "form-control text-center fw-bold", type = "number", step = "0.01" })
+                                    <span class="input-group-text"><i class="bi bi-cash"></i></span>
+                                </div>
+                                @Html.ValidationMessageFor(model => model.DefaultAmount, "", new { @class = "text-danger small" })
+                            </div>
+                        </div>
+
+                        <h6 class="fw-bold text-dark mb-3"><i class="bi bi-diagram-3-fill me-2"></i> التوجيه المالي والمحاسبي</h6>
+                        <div class="row g-4 bg-white p-4 rounded shadow-sm border mb-4">
+
+                            <div class="col-md-12">
+                                @Html.LabelFor(model => model.BankAccountId, new { @class = "form-label fw-bold" })
+                                @Html.DropDownList("BankAccountId", null, "--- اختر الحساب البنكي المراد التحصيل عليه ---", new { @class = "form-select fw-bold", required = "required" })
+                                @Html.ValidationMessageFor(model => model.BankAccountId, "", new { @class = "text-danger small" })
+                                <div class="form-text text-muted small"><i class="bi bi-info-circle me-1"></i> العملة ورقم الآيبان مرتبطة تلقائياً بالحساب البنكي الذي ستختاره هنا.</div>
+                            </div>
+
+                            <div class="col-md-12">
+                                @Html.LabelFor(model => model.RevenueAccountId, new { @class = "form-label fw-bold" })
+                                @Html.DropDownList("RevenueAccountId", null, "--- اختر حساب الإيراد (لتوليد القيد المحاسبي) ---", new { @class = "form-select" })
+                                @Html.ValidationMessageFor(model => model.RevenueAccountId, "", new { @class = "text-danger small" })
+                            </div>
+
+                            <div class="col-md-12 mt-4">
+                                <div class="form-check form-switch fs-5">
+                                    @Html.CheckBoxFor(model => model.IsActive, new { @class = "form-check-input", role = "switch", style = "cursor:pointer;" })
+                                    <label class="form-check-label fw-bold ms-2" for="IsActive">تفعيل الرسم (ليظهر في شاشات الإصدار)</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2 border-top pt-3">
+                            <a href="@Url.Action("Index")" class="btn btn-outline-secondary px-4 fw-bold">إلغاء</a>
+                            <button type="submit" class="btn btn-primary px-5 fw-bold shadow-sm">
+                                <i class="bi bi-save me-2"></i> حفظ التغييرات
+                            </button>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

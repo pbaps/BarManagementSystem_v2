@@ -1,0 +1,158 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.ExamIndexViewModel
+
+@{
+    ViewBag.Title = "إدارة الامتحانات";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold text-dark mb-1">
+                <i class="bi bi-clipboard-check-fill me-2 text-primary"></i> إدارة الامتحانات
+            </h4>
+            <p class="text-muted small mb-0">إنشاء ومتابعة الامتحانات وبنك الأسئلة</p>
+        </div>
+        <a href="@Url.Action("Create")" class="btn btn-primary fw-bold shadow-sm">
+            <i class="bi bi-plus-lg me-2"></i> امتحان جديد
+        </a>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body bg-light p-3 rounded">
+            @using (Html.BeginForm("Index", "Exams", FormMethod.Get, new { @class = "row g-2" }))
+            {
+                <div class="col-md-10">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0"><i class="bi bi-search"></i></span>
+                        <input type="text" name="searchString" class="form-control border-start-0" placeholder="ابحث عن اسم الامتحان..." value="@Model.SearchString">
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-dark w-100">بحث</button>
+                </div>
+            }
+        </div>
+    </div>
+
+    <h6 class="fw-bold text-success mb-3"><i class="bi bi-broadcast me-2"></i> الامتحانات النشطة / القادمة</h6>
+    <div class="row g-4 mb-5">
+        @if (Model.ActiveExams.Any())
+        {
+            foreach (var item in Model.ActiveExams)
+            {
+                <div class="col-md-6 col-xl-4">
+                    <div class="card border-0 shadow-sm h-100 border-start border-5 border-success position-relative overflow-hidden">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="badge bg-success bg-opacity-10 text-success">@item.ExamType.Name</span>
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-light rounded-circle" type="button" data-bs-toggle="dropdown">  <i class="bi bi-gear-fill text-secondary"></i>  <i class="bi bi-three-dots-vertical"></i></button>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                                        <li><a class="dropdown-item" href="@Url.Action("Edit", new { id = item.Id })"><i class="bi bi-pencil me-2 text-warning"></i> تعديل</a></li>
+                                        <li><a class="dropdown-item" href="@Url.Action("Index", "Questions", new { examId = item.Id })"><i class="bi bi-list-check me-2 text-primary"></i> إدارة الأسئلة</a></li>
+
+                                        <li>
+                                            <a class="dropdown-item" href="@Url.Action("AssignGraders", new { id = item.Id })">
+                                                <i class="bi bi-people-fill me-2 text-info"></i> تعيين المصححين
+                                            </a>
+                                        </li>
+
+                                        <li><hr class="dropdown-divider"></li>
+
+                                        @if (item.ExamType.Name == "اختبار وظيفي")
+                                        {
+                                            <li>
+                                                <a class="dropdown-item fw-bold" href="@Url.Action("PendingRequests", "ExamEnrollments", new { examId = item.Id })">
+                                                    <i class="bi bi-person-lines-fill me-2 text-warning"></i> طلبات التسجيل (وظيفي)
+                                                </a>
+                                            </li>
+                                        }
+                                        else
+                                        {
+                                            <li>
+                                                <a class="dropdown-item" href="@Url.Action("Index", "ExamEnrollments", new { examId = item.Id })">
+                                                    <i class="bi bi-person-plus-fill me-2 text-success"></i> تسجيل المتقدمين
+                                                </a>
+                                            </li>
+                                        }
+
+                                        <li>
+                                            <a class="dropdown-item" href="@Url.Action("ManageResults", "ExamEnrollments", new { examId = item.Id })">
+                                                <i class="bi bi-clipboard-data me-2 text-dark"></i> رصد النتائج
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <h5 class="card-title fw-bold mb-3 text-truncate" title="@item.Title">@item.Title</h5>
+                            <div class="small text-muted mb-2">
+                                <i class="bi bi-calendar-event me-2"></i> @item.StartTime.ToString("yyyy/MM/dd") <span class="mx-1">|</span> @item.StartTime.ToString("hh:mm tt")
+                            </div>
+                            <div class="small text-muted">
+                                <i class="bi bi-clock me-2"></i> المدة: @item.DurationInMinutes دقيقة
+                            </div>
+                        </div>
+                        <div class="card-footer bg-white border-0 pt-0 pb-3 d-flex gap-2">
+                            <a href="@Url.Action("Index", "Questions", new { examId = item.Id })" class="btn btn-outline-primary flex-fill btn-sm fw-bold">
+                                <i class="bi bi-gear-wide-connected me-1"></i> الأسئلة
+                            </a>
+                            <a href="@Url.Action("AssignGraders", new { id = item.Id })" class="btn btn-outline-dark flex-fill btn-sm fw-bold" title="توزيع المصححين">
+                                <i class="bi bi-people"></i> المصححين
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="col-12">
+                <div class="alert alert-light text-center border text-muted py-4">
+                    <i class="bi bi-inbox fs-4 d-block mb-2"></i>
+                    لا يوجد امتحانات نشطة حالياً
+                </div>
+            </div>
+        }
+    </div>
+
+    <h6 class="fw-bold text-secondary mb-3"><i class="bi bi-archive me-2"></i> الأرشيف / امتحانات منتهية</h6>
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light text-secondary small text-uppercase">
+                    <tr>
+                        <th class="ps-4">الامتحان</th>
+                        <th>النوع</th>
+                        <th>التاريخ</th>
+                        <th>الحالة</th>
+                        <th class="text-end pe-4">إجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.FinishedExams)
+                    {
+                        <tr>
+                            <td class="ps-4 fw-bold">@item.Title</td>
+                            <td>@item.ExamType.Name</td>
+                            <td>@item.StartTime.ToString("yyyy/MM/dd")</td>
+                            <td>
+                                <span class="badge bg-secondary">منتهي</span>
+                            </td>
+                            <td class="text-end pe-4">
+                                <div class="btn-group">
+                                    <a href="@Url.Action("ManageResults", "ExamEnrollments", new { examId = item.Id })" class="btn btn-sm btn-outline-dark" title="النتائج">
+                                        <i class="bi bi-clipboard-data"></i>
+                                    </a>
+                                    <a href="@Url.Action("AssignGraders", new { id = item.Id })" class="btn btn-sm btn-outline-secondary" title="المصححين">
+                                        <i class="bi bi-people"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,247 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.ExamResultsViewModel
+
+@{
+    ViewBag.Title = "رصد النتائج";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    double passingPercent = ViewBag.PassingPercentage ?? 50;
+}
+
+<div class="container-fluid py-4">
+    <div class="card bg-dark text-white border-0 shadow-sm mb-4">
+        <div class="card-body p-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <h6 class="text-warning text-uppercase mb-1 small fw-bold">إدارة النتائج</h6>
+                <h3 class="mb-0 fw-bold">@Model.ExamTitle</h3>
+                <div class="mt-2 text-white-50 small">
+                    <i class="bi bi-calendar me-1"></i> @Model.ExamDate.ToString("yyyy/MM/dd")
+                    <span class="mx-2">|</span>
+                    <i class="bi bi-star me-1"></i> العظمى: <span id="maxScoreDisplay">@Model.TotalPossibleScore</span>
+                    <span class="mx-2">|</span>
+                    <i class="bi bi-percent me-1"></i> النجاح: @passingPercent%
+                </div>
+            </div>
+            <a href="@Url.Action("Index", "Exams")" class="btn btn-outline-light btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> القائمة
+            </a>
+        </div>
+    </div>
+
+    @using (Html.BeginForm("ManageResults", "ExamEnrollments", FormMethod.Post, new { id = "resultsForm" }))
+    {
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(m => m.ExamId)
+        @Html.HiddenFor(m => m.ExamTitle)
+        @Html.HiddenFor(m => m.ExamDate)
+
+        <input type="hidden" id="totalScoreInput" name="TotalPossibleScore" value="@Model.TotalPossibleScore" />
+        <input type="hidden" id="passingPercentInput" value="@passingPercent" />
+
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+
+            <div class="d-flex gap-2">
+                <button type="submit" formaction="@Url.Action("ExportResultsToExcel", new { examId = Model.ExamId })" class="btn btn-success fw-bold shadow-sm">
+                    <i class="bi bi-file-earmark-excel me-2"></i> تصدير إكسل
+                </button>
+
+                <button type="button" value="SendResultNotifications" class="btn btn-outline-primary fw-bold ajax-btn" data-swal-title="إرسال النتائج" data-swal-text="سيتم إرسال إشعارات عبر تليجرام للمتقدمين المحددين. هل تريد المتابعة؟" data-swal-icon="info">
+                    <i class="bi bi-send me-2"></i> إرسال إشعارات
+                </button>
+            </div>
+
+            <div class="d-flex gap-2">
+                @if (Model.CanEdit)
+                {
+                    <button type="button" value="DeleteSelected" class="btn btn-outline-danger fw-bold ajax-btn" data-swal-title="تأكيد الحذف" data-swal-text="سيتم حذف السجلات المحددة نهائياً من هذا الامتحان. لا يمكن التراجع!" data-swal-icon="warning">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                }
+
+                @if (Model.CanEdit)
+                {
+                    <button type="button" value="SaveGrades" class="btn btn-primary px-3 fw-bold shadow-sm ajax-btn" data-swal-title="حفظ مسودة الدرجات" data-swal-text="سيتم حفظ الدرجات المكتوبة في الجدول. يمكنك تعديلها لاحقاً." data-swal-icon="question">
+                        <i class="bi bi-save me-2"></i> حفظ الدرجات
+                    </button>
+                }
+
+                @if (Model.CanApprove)
+                {
+                    <button type="button" value="ApproveResults" class="btn btn-dark px-3 fw-bold shadow-sm ajax-btn" data-swal-title="الاعتماد النهائي" data-swal-text="تحذير: هذا الإجراء سيعتمد النتائج بشكل نهائي ويغير حالة المتقدمين إلى (ناجح/راسب). هل أنت متأكد؟" data-swal-icon="warning">
+                        <i class="bi bi-check-all me-2"></i> اعتماد نهائي
+                    </button>
+                }
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 text-center">
+                    <thead class="bg-light text-muted small text-uppercase">
+                        <tr>
+                            <th style="width: 40px;">
+                                @if (Model.CanEdit || Model.CanApprove)
+                                {<input type="checkbox" id="selectAll" class="form-check-input">}
+                            </th>
+                            <th class="text-start">المتقدم</th>
+                            <th>رقم الهوية</th>
+                            <th>الدرجة</th>
+                            <th>النسبة</th>
+                            <th>النتيجة</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < Model.Candidates.Count; i++)
+                        {
+                            @Html.HiddenFor(m => m.Candidates[i].EnrollmentId)
+                            @Html.HiddenFor(m => m.Candidates[i].ApplicantName)
+                            @Html.HiddenFor(m => m.Candidates[i].ApplicantIdentifier)
+                            @Html.HiddenFor(m => m.Candidates[i].TelegramChatId)
+                            @Html.HiddenFor(m => m.Candidates[i].ContactEmail)
+
+                            double score = Model.Candidates[i].Score ?? 0;
+                            double percent = Model.TotalPossibleScore > 0 ? (score / Model.TotalPossibleScore * 100) : 0;
+                            bool isPass = percent >= passingPercent;
+                            string resultBadge = Model.Candidates[i].Score.HasValue ? (isPass ? "<span class='badge bg-success'>ناجح</span>" : "<span class='badge bg-danger'>راسب</span>") : "<span class='badge bg-secondary'>-</span>";
+                            string rowClass = Model.Candidates[i].Score.HasValue ? (isPass ? "table-success bg-opacity-10" : "table-danger bg-opacity-10") : "";
+
+                            <tr class="result-row @rowClass">
+                                <td>
+                                    @Html.CheckBoxFor(m => m.Candidates[i].IsSelected, new { @class = "form-check-input row-chk" })
+                                </td>
+                                <td class="text-start">
+                                    <div class="fw-bold">@Model.Candidates[i].ApplicantName</div>
+                                    <div class="small text-muted">
+                                        @if (Model.Candidates[i].TelegramChatId.HasValue)
+                                        {<i class="bi bi-telegram text-info" title="تليجرام"></i>}
+                                        @if (!string.IsNullOrEmpty(Model.Candidates[i].ContactEmail))
+                                        {<i class="bi bi-envelope text-secondary ms-1" title="إيميل"></i>}
+                                    </div>
+                                </td>
+                                <td class="font-monospace text-muted">@Model.Candidates[i].ApplicantIdentifier</td>
+                                <td style="width: 130px;">
+                                    @if (Model.CanEdit)
+                                    {
+                                        @Html.TextBoxFor(m => m.Candidates[i].Score, new { @class = "form-control text-center fw-bold score-input", type = "number", step = "0.5", min = "0", max = Model.TotalPossibleScore })
+                                    }
+                                    else
+                                    {
+                                        <span class="fw-bold fs-5 text-dark">@(Model.Candidates[i].Score.HasValue ? Model.Candidates[i].Score.ToString() : "-")</span>
+                                        @Html.HiddenFor(m => m.Candidates[i].Score)
+                                    }
+                                </td>
+                                <td class="fw-bold text-muted percent-cell">
+                                    @(Model.Candidates[i].Score.HasValue ? percent.ToString("0.0") + "%" : "-")
+                                </td>
+                                <td class="result-cell">
+                                    @Html.Raw(resultBadge)
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        $(document).ready(function () {
+            var total = parseFloat($('#totalScoreInput').val()) || 100;
+            var passPercent = parseFloat($('#passingPercentInput').val()) || 50;
+
+            // 1. تحديث الحسابات والألوان لحظياً عند الكتابة
+            $('.score-input').on('input', function () {
+                var input = $(this);
+                var row = input.closest('tr');
+                var val = parseFloat(input.val());
+
+                if (!isNaN(val)) {
+                    var pct = (val / total) * 100;
+                    row.find('.percent-cell').text(pct.toFixed(1) + '%');
+
+                    if (pct >= passPercent) {
+                        row.removeClass('table-danger bg-opacity-10').addClass('table-success bg-opacity-10');
+                        row.find('.result-cell').html('<span class="badge bg-success">ناجح</span>');
+                    } else {
+                        row.removeClass('table-success bg-opacity-10').addClass('table-danger bg-opacity-10');
+                        row.find('.result-cell').html('<span class="badge bg-danger">راسب</span>');
+                    }
+                } else {
+                    row.find('.percent-cell').text('-');
+                    row.find('.result-cell').html('<span class="badge bg-secondary">-</span>');
+                    row.removeClass('table-success table-danger bg-opacity-10');
+                }
+            });
+
+            // 2. تحديد الكل
+            $('#selectAll').change(function () {
+                $('.row-chk').prop('checked', this.checked);
+            });
+
+            // 3. السكريبت السحري لمعالجة الأزرار عبر AJAX مع Swal
+            $('.ajax-btn').click(function (e) {
+                e.preventDefault();
+
+                var btn = $(this);
+                var form = $('#resultsForm');
+                var commandName = btn.val(); // جلب اسم الأمر من الزر
+                var url = form.attr('action');
+
+                // جلب نصوص الرسائل من الـ Data Attributes للزر
+                var swalTitle = btn.data('swal-title');
+                var swalText = btn.data('swal-text');
+                var swalIcon = btn.data('swal-icon') || 'warning';
+
+                Swal.fire({
+                    title: swalTitle,
+                    text: swalText,
+                    icon: swalIcon,
+                    showCancelButton: true,
+                    confirmButtonColor: '#198754',
+                    cancelButtonColor: '#dc3545',
+                    confirmButtonText: 'نعم، تأكيد!',
+                    cancelButtonText: 'إلغاء',
+                    reverseButtons: true
+                }).then((result) => {
+                    if (result.isConfirmed) {
+
+                        Swal.fire({
+                            title: 'جاري الحفظ والمعالجة...',
+                            allowOutsideClick: false,
+                            didOpen: () => { Swal.showLoading(); }
+                        });
+
+                        // دمج بيانات النموذج مع قيمة الزر الذي تم ضغطه
+                        var formData = form.serialize() + '&command=' + encodeURIComponent(commandName);
+
+                        $.ajax({
+                            type: 'POST',
+                            url: url,
+                            data: formData,
+                            success: function (res) {
+                                if (res.success) {
+                                    Swal.fire({
+                                        icon: 'success',
+                                        title: 'نجاح',
+                                        text: res.message,
+                                        confirmButtonText: 'حسناً'
+                                    }).then(() => {
+                                        location.reload(); // تحديث لعرض الحالة الجديدة
+                                    });
+                                } else {
+                                    Swal.fire('حدث خطأ!', res.message, 'error');
+                                }
+                            },
+                            error: function () {
+                                Swal.fire('مشكلة في الاتصال!', 'تعذر الوصول للخادم. تأكد من اتصالك.', 'error');
+                            }
+                        });
+                    }
+                });
+            });
+
+        });
+    </script>
+}

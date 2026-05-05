@@ -1,0 +1,113 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.CreateExpenseVoucherViewModel
+@{
+    ViewBag.Title = "إصدار سند صرف جديد";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="m-0 fw-bold text-danger"><i class="bi bi-cash-stack me-2"></i> إصدار سند صرف مالي (مدفوعات)</h5>
+        </div>
+
+        @using (Html.BeginForm("Create", "ExpenseVouchers", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <div class="card-body p-4">
+
+                <div class="row g-3 mb-4 bg-light p-3 rounded border">
+                    <div class="col-md-3">
+                        @Html.LabelFor(m => m.VoucherDate, new { @class = "form-label fw-bold" }) <span class="text-danger">*</span>
+                        @Html.TextBoxFor(m => m.VoucherDate, "{0:yyyy-MM-dd}", new { @class = "form-control", type = "date", required = "required" })
+                    </div>
+                    <div class="col-md-5">
+                        @Html.LabelFor(m => m.BeneficiaryName, new { @class = "form-label fw-bold" }) <span class="text-danger">*</span>
+                        @Html.TextBoxFor(m => m.BeneficiaryName, new { @class = "form-control", required = "required", placeholder = "اسم الشخص أو الشركة" })
+                    </div>
+                    <div class="col-md-4">
+                        @Html.LabelFor(m => m.PaymentAccountId, new { @class = "form-label fw-bold" }) <span class="text-danger">*</span>
+                        @Html.DropDownListFor(m => m.PaymentAccountId, (SelectList)ViewBag.PaymentAccounts, "-- دفع من الصندوق/البنك --", new { @class = "form-select fw-bold text-danger", required = "required" })
+                    </div>
+
+                    <div class="col-md-3">
+                        @Html.LabelFor(m => m.PaymentMethod, new { @class = "form-label fw-bold" }) <span class="text-danger">*</span>
+                        @Html.DropDownListFor(m => m.PaymentMethod, new SelectList(new[] { "نقدي", "شيك", "حوالة بنكية" }), new { @class = "form-select" })
+                    </div>
+                    <div class="col-md-3">
+                        @Html.LabelFor(m => m.ReferenceNumber, new { @class = "form-label fw-bold" })
+                        @Html.TextBoxFor(m => m.ReferenceNumber, new { @class = "form-control", placeholder = "رقم الشيك إن وجد" })
+                    </div>
+                    <div class="col-md-6">
+                        @Html.LabelFor(m => m.Notes, new { @class = "form-label fw-bold" }) <span class="text-danger">*</span>
+                        @Html.TextBoxFor(m => m.Notes, new { @class = "form-control", required = "required", placeholder = "وصف عام لسبب الصرف" })
+                    </div>
+                </div>
+
+                <h6 class="fw-bold mb-3 border-bottom pb-2 text-primary">تفاصيل المصروفات المراد دفعها</h6>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered align-middle text-center" id="expenseTable">
+                        <thead class="table-secondary">
+                            <tr>
+                                <th style="width: 40%">حساب المصروف <span class="text-danger">*</span></th>
+                                <th style="width: 35%">البيان التفصيلي</th>
+                                <th style="width: 15%">المبلغ (₪)</th>
+                                <th style="width: 10%">إجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expenseRows"></tbody>
+                        <tfoot class="table-light fw-bold border-top border-dark border-2">
+                            <tr>
+                                <td colspan="2" class="text-start pe-3">إجمالي مبلغ الصرف:</td>
+                                <td id="totalExpense" class="text-danger font-monospace fs-5">0.00</td>
+                                <td><button type="button" class="btn btn-sm btn-outline-success w-100" onclick="addRow()"><i class="bi bi-plus-lg"></i> سطر</button></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card-footer bg-light border-0 p-3 text-center rounded-bottom-4">
+                <button type="submit" id="submitBtn" class="btn btn-danger btn-lg fw-bold px-5" disabled><i class="bi bi-cash-stack me-1"></i> حفظ السند وترحيل القيد آلياً</button>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let rowIdx = 0;
+        const expOptions = `@Html.Raw(string.Join("", ((SelectList)ViewBag.ExpenseAccounts).Select(i => $"<option value='{i.Value}'>{i.Text}</option>")))`;
+
+        function addRow() {
+            const html = `
+                <tr id="row_${rowIdx}">
+                    <td>
+                        <select name="Details[${rowIdx}].AccountId" class="form-select account-select" required>
+                            <option value="">-- اختر حساب المصروف --</option>
+                            ${expOptions}
+                        </select>
+                    </td>
+                    <td><input type="text" name="Details[${rowIdx}].Description" class="form-control form-control-sm" placeholder="تفاصيل المصروف" /></td>
+                    <td><input type="number" name="Details[${rowIdx}].Amount" class="form-control form-control-sm text-center amt-input font-monospace text-danger fw-bold" step="0.01" value="0" min="0" onchange="calcTotal()" onkeyup="calculateTotals()" required /></td>
+                    <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(${rowIdx})"><i class="bi bi-trash"></i></button></td>
+                </tr>
+            `;
+            $('#expenseRows').append(html);
+            $(`#row_${rowIdx} .account-select`).select2({ theme: "bootstrap-5", dir: "rtl" });
+            rowIdx++;
+            calcTotal();
+        }
+
+        function removeRow(id) { $(`#row_${id}`).remove(); calcTotal(); }
+
+        function calcTotal() {
+            let total = 0;
+            $('.amt-input').each(function() { total += parseFloat($(this).val()) || 0; });
+            $('#totalExpense').text(total.toFixed(2));
+            $('#submitBtn').prop('disabled', total <= 0);
+        }
+
+        $(document).ready(function() { addRow(); });
+    </script>
+}

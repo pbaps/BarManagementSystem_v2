@@ -1,0 +1,122 @@
+﻿@model BarManagementSystem_v2.Models.JournalEntry
+@{
+    ViewBag.Title = "سند قيد رقم " + Model.Id.ToString("D5");
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+
+    // استخدام الاسم الصحيح JournalEntryDetails
+    decimal totalDebit = Model.JournalEntryDetails?.Sum(l => l.Debit) ?? 0;
+    decimal totalCredit = Model.JournalEntryDetails?.Sum(l => l.Credit) ?? 0;
+}
+
+<style>
+    @@media print {
+        body {
+            background-color: #fff;
+        }
+
+        #sidebar, .navbar, .no-print {
+            display: none !important;
+        }
+
+        #content {
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
+        }
+
+        .card {
+            border: none !important;
+            box-shadow: none !important;
+        }
+
+        @@page {
+            size: A4;
+            margin: 2cm;
+        }
+    }
+
+    .account-code {
+        font-size: 0.85rem;
+        color: #6c757d;
+    }
+</style>
+
+<div class="container-fluid pt-4 px-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 no-print">
+        <a href="@Url.Action("Index")" class="btn btn-outline-secondary fw-bold"><i class="bi bi-arrow-right me-1"></i> عودة للسجل</a>
+        <button onclick="window.print()" class="btn btn-dark fw-bold px-4 shadow-sm"><i class="bi bi-printer me-2"></i> طباعة سند القيد</button>
+    </div>
+
+    <div class="card shadow-sm border-0 p-4 mb-5">
+        <div class="row border-bottom border-2 border-dark pb-3 mb-4">
+            <div class="col-4 text-center">
+                <img src="@Url.Content("~/Content/Images/logo.png")" alt="Logo" style="height: 80px;" onerror="this.style.display='none'">
+            </div>
+            <div class="col-8 text-end">
+                <h3 class="fw-bold mb-1">نقابة المحامين الفلسطينيين</h3>
+                <h4 class="mt-2 fw-bold text-primary">سند قيد يومية (Journal Voucher)</h4>
+            </div>
+        </div>
+
+        <div class="row mb-4 bg-light p-3 rounded border">
+            <div class="col-md-4">
+                <span class="text-muted small d-block">رقم القيد:</span>
+                <span class="fw-bold fs-5 font-monospace">#@Model.Id.ToString("D5")</span>
+            </div>
+            <div class="col-md-4">
+                <span class="text-muted small d-block">تاريخ القيد:</span>
+                <span class="fw-bold font-monospace">@Model.EntryDate.ToString("yyyy-MM-dd hh:mm tt")</span>
+            </div>
+            <div class="col-md-4 text-end">
+                <span class="text-muted small d-block">البيان العام:</span>
+                <span class="fw-bold">@Model.Description</span>
+            </div>
+        </div>
+
+        <table class="table table-bordered border-dark align-middle">
+            <thead class="table-light text-center border-dark">
+                <tr>
+                    <th style="width: 15%;">رقم الحساب</th>
+                    <th style="width: 35%;">اسم الحساب</th>
+                    <th style="width: 20%;">البيان التفصيلي</th>
+                    <th style="width: 15%;" class="text-success">مدين (Debit)</th>
+                    <th style="width: 15%;" class="text-danger">دائن (Credit)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.JournalEntryDetails != null && Model.JournalEntryDetails.Any())
+                {
+                    foreach (var line in Model.JournalEntryDetails)
+                    {
+                        <tr>
+                            <td class="text-center font-monospace account-code fw-bold">@(line.Account?.Code ?? "-")</td>
+                            <td class="fw-bold text-dark">@(line.Account?.Name ?? "حساب غير معرف")</td>
+                            <td class="small text-muted">@line.Description</td>
+                            <td class="text-center font-monospace fw-bold text-success fs-6">@(line.Debit > 0 ? line.Debit.ToString("N2") : "-")</td>
+                            <td class="text-center font-monospace fw-bold text-danger fs-6">@(line.Credit > 0 ? line.Credit.ToString("N2") : "-")</td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="5" class="text-center py-4 text-muted fw-bold">لا توجد تفاصيل مالية مسجلة لهذا القيد.</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot class="border-dark">
+                <tr class="bg-light">
+                    <th colspan="3" class="text-start pe-4 fs-5 text-dark">المجاميـــــــع:</th>
+                    <th class="text-center font-monospace fs-5 text-success">@totalDebit.ToString("N2")</th>
+                    <th class="text-center font-monospace fs-5 text-danger">@totalCredit.ToString("N2")</th>
+                </tr>
+            </tfoot>
+        </table>
+
+        <div class="row mt-5 pt-4 text-center">
+            <div class="col-4"><h6 class="fw-bold mb-5">المحاسب المختص</h6><div class="border-bottom border-dark w-50 mx-auto"></div></div>
+            <div class="col-4"><h6 class="fw-bold mb-5">المدير المالي</h6><div class="border-bottom border-dark w-50 mx-auto"></div></div>
+            <div class="col-4"><h6 class="fw-bold mb-5">تدقيق / مراجعة</h6><div class="border-bottom border-dark w-50 mx-auto"></div></div>
+        </div>
+    </div>
+</div>

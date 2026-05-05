@@ -1,0 +1,238 @@
+﻿@{
+    ViewBag.Title = "إدارة ثوابت التصديقات";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+
+    var exemptionReasons = ViewBag.ExemptionReasons as List<BarManagementSystem_v2.Models.ContractExemptionReason>;
+    var partyRoles = ViewBag.PartyRoles as List<BarManagementSystem_v2.Models.PartyRole>;
+    var provinces = ViewBag.Provinces as List<BarManagementSystem_v2.Models.Province>;
+    var minorRelationships = ViewBag.MinorRelationships as List<BarManagementSystem_v2.Models.MinorRelationship>;
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold text-dark mb-1"><i class="bi bi-sliders text-primary me-2"></i> إعدادات وثوابت التصديقات</h4>
+            <p class="text-muted small mb-0">إدارة القوائم المنسدلة التي تظهر عند إنشاء عقود ووكالات جديدة.</p>
+        </div>
+    </div>
+
+    <ul class="nav nav-pills mb-4 gap-2" id="lookupTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active fw-bold px-4 rounded-pill" data-bs-toggle="pill" data-bs-target="#roles-tab" type="button" role="tab">
+                <i class="bi bi-person-badge-fill me-1"></i> صفة الأطراف
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-bold px-4 rounded-pill" data-bs-toggle="pill" data-bs-target="#exemptions-tab" type="button" role="tab">
+                <i class="bi bi-patch-minus-fill me-1"></i> أسباب الإعفاء
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-bold px-4 rounded-pill" data-bs-toggle="pill" data-bs-target="#provinces-tab" type="button" role="tab">
+                <i class="bi bi-geo-alt-fill me-1"></i> المحافظات
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-bold px-4 rounded-pill" data-bs-toggle="pill" data-bs-target="#minors-tab" type="button" role="tab">
+                <i class="bi bi-people-fill me-1"></i> صلة القرابة (قُصر)
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="lookupTabsContent">
+
+        <div class="tab-pane fade show active" id="roles-tab" role="tabpanel">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 fw-bold"><i class="bi bi-list-ul me-2"></i> قائمة صفات الأطراف (بائع، مشتري...)</h6>
+                    <button class="btn btn-sm btn-primary fw-bold" onclick="openModal('Role', 0, '')"><i class="bi bi-plus-lg"></i> إضافة صفة جديدة</button>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-hover align-middle mb-0 text-center">
+                        <thead class="table-light text-secondary"><tr><th>الصفة</th><th>الإجراءات</th></tr></thead>
+                        <tbody>
+                            @foreach (var item in partyRoles)
+                            {
+                                <tr>
+                                    <td class="fw-bold">@item.Name</td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-primary" onclick="openModal('Role', @item.Id, '@item.Name')"><i class="bi bi-pencil"></i></button>
+                                        @using (Html.BeginForm("DeletePartyRole", "ContractLookups", FormMethod.Post, new { @class = "d-inline", id = "delRole_" + item.Id }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="confirmSweetDelete(event, 'delRole_@item.Id', '@item.Name')"><i class="bi bi-trash"></i></button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="exemptions-tab" role="tabpanel">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 fw-bold"><i class="bi bi-list-ul me-2"></i> قائمة أسباب الإعفاء من الرسوم</h6>
+                    <button class="btn btn-sm btn-primary fw-bold" onclick="openModal('Exemption', 0, '')"><i class="bi bi-plus-lg"></i> إضافة سبب جديد</button>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-hover align-middle mb-0 text-center">
+                        <thead class="table-light text-secondary"><tr><th>سبب الإعفاء</th><th>الإجراءات</th></tr></thead>
+                        <tbody>
+                            @foreach (var item in exemptionReasons)
+                            {
+                                <tr>
+                                    <td class="fw-bold">@item.Reason</td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-primary" onclick="openModal('Exemption', @item.Id, '@item.Reason')"><i class="bi bi-pencil"></i></button>
+                                        @using (Html.BeginForm("DeleteExemptionReason", "ContractLookups", FormMethod.Post, new { @class = "d-inline", id = "delExem_" + item.Id }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="confirmSweetDelete(event, 'delExem_@item.Id', '@item.Reason')"><i class="bi bi-trash"></i></button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="provinces-tab" role="tabpanel">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 fw-bold"><i class="bi bi-list-ul me-2"></i> قائمة المحافظات (للعناوين)</h6>
+                    <button class="btn btn-sm btn-primary fw-bold" onclick="openModal('Province', 0, '')"><i class="bi bi-plus-lg"></i> إضافة محافظة جديدة</button>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-hover align-middle mb-0 text-center">
+                        <thead class="table-light text-secondary"><tr><th>اسم المحافظة</th><th>الإجراءات</th></tr></thead>
+                        <tbody>
+                            @foreach (var item in provinces)
+                            {
+                                <tr>
+                                    <td class="fw-bold">@item.Name</td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-primary" onclick="openModal('Province', @item.Id, '@item.Name')"><i class="bi bi-pencil"></i></button>
+                                        @using (Html.BeginForm("DeleteProvince", "ContractLookups", FormMethod.Post, new { @class = "d-inline", id = "delProv_" + item.Id }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="confirmSweetDelete(event, 'delProv_@item.Id', '@item.Name')"><i class="bi bi-trash"></i></button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="minors-tab" role="tabpanel">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 fw-bold"><i class="bi bi-list-ul me-2"></i> صلة القرابة للقصر (خاص بوكالات الجوازات)</h6>
+                    <button class="btn btn-sm btn-primary fw-bold" onclick="openModal('MinorRel', 0, '')"><i class="bi bi-plus-lg"></i> إضافة صلة جديدة</button>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-hover align-middle mb-0 text-center">
+                        <thead class="table-light text-secondary"><tr><th>صلة القرابة</th><th>الإجراءات</th></tr></thead>
+                        <tbody>
+                            @foreach (var item in minorRelationships)
+                            {
+                                <tr>
+                                    <td class="fw-bold">@item.Name</td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-primary" onclick="openModal('MinorRel', @item.Id, '@item.Name')"><i class="bi bi-pencil"></i></button>
+                                        @using (Html.BeginForm("DeleteMinorRelationship", "ContractLookups", FormMethod.Post, new { @class = "d-inline", id = "delMinor_" + item.Id }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="confirmSweetDelete(event, 'delMinor_@item.Id', '@item.Name')"><i class="bi bi-trash"></i></button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div class="modal fade" id="lookupModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-primary text-white border-0 rounded-top-4">
+                <h5 class="modal-title fw-bold" id="modalTitle"><i class="bi bi-pencil-square me-2"></i> تعديل البيانات</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="lookupForm" method="post" action="">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="recordId" name="Id" value="0" />
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold" id="inputLabel">الاسم / الوصف</label>
+                        <input type="text" id="recordName" name="Name" class="form-control fw-bold" required />
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-0 rounded-bottom-4">
+                    <button type="submit" class="btn btn-primary fw-bold w-100">حفظ التغييرات</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // دالة ديناميكية تفتح المودال وتوجه الـ Form للأكشن الصحيح بناءً على الجدول
+        function openModal(type, id, value) {
+            $('#recordId').val(id);
+            $('#recordName').val(value);
+
+            if (id === 0) {
+                $('#modalTitle').html('<i class="bi bi-plus-circle me-2"></i> إضافة سجل جديد');
+            } else {
+                $('#modalTitle').html('<i class="bi bi-pencil-square me-2"></i> تعديل السجل');
+            }
+
+            var formAction = '';
+            var inputNameAttr = 'Name';
+            var labelText = 'الاسم';
+
+            // توجيه البيانات حسب نوع الجدول
+            if (type === 'Role') {
+                formAction = '@Url.Action("SavePartyRole", "ContractLookups")';
+                labelText = 'صفة الطرف في العقد (مثال: بائع، مشتري)';
+            }
+            else if (type === 'Exemption') {
+                formAction = '@Url.Action("SaveExemptionReason", "ContractLookups")';
+                inputNameAttr = 'Reason'; // هذا الجدول الوحيد الذي يستخدم اسم Reason بدلاً من Name
+                labelText = 'سبب الإعفاء (مثال: قرار مجلس، حالة إنسانية)';
+            }
+            else if (type === 'Province') {
+                formAction = '@Url.Action("SaveProvince", "ContractLookups")';
+                labelText = 'اسم المحافظة (مثال: غزة، رام الله)';
+            }
+            else if (type === 'MinorRel') {
+                formAction = '@Url.Action("SaveMinorRelationship", "ContractLookups")';
+                labelText = 'صلة القرابة للقاصر (مثال: ابن، ابنة)';
+            }
+
+            $('#lookupForm').attr('action', formAction);
+            $('#recordName').attr('name', inputNameAttr);
+            $('#inputLabel').text(labelText);
+
+            $('#lookupModal').modal('show');
+        }
+    </script>
+}

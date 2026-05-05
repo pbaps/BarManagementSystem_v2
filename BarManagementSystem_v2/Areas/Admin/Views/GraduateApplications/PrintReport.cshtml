@@ -1,0 +1,302 @@
+﻿@model BarManagementSystem_v2.Models.GraduateApplication
+
+@{
+    Layout = null; // صفحة طباعة نظيفة بدون هيدر وقائمة جانبية
+}
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تقرير شامل - @Model.ArabicName</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f8f9fa;
+            color: #000;
+        }
+
+        .report-page {
+            width: 21cm;
+            min-height: 29.7cm;
+            padding: 1.5cm 2cm;
+            margin: 1cm auto;
+            background: white;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+        }
+
+        .header-logo { height: 80px; }
+
+        .section-box { page-break-inside: avoid; margin-bottom: 20px; }
+
+        .section-title {
+            background-color: #f1f5f9;
+            padding: 8px 15px;
+            border-right: 4px solid #c5a059;
+            font-weight: bold;
+            font-size: 16px;
+            margin-bottom: 15px;
+        }
+
+        .data-label { color: #64748b; font-size: 0.85rem; margin-bottom: 2px; font-weight: 600; }
+        .data-value { font-weight: bold; font-size: 1rem; margin-bottom: 12px; border-bottom: 1px dashed #e2e8f0; padding-bottom: 4px; }
+
+        .personal-photo {
+            width: 120px; height: 120px; object-fit: cover; border: 2px solid #e2e8f0; padding: 3px;
+        }
+
+        @@media print {
+            body { background: transparent; margin: 0; }
+            .report-page { margin: 0; box-shadow: none; border: none; width: 100%; padding: 1cm; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="text-center no-print my-4">
+        <button onclick="window.print()" class="btn btn-dark btn-lg fw-bold px-5 me-2"><i class="bi bi-printer"></i> طباعة التقرير الشامل</button>
+        <button onclick="window.close()" class="btn btn-outline-secondary btn-lg fw-bold px-4">إغلاق</button>
+    </div>
+
+    <div class="report-page">
+        <div class="row align-items-center mb-4 pb-3" style="border-bottom: 3px solid #c5a059;">
+            <div class="col-3 text-center">
+                <img src="/Content/Images/logo.png" class="header-logo" onerror="this.style.display='none'">
+            </div>
+            <div class="col-6 text-center">
+                <h4 class="fw-bold mb-1">نقابة المحامين الفلسطينيين</h4>
+                <h6 class="text-muted mb-0">سجل البيانات الشامل (Profile Report)</h6>
+            </div>
+            <div class="col-3 text-start">
+                <div class="small fw-bold text-muted">تاريخ الإصدار:</div>
+                <div class="font-monospace fw-bold">@DateTime.Now.ToString("yyyy/MM/dd HH:mm")</div>
+            </div>
+        </div>
+
+        <div class="section-box">
+            <div class="section-title"><i class="bi bi-person-vcard me-2"></i>البيانات الشخصية والأساسية</div>
+            <div class="row">
+                <div class="col-10">
+                    <div class="row">
+                        <div class="col-6">
+                            <div class="data-label">الاسم الرباعي (عربي)</div>
+                            <div class="data-value text-primary fs-5">@Model.ArabicName</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="data-label">الاسم بالإنجليزية</div>
+                            <div class="data-value" dir="ltr">@(string.IsNullOrEmpty(Model.EnglishName) ? "-" : Model.EnglishName)</div>
+                        </div>
+                        <div class="col-3">
+                            <div class="data-label">نوع الوثيقة</div>
+                            <div class="data-value">@(Model.NationalIdType?.Name ?? "-")</div>
+                        </div>
+                        <div class="col-5">
+                            <div class="data-label">رقم الهوية / الوثيقة</div>
+                            <div class="data-value font-monospace fs-5">@Model.NationalIdNumber</div>
+                        </div>
+                        <div class="col-4">
+                            <div class="data-label">الجنس</div>
+                            <div class="data-value">@(Model.Gender?.Name ?? "-")</div>
+                        </div>
+                        <div class="col-4">
+                            <div class="data-label">تاريخ الميلاد</div>
+                            <div class="data-value font-monospace">@(Model.BirthDate.Year > 1900 ? Model.BirthDate.ToString("yyyy/MM/dd") : "-")</div>
+                        </div>
+                        <div class="col-4">
+                            <div class="data-label">مكان الميلاد</div>
+                            <div class="data-value">@(string.IsNullOrEmpty(Model.BirthPlace) ? "-" : Model.BirthPlace)</div>
+                        </div>
+                        <div class="col-4">
+                            <div class="data-label">الجنسية</div>
+                            <div class="data-value">@(string.IsNullOrEmpty(Model.Nationality) ? "-" : Model.Nationality)</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-2 text-center">
+                    <img src="@(!string.IsNullOrEmpty(Model.PersonalPhotoPath) ? Url.Content(Model.PersonalPhotoPath) : "/Content/Images/default-avatar.png")" class="personal-photo rounded">
+                </div>
+            </div>
+        </div>
+
+        <div class="section-box">
+            <div class="section-title"><i class="bi bi-briefcase me-2"></i>الحالة النقابية والتدريب</div>
+            <div class="row">
+                <div class="col-4">
+                    <div class="data-label">حالة الملف الحالية</div>
+                    <div class="data-value text-primary">@(Model.ApplicationStatus?.Name ?? "-")</div>
+                </div>
+                <div class="col-4">
+                    <div class="data-label">رقم القيد / العضوية</div>
+                    <div class="data-value font-monospace text-danger">@(string.IsNullOrEmpty(Model.TraineeSerialNo) ? "-" : Model.TraineeSerialNo)</div>
+                </div>
+                <div class="col-4">
+                    <div class="data-label">تاريخ تقديم الطلب (الانتساب)</div>
+                    <div class="data-value font-monospace">@Model.SubmissionDate.ToString("yyyy/MM/dd")</div>
+                </div>
+                <div class="col-4">
+                    <div class="data-label">تاريخ بدء التدريب</div>
+                    <div class="data-value font-monospace text-success">@(Model.TrainingStartDate.HasValue ? Model.TrainingStartDate.Value.ToString("yyyy/MM/dd") : "-")</div>
+                </div>
+                <div class="col-4">
+                    <div class="data-label">تاريخ انتهاء التدريب</div>
+                    <div class="data-value font-monospace text-danger">@(Model.TrainingEndDate.HasValue ? Model.TrainingEndDate.Value.ToString("yyyy/MM/dd") : "-")</div>
+                </div>
+                <div class="col-4">
+                    <div class="data-label">تاريخ المزاولة الفعلي</div>
+                    <div class="data-value font-monospace text-success">@(Model.PracticeStartDate.HasValue ? Model.PracticeStartDate.Value.ToString("yyyy/MM/dd") : "-")</div>
+                </div>
+                <div class="col-12 mt-1">
+                    <div class="data-label">المحامي المشرف (المدرب)</div>
+                    <div class="data-value fw-bold">
+                        @(Model.Supervisor != null ? $"{Model.Supervisor.ArabicName} (رقم الهوية: {Model.Supervisor.NationalIdNumber})" : "لم يتم التحديد / غير مرتبط")
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-box">
+            <div class="section-title"><i class="bi bi-geo-alt me-2"></i>بيانات الاتصال والعنوان الشخصي</div>
+            <div class="row">
+                <div class="col-4">
+                    <div class="data-label">المحافظة والمدينة</div>
+                    <div class="data-value">@(Model.ContactInfo?.Governorate ?? "-") - @(Model.ContactInfo?.City ?? "-")</div>
+                </div>
+                <div class="col-8">
+                    <div class="data-label">الشارع / العنوان التفصيلي</div>
+                    <div class="data-value">@(Model.ContactInfo?.Street ?? "-")</div>
+                </div>
+                <div class="col-4">
+                    <div class="data-label">رقم الجوال</div>
+                    <div class="data-value font-monospace" dir="ltr">@(Model.ContactInfo?.MobileNumber ?? "-")</div>
+                </div>
+                <div class="col-8">
+                    <div class="data-label">البريد الإلكتروني</div>
+                    <div class="data-value font-monospace">@(Model.ContactInfo?.Email ?? "-")</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-box">
+            <div class="section-title"><i class="bi bi-building me-2"></i>بيانات المكتب المهنية</div>
+            <div class="row">
+                <div class="col-6">
+                    <div class="data-label">اسم المكتب</div>
+                    <div class="data-value">@(string.IsNullOrEmpty(Model.OfficeName) ? "-" : Model.OfficeName)</div>
+                </div>
+                <div class="col-6">
+                    <div class="data-label">عنوان المكتب (المدينة - الشارع)</div>
+                    <div class="data-value">@(string.IsNullOrEmpty(Model.OfficeCity) ? "-" : Model.OfficeCity + " - " + Model.OfficeStreet)</div>
+                </div>
+                <div class="col-6">
+                    <div class="data-label">هاتف المكتب (أرضي)</div>
+                    <div class="data-value font-monospace" dir="ltr">@(string.IsNullOrEmpty(Model.OfficePhone) ? "-" : Model.OfficePhone)</div>
+                </div>
+                <div class="col-6">
+                    <div class="data-label">جوال المكتب</div>
+                    <div class="data-value font-monospace" dir="ltr">@(string.IsNullOrEmpty(Model.OfficeMobile) ? "-" : Model.OfficeMobile)</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-box">
+            <div class="section-title"><i class="bi bi-bank me-2"></i>البيانات البنكية</div>
+            <div class="row">
+                <div class="col-4">
+                    <div class="data-label">اسم البنك</div>
+                    <div class="data-value">@(string.IsNullOrEmpty(Model.BankName) ? "-" : Model.BankName)</div>
+                </div>
+                <div class="col-4">
+                    <div class="data-label">فرع البنك</div>
+                    <div class="data-value">@(string.IsNullOrEmpty(Model.BankBranch) ? "-" : Model.BankBranch)</div>
+                </div>
+                <div class="col-4">
+                    <div class="data-label">رقم الحساب</div>
+                    <div class="data-value font-monospace" dir="ltr">@(string.IsNullOrEmpty(Model.AccountNumber) ? "-" : Model.AccountNumber)</div>
+                </div>
+                <div class="col-12">
+                    <div class="data-label">رقم الآيبان (IBAN)</div>
+                    <div class="data-value font-monospace" dir="ltr">@(string.IsNullOrEmpty(Model.Iban) ? "-" : Model.Iban)</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-box">
+            <div class="section-title"><i class="bi bi-mortarboard me-2"></i>المؤهلات العلمية المرفقة</div>
+            @if (Model.Qualifications != null && Model.Qualifications.Any())
+            {
+                <table class="table table-bordered table-sm text-center align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>المؤهل</th>
+                            <th>الجامعة / المؤسسة</th>
+                            <th>التخصص</th>
+                            <th>سنة التخرج</th>
+                            <th>المعدل</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var q in Model.Qualifications)
+                        {
+                            <tr>
+                                <td class="fw-bold">@(q.QualificationType?.Name ?? "-")</td>
+                                <td>@q.UniversityName</td>
+                                <td>@(string.IsNullOrEmpty(q.Specialization) ? "-" : q.Specialization)</td>
+                                <td>@q.GraduationYear</td>
+                                <td>@q.GradePercentage%</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <div class="text-muted small px-3">لا توجد مؤهلات علمية مسجلة في النظام.</div>
+            }
+        </div>
+
+        <div class="section-box">
+            <div class="section-title"><i class="bi bi-folder-check me-2"></i>المرفقات والوثائق المسجلة</div>
+            @if (Model.Attachments != null && Model.Attachments.Any())
+            {
+                <div class="row g-2 px-2">
+                    @foreach (var att in Model.Attachments)
+                    {
+                        <div class="col-6">
+                            <div class="border rounded p-2 small">
+                                <i class="bi bi-check-circle-fill text-success me-1"></i> @(att.AttachmentType?.Name ?? "مرفق غير محدد")
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="text-muted small px-3">لا توجد مرفقات مسجلة.</div>
+            }
+        </div>
+
+        <div class="row mt-4 pt-4 text-center section-box">
+            <div class="col-6">
+                <div class="fw-bold mb-4">توقيع الموظف المختص / المستخرج</div>
+                <div class="border-bottom border-dark w-50 mx-auto"></div>
+            </div>
+            <div class="col-6">
+                <div class="fw-bold mb-4">ختم الإدارة / النقابة</div>
+                <div style="width: 80px; height: 80px; border: 1px dashed #ccc; border-radius: 50%; margin: 0 auto; line-height: 80px; color: #ccc; font-size: 0.8rem;">مكان الختم</div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // إظهار نافذة الطباعة تلقائياً بمجرد الفتح
+        window.onload = function () { setTimeout(function () { window.print(); }, 500); }
+    </script>
+</body>
+</html>

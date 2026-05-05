@@ -1,0 +1,650 @@
+﻿@model BarManagementSystem_v2.Models.GraduateApplication
+@using BarManagementSystem_v2.Helpers
+
+@{
+    ViewBag.Title = "مراجعة ملف: " + Model.ArabicName;
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+
+    // قراءة قيمة رسوم التدريب (لجعل الواجهة ذكية)
+    var db = new BarManagementSystem_v2.Models.ApplicationDbContext();
+    var trainingFeeSetting = db.SystemSettings.FirstOrDefault(s => s.SettingKey == "TrainingFeeAmount");
+    decimal trainingFee = trainingFeeSetting != null ? Convert.ToDecimal(trainingFeeSetting.SettingValue) : 200;
+
+    string currentStatus = Model.ApplicationStatus?.Name ?? "غير محدد";
+    string badgeClass = "bg-secondary";
+
+    if (currentStatus.Contains("بانتظار")) { badgeClass = "bg-warning text-dark"; }
+    else if (currentStatus.Contains("مقيد") || currentStatus.Contains("مقبول") || currentStatus.Contains("مزاول")) { badgeClass = "bg-success"; }
+    else if (currentStatus.Contains("مرفوض") || currentStatus.Contains("مشطوب") || currentStatus.Contains("موقوف")) { badgeClass = "bg-danger"; }
+    else if (currentStatus.Contains("مبدئية") || currentStatus.Contains("جديد") || currentStatus.Contains("مراجعة") || currentStatus.Contains("غير مستكمل")) { badgeClass = "bg-primary"; }
+}
+
+<div class="container-fluid pt-4 px-4">
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card shadow-sm border-0 mb-4 rounded-4">
+        <div class="card-body p-4">
+            <div class="row align-items-center">
+                <div class="col-auto">
+                    <img src="@(!string.IsNullOrEmpty(Model.PersonalPhotoPath) ? Url.Content(Model.PersonalPhotoPath) : "/Content/Images/default-avatar.png")"
+                         class="rounded-circle border shadow-sm" style="width: 90px; height: 90px; object-fit: cover;" onerror="this.src='/Content/Images/default-avatar.png'">
+                </div>
+                <div class="col">
+                    <h4 class="fw-bold text-primary mb-1">@Model.ArabicName</h4>
+                    <p class="text-muted mb-2 font-monospace fs-5">@Model.NationalIdNumber</p>
+                </div>
+                <div class="col-auto text-end border-start ps-4">
+                    <div class="small text-muted mb-1 fw-bold">الحالة الحالية لملف المتدرب</div>
+                    <h5 class="badge @badgeClass fs-6 px-4 py-2 rounded-pill shadow-sm mb-3 d-block">@currentStatus</h5>
+
+                    <a href="@Url.Action("PrintReport", new { id = Model.Id })" target="_blank" class="btn btn-outline-dark btn-sm fw-bold shadow-sm">
+                        <i class="bi bi-printer me-1"></i> طباعة التقرير الشامل
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.Notes) && (currentStatus == "بانتظار استكمال النواقص" || currentStatus == "مرفوض"))
+    {
+        string alertClass = currentStatus == "مرفوض" ? "alert-danger border-danger" : "alert-warning border-warning";
+        string iconClass = currentStatus == "مرفوض" ? "bi-x-octagon-fill text-danger" : "bi-exclamation-triangle-fill text-warning";
+        string title = currentStatus == "مرفوض" ? "سبب الرفض النهائي:" : "النواقص المطلوب استكمالها من الخريج:";
+
+        <div class="alert @alertClass border border-start border-5 shadow-sm mb-4 rounded-4" role="alert">
+            <div class="d-flex">
+                <div class="fs-3 me-3"><i class="bi @iconClass"></i></div>
+                <div>
+                    <h6 class="alert-heading fw-bold mb-1">@title</h6>
+                    <p class="mb-0 fs-6 lh-lg">@Html.Raw(Model.Notes.Replace("\n", "<br />"))</p>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="card shadow border-0 border-start border-5 border-info mb-4 bg-light rounded-4">
+        <div class="card-body p-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-center">
+                <div class="mb-3 mb-md-0 w-100">
+                    <h5 class="fw-bold text-dark mb-3"><i class="bi bi-gear-fill text-info me-2"></i> مسار الإجراءات الإدارية للملف</h5>
+
+                    @if (currentStatus == "متدرب غير مستكمل" || currentStatus == "طلب جديد")
+                    {
+                        <div class="alert alert-secondary border-0 shadow-sm mb-0">
+                            <i class="bi bi-clock-history text-secondary me-2 fs-5"></i>
+                            <strong>الخطوة 1:</strong> بانتظار قيام الخريج بالدخول إلى بوابته لاستكمال بياناته ورفع المرفقات وتحديد المحامي المشرف لكي ينتقل الملف للمراجعة.
+                        </div>
+                    }
+                    else if (currentStatus == "قيد المراجعة المبدئية" || currentStatus == "قيد المراجعة" || currentStatus == "بانتظار استكمال النواقص")
+                    {
+                        <div class="alert alert-info border-0 shadow-sm mb-3">
+                            <i class="bi bi-search text-info me-2 fs-5"></i>
+                            <strong>الخطوة 2 (المراجعة المبدئية):</strong> الخريج استكمل بياناته وتم اختيار المحامي المشرف. يرجى مراجعة الملف، وفي حال اكتماله قم بمنح <strong>الموافقة المبدئية</strong> لإصدار نماذج التدريب.
+                        </div>
+                        <div class="d-flex gap-2">
+                            @if (PermissionHelper.HasPermission("GraduateApplications_Approve"))
+                            {
+                                using (Html.BeginForm("InitialApprove", "GraduateApplications", new { id = Model.Id }, FormMethod.Post, new { id = "form_initialApprove", @class = "d-inline" }))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <button type="button" class="btn btn-success fw-bold px-4 shadow-sm" onclick="confirmAction(event, 'form_initialApprove', 'موافقة مبدئية', 'هل أنت متأكد من منح الموافقة المبدئية وإتاحة طباعة النماذج (7 ورقات) للخريج؟', 'question')">
+                                        <i class="bi bi-check-circle me-1"></i> منح الموافقة المبدئية
+                                    </button>
+                                }
+                            }
+                            @if (PermissionHelper.HasPermission("GraduateApplications_Edit"))
+                            {
+                                <button type="button" class="btn btn-warning fw-bold text-dark shadow-sm" data-bs-toggle="modal" data-bs-target="#returnModal"><i class="bi bi-arrow-counterclockwise me-1"></i> إعادة لوجود نواقص</button>
+                                <button type="button" class="btn btn-danger fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#rejectModal"><i class="bi bi-x-circle me-1"></i> رفض الطلب</button>
+                            }
+                        </div>
+                    }
+                    else if (currentStatus == "بانتظار رفع النموذج الموقع")
+                    {
+                        <div class="alert alert-primary border-0 shadow-sm mb-3">
+                            <i class="bi bi-printer text-primary me-2 fs-5"></i>
+                            <strong>الخطوة 3 (النماذج):</strong> تمت الموافقة المبدئية. يجب الآن طباعة نموذج التدريب (7 ورقات) وتوقيعه من قبل المتدرب والمشرف والأطراف المعنية، ثم إعادة رفعه هنا.
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="@Url.Action("PrintApplicationForm", new { id = Model.Id })" target="_blank" class="btn btn-outline-dark fw-bold bg-white shadow-sm px-4">
+                                <i class="bi bi-printer me-1"></i> طباعة النموذج للتوقيع
+                            </a>
+                            @if (PermissionHelper.HasPermission("GraduateApplications_Edit"))
+                            {
+                                <button type="button" class="btn btn-primary fw-bold shadow-sm px-4" data-bs-toggle="modal" data-bs-target="#uploadSignedFormModal">
+                                    <i class="bi bi-upload me-1"></i> رفع النموذج بعد توقيعه
+                                </button>
+                            }
+                        </div>
+                    }
+                    else if (currentStatus == "بانتظار الاعتماد النهائي")
+                    {
+                        string approvalWarning = trainingFee > 0
+                            ? "هل أنت متأكد من الاعتماد النهائي؟ سيتم تحويل المتدرب للمالية لغايات الدفع."
+                            : "هل أنت متأكد من الاعتماد النهائي؟ نظراً لعدم وجود رسوم تدريب، سيتم تقييد المتدرب مباشرة!";
+
+                        <div class="alert alert-warning border-0 shadow-sm mb-3 text-dark">
+                            <i class="bi bi-file-earmark-check text-warning me-2 fs-5"></i>
+                            <strong>الخطوة 4 (الاعتماد النهائي):</strong> تم رفع النماذج الموقعة. الملف الآن جاهز لمراجعته واعتماده بشكل نهائي من قبل رئيس اللجنة.
+                        </div>
+                        <div class="d-flex gap-2">
+                            @if (!string.IsNullOrEmpty(Model.SupervisorApprovalPath))
+                            {
+                                <a href="@Url.Content(Model.SupervisorApprovalPath)" target="_blank" class="btn btn-outline-dark fw-bold bg-white shadow-sm">
+                                    <i class="bi bi-eye me-1"></i> عرض النموذج المرفوع
+                                </a>
+                            }
+                            @if (PermissionHelper.HasPermission("Committee_FinalApprove"))
+                            {
+                                using (Html.BeginForm("FinalApprove", "GraduateApplications", new { id = Model.Id }, FormMethod.Post, new { id = "form_finalApprove", @class = "d-inline" }))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <button type="button" class="btn btn-success fw-bold shadow-sm px-4" onclick="confirmAction(event, 'form_finalApprove', 'الاعتماد النهائي', '@approvalWarning', 'warning')">
+                                        <i class="bi bi-check-all me-1"></i> اعتماد رئيس اللجنة النهائي
+                                    </button>
+                                }
+                            }
+                        </div>
+                    }
+                    else if (currentStatus == "بانتظار دفع الرسوم" || currentStatus == "بانتظار الدفع")
+                    {
+                        <div class="alert alert-info border-0 shadow-sm mb-3">
+                            <i class="bi bi-bank text-info me-2 fs-5"></i>
+                            <strong>الخطوة 5 (المالية):</strong> تم الاعتماد النهائي وإصدار قسيمة رسوم التدريب. الملف بانتظار السداد المالي ورفع إيصال البنك لتقييد المتدرب وتفعيل حسابه.
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="@Url.Action("Index", "PaymentVouchers", new { area = "Admin" })" class="btn btn-outline-dark fw-bold bg-white shadow-sm">
+                                <i class="bi bi-receipt me-1"></i> الانتقال لقسم المالية
+                            </a>
+                            @if (PermissionHelper.HasPermission("GraduateApplications_Edit"))
+                            {
+                                <button type="button" class="btn btn-success fw-bold shadow-sm px-4" data-bs-toggle="modal" data-bs-target="#uploadReceiptModal">
+                                    <i class="bi bi-cash-coin me-1"></i> رفع الإيصال البنكي وتقييد المتدرب
+                                </button>
+                            }
+                        </div>
+                    }
+                    else if (currentStatus == "متدرب مقيد")
+                    {
+                        <div class="alert alert-success border-0 shadow-sm mb-0 fs-5 fw-bold">
+                            <i class="bi bi-patch-check-fill me-2"></i> اكتملت جميع الإجراءات بنجاح. المتدرب الآن مقيد ونشط في سجلات النقابة.
+                        </div>
+                    }
+                    else if (currentStatus == "مرفوض" && PermissionHelper.HasPermission("GraduateApplications_Decide"))
+                    {
+                        using (Html.BeginForm("UndoReject", "GraduateApplications", new { area = "Admin", id = Model.Id }, FormMethod.Post, new { id = "form_undoReject", @class = "d-inline" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <button type="button" class="btn btn-outline-warning text-dark fw-bold shadow-sm"
+                                    onclick="confirmAction(event, 'form_undoReject', 'التراجع عن الرفض', 'هل أنت متأكد من التراجع عن قرار الرفض؟ سيتم إعادة الملف إلى حالة (قيد المراجعة).', 'warning')">
+                                <i class="bi bi-arrow-90deg-left me-2"></i> التراجع عن الرفض الإداري
+                            </button>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row g-4 mb-5">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 h-100 rounded-4">
+                <div class="card-header bg-white border-bottom py-3">
+                    <ul class="nav nav-tabs card-header-tabs" id="appTabs" role="tablist">
+                        <li class="nav-item"><button class="nav-link active fw-bold text-dark" data-bs-toggle="tab" data-bs-target="#personal"><i class="bi bi-person-vcard me-1"></i> البيانات الشخصية</button></li>
+                        <li class="nav-item"><button class="nav-link fw-bold text-dark" data-bs-toggle="tab" data-bs-target="#qual"><i class="bi bi-mortarboard me-1"></i> المؤهلات العلمية</button></li>
+                        <li class="nav-item"><button class="nav-link fw-bold text-dark" data-bs-toggle="tab" data-bs-target="#docs"><i class="bi bi-folder2-open me-1"></i> المرفقات والوثائق</button></li>
+                    </ul>
+                </div>
+                <div class="card-body p-4">
+                    <div class="tab-content">
+
+                        <div class="tab-pane fade show active" id="personal">
+                            <div class="row g-4">
+                                <div class="col-md-6">
+                                    <label class="text-muted small mb-1">الاسم الإنجليزي</label>
+                                    <div class="fw-bold" dir="ltr">@(string.IsNullOrEmpty(Model.EnglishName) ? "-" : Model.EnglishName)</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="text-muted small mb-1">تاريخ ووقت تقديم الطلب</label>
+                                    <div class="fw-bold font-monospace text-primary">@Model.SubmissionDate.ToString("yyyy/MM/dd hh:mm tt")</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="text-muted small mb-1">تاريخ الميلاد</label>
+                                    <div class="fw-bold font-monospace">@Model.BirthDate.ToString("yyyy/MM/dd")</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="text-muted small mb-1">مكان الميلاد</label>
+                                    <div class="fw-bold">@(string.IsNullOrEmpty(Model.BirthPlace) ? "-" : Model.BirthPlace)</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="text-muted small mb-1">الجنسية</label>
+                                    <div class="fw-bold">@Model.Nationality</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="text-muted small mb-1">تاريخ بدء التدريب الفعلي</label>
+                                    @if (Model.TrainingStartDate.HasValue)
+                                    {
+                                        <div class="fw-bold text-success"><i class="bi bi-calendar-check me-1"></i> @Model.TrainingStartDate.Value.ToString("yyyy/MM/dd")</div>
+                                    }
+                                    else
+                                    {
+                                        <div class="fw-bold text-muted">- لم يبدأ بعد -</div>
+                                    }
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="text-muted small mb-1">رقم القيد النقابي (للمتدرب)</label>
+                                    <div class="fw-bold font-monospace text-danger">@(string.IsNullOrEmpty(Model.TraineeSerialNo) ? "-" : Model.TraineeSerialNo)</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="tab-pane fade" id="qual">
+                            @if (Model.Qualifications != null && Model.Qualifications.Any())
+                            {
+                                <div class="table-responsive">
+                                    <table class="table table-hover table-bordered align-middle text-center">
+                                        <thead class="table-light"><tr><th>النوع</th><th>الجامعة</th><th>التخصص</th><th>السنة</th><th>المعدل</th></tr></thead>
+                                        <tbody>
+                                            @foreach (var q in Model.Qualifications)
+                                            {
+                                                <tr>
+                                                    <td class="fw-bold">@q.QualificationType.Name</td>
+                                                    <td>@q.UniversityName</td>
+                                                    <td>@(string.IsNullOrEmpty(q.Specialization) ? "-" : q.Specialization)</td>
+                                                    <td>@q.GraduationYear</td>
+                                                    <td><span class="badge bg-light text-dark border">@q.GradePercentage%</span></td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="text-center text-muted py-4">
+                                    <i class="bi bi-inbox fs-2 d-block mb-2 opacity-50"></i><p class="small">لا توجد مؤهلات مسجلة.</p>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="tab-pane fade" id="docs">
+                            @if (Model.Attachments != null && Model.Attachments.Any())
+                            {
+                                <div class="row g-3">
+                                    @foreach (var att in Model.Attachments)
+                                    {
+                                        <div class="col-md-6">
+                                            <div class="border rounded p-3 d-flex justify-content-between align-items-center bg-light transition-hover">
+                                                <div class="small fw-bold text-truncate pe-3" title="@att.AttachmentType.Name">
+                                                    <i class="bi bi-file-earmark-check text-primary me-2 fs-5"></i> @att.AttachmentType.Name
+                                                </div>
+                                                <a href="@Url.Action("GetAttachment", "GraduateApplications", new { id = att.Id })" target="_blank" class="btn btn-sm btn-outline-primary fw-bold shadow-sm">
+                                                    <i class="bi bi-eye"></i> عرض
+                                                </a>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="text-center text-muted py-4">
+                                    <i class="bi bi-folder-x fs-2 d-block mb-2 opacity-50"></i><p class="small">لا توجد مرفقات مسجلة.</p>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 mb-4 rounded-4">
+                <div class="card-header bg-white py-3 border-bottom">
+                    <h6 class="mb-0 fw-bold"><i class="bi bi-telephone-fill text-success me-2"></i> بيانات الاتصال</h6>
+                </div>
+                <div class="card-body p-4">
+                    <div class="d-flex mb-3">
+                        <div class="text-muted small w-50">رقم الجوال:</div>
+                        <div class="fw-bold font-monospace text-end w-50" dir="ltr">@(Model.ContactInfo?.MobileNumber ?? "-")</div>
+                    </div>
+                    <div class="d-flex mb-3">
+                        <div class="text-muted small w-50">البريد:</div>
+                        <div class="fw-bold text-end w-50 text-truncate" title="@(Model.ContactInfo?.Email)">@(Model.ContactInfo?.Email ?? "-")</div>
+                    </div>
+                    <div class="d-flex">
+                        <div class="text-muted small w-50">العنوان:</div>
+                        <div class="fw-bold text-end w-50">@(Model.ContactInfo?.Governorate) - @(Model.ContactInfo?.City)</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0 rounded-4">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 fw-bold"><i class="bi bi-briefcase-fill text-warning me-2"></i> المحامي المشرف (المزاول)</h6>
+                    @if (PermissionHelper.HasPermission("GraduateApplications_Edit"))
+                    {
+                        <button type="button" class="btn btn-sm btn-outline-primary fw-bold" data-bs-toggle="modal" data-bs-target="#changeSupervisorModal">
+                            <i class="bi bi-pencil-square"></i> تعيين / تعديل
+                        </button>
+                    }
+                </div>
+                <div class="card-body p-4 text-center">
+                    @if (Model.Supervisor != null)
+                    {
+                        <h6 class="fw-bold text-dark mb-1">@Model.Supervisor.ArabicName</h6>
+                        <span class="badge bg-light text-dark border font-monospace">@Model.Supervisor.NationalIdNumber</span>
+                    }
+                    else if (!string.IsNullOrEmpty(Model.Notes) && Model.Notes.Contains("المشرف:"))
+                    {
+                        var supName = Model.Notes.Split('|')[0].Replace("المشرف:", "").Trim();
+                        <h6 class="fw-bold text-primary mb-0">@supName</h6>
+                        <small class="text-muted d-block mt-2">تم تسجيل الاسم نصياً بانتظار الاعتماد.</small>
+                    }
+                    else
+                    {
+                        <div class="text-muted py-3">
+                            <i class="bi bi-person-x fs-2 d-block mb-2 opacity-25"></i>
+                            لم يتم تحديد المشرف بعد.
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="uploadSignedFormModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4">
+            @using (Html.BeginForm("UploadSignedForm", "GraduateApplications", new { area = "Admin" }, FormMethod.Post, new { enctype = "multipart/form-data", onsubmit = "showLoadingPopup('جاري رفع النموذج...')" }))
+            {
+                @Html.AntiForgeryToken()
+                @Html.Hidden("id", Model.Id)
+                <div class="modal-header bg-primary text-white border-0 rounded-top-4">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-cloud-arrow-up me-2"></i> رفع نموذج التدريب الموقع</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4 text-center">
+                    <i class="bi bi-file-earmark-pdf display-1 text-muted opacity-25 mb-3 d-block"></i>
+                    <p class="text-muted mb-4">يرجى رفع النموذج (المكون من 7 صفحات) بعد توقيعه وختمه.</p>
+                    <input type="file" name="SignedFormFile" class="form-control form-control-lg" required accept=".pdf,image/*" />
+                </div>
+                <div class="modal-footer bg-light border-0 rounded-bottom-4">
+                    <button type="button" class="btn btn-secondary fw-bold" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-primary fw-bold px-4">رفع وتحويل للاعتماد</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="uploadReceiptModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4">
+            @using (Html.BeginForm("UploadPaymentReceipt", "GraduateApplications", new { area = "Admin" }, FormMethod.Post, new { enctype = "multipart/form-data", onsubmit = "showLoadingPopup('جاري رفع الإيصال وتقييد المتدرب...')" }))
+            {
+                @Html.AntiForgeryToken()
+                @Html.Hidden("id", Model.Id)
+                <div class="modal-header bg-success text-white border-0 rounded-top-4">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-cash-coin me-2"></i> رفع إيصال الدفع البنكي</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4 text-center">
+                    <i class="bi bi-receipt display-1 text-success opacity-50 mb-3 d-block"></i>
+                    <div class="alert alert-success bg-opacity-10 border-0 small text-start">
+                        <strong>ملاحظة:</strong> سيتم تقييد المتدرب واعتماد تاريخ اليوم كبداية للتدريب.
+                    </div>
+                    <input type="file" name="ReceiptFile" class="form-control form-control-lg" required accept="image/*,.pdf" />
+                </div>
+                <div class="modal-footer bg-light border-0 rounded-bottom-4">
+                    <button type="button" class="btn btn-secondary fw-bold" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-success fw-bold px-4">رفع وتقييد المتدرب <i class="bi bi-check-circle ms-1"></i></button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="returnModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4">
+            @using (Html.BeginForm("SubmitDecision", "GraduateApplications", new { id = Model.Id }, FormMethod.Post, new { onsubmit = "showLoadingPopup('جاري إرسال الملاحظات...')" }))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="decision" value="Return" />
+                <div class="modal-header bg-warning text-dark border-0 rounded-top-4">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-arrow-counterclockwise me-2"></i> إعادة الطلب لاستكمال النواقص</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="text-muted small mb-3">حدد النواقص المطلوبة لكي تظهر في حساب الخريج.</p>
+                    <textarea name="notes" class="form-control" rows="4" required placeholder="مثال: يرجى إرفاق صورة الهوية واضحة..."></textarea>
+                </div>
+                <div class="modal-footer bg-light border-0 rounded-bottom-4">
+                    <button type="button" class="btn btn-secondary fw-bold" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-warning text-dark fw-bold px-4">إرسال الملاحظات</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="rejectModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4">
+            @using (Html.BeginForm("SubmitDecision", "GraduateApplications", new { id = Model.Id }, FormMethod.Post, new { onsubmit = "showLoadingPopup('جاري رفض الطلب...')" }))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="decision" value="Reject" />
+                <div class="modal-header bg-danger text-white border-0 rounded-top-4">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-x-circle me-2"></i> رفض الطلب نهائياً</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4 text-center">
+                    <i class="bi bi-exclamation-octagon display-1 text-danger opacity-75 mb-3 d-block"></i>
+                    <p class="text-danger fw-bold mb-3">أنت على وشك رفض هذا الملف نهائياً!</p>
+                    <textarea name="notes" class="form-control" rows="3" required placeholder="اكتب سبب الرفض هنا..."></textarea>
+                </div>
+                <div class="modal-footer bg-light border-0 rounded-bottom-4">
+                    <button type="button" class="btn btn-secondary fw-bold" data-bs-dismiss="modal">تراجع</button>
+                    <button type="submit" class="btn btn-danger fw-bold px-4">تأكيد الرفض</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="changeSupervisorModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow rounded-4">
+            @using (Html.BeginForm("AssignSupervisor", "GraduateApplications", new { area = "Admin" }, FormMethod.Post, new { id = "form_assignSupervisor", onsubmit = "showLoadingPopup('جاري حفظ المشرف...')" }))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="applicationId" value="@Model.Id" />
+                <input type="hidden" name="supervisorId" id="selectedSupervisorId" required />
+
+                <div class="modal-header bg-primary text-white border-0 rounded-top-4">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-search me-2"></i> البحث عن محامي مشرف</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="input-group mb-3 shadow-sm">
+                        <input type="text" id="supervisorSearchInput" class="form-control form-control-lg border-primary" placeholder="ابحث برقم الهوية أو جزء من الاسم..." />
+                        <button type="button" class="btn btn-primary px-4 fw-bold" onclick="searchSupervisors()">
+                            <i class="bi bi-search"></i> بحث
+                        </button>
+                    </div>
+
+                    <div id="searchResults" class="list-group mb-3 shadow-sm" style="max-height: 300px; overflow-y: auto;">
+                        <div class="text-center text-muted p-4 small">
+                            <i class="bi bi-info-circle fs-3 d-block mb-2 opacity-50"></i>
+                            أدخل بيانات البحث لظهور المحامين المزاولين، وسيقوم النظام آلياً بفحص أهليتهم.
+                        </div>
+                    </div>
+
+                    <div id="selectedSupervisorAlert" class="alert alert-success d-none mb-0 border-success border-start border-4">
+                        <i class="bi bi-check-circle-fill me-2"></i> تم اختيار المحامي: <strong id="selectedSupervisorName" class="fs-5"></strong>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-0 rounded-bottom-4">
+                    <button type="button" class="btn btn-secondary fw-bold" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-success fw-bold px-5" id="btnSaveSupervisor" disabled>
+                        <i class="bi bi-save me-1"></i> اعتماد وحفظ المشرف
+                    </button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<style>
+    .transition-hover {
+        transition: all 0.2s ease-in-out;
+    }
+
+        .transition-hover:hover {
+            background-color: #e9ecef !important;
+            transform: translateX(-3px);
+        }
+</style>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        $(document).ready(function () {
+            var successMsg = '@(TempData["SuccessMessage"] != null ? TempData["SuccessMessage"].ToString() : "")';
+            var errorMsg = '@(TempData["ErrorMessage"] != null ? TempData["ErrorMessage"].ToString() : "")';
+
+            if (successMsg) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'تمت العملية بنجاح',
+                    text: successMsg,
+                    confirmButtonColor: '#198754',
+                    confirmButtonText: 'حسناً'
+                });
+            }
+
+            if (errorMsg) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'تنبيه خطأ',
+                    text: errorMsg,
+                    confirmButtonColor: '#dc3545',
+                    confirmButtonText: 'حسناً'
+                });
+            }
+        });
+
+        function confirmAction(e, formId, title, text, icon) {
+            e.preventDefault();
+            Swal.fire({
+                title: title,
+                text: text,
+                icon: icon,
+                showCancelButton: true,
+                confirmButtonColor: '#198754',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'نعم، تأكيد الإجراء',
+                cancelButtonText: 'إلغاء',
+                reverseButtons: true
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    showLoadingPopup('جاري معالجة الإجراء...');
+                    document.getElementById(formId).submit();
+                }
+            });
+        }
+
+        function showLoadingPopup(message) {
+            Swal.fire({
+                title: message,
+                text: 'الرجاء الانتظار قليلاً...',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                showConfirmButton: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+        }
+
+        function searchSupervisors() {
+            var searchTerm = $('#supervisorSearchInput').val();
+            if (!searchTerm) {
+                Swal.fire('تنبيه', 'الرجاء إدخال اسم أو رقم هوية للبحث أولاً', 'warning');
+                return;
+            }
+
+            $('#searchResults').html('<div class="text-center p-4"><div class="spinner-border text-primary" role="status"></div><div class="mt-2 small text-muted">جاري البحث وفحص الأهلية...</div></div>');
+
+            $.ajax({
+                url: '@Url.Action("SearchSupervisors", "GraduateApplications", new { area = "Admin" })',
+                type: 'GET',
+                data: { searchTerm: searchTerm },
+                success: function (res) {
+                    if (res.success && res.supervisors.length > 0) {
+                        var html = '';
+                        res.supervisors.forEach(function (sup) {
+                            var isEligible = sup.isEligible;
+                            var badgeClass = isEligible ? 'bg-success' : 'bg-danger';
+                            var badgeText = isEligible ? 'مؤهل' : 'غير مؤهل';
+                            var cursorClass = isEligible ? 'cursor-pointer' : 'disabled bg-light opacity-75';
+                            var clickEvent = isEligible ? `onclick="selectSupervisor(${sup.id}, '${sup.name}', this)"` : '';
+                            var reasonText = isEligible ? '' : `<div class="text-danger small mt-2 fw-bold"><i class="bi bi-x-octagon me-1"></i> ${sup.ineligibilityReason}</div>`;
+
+                            html += `
+                            <button type="button" class="list-group-item list-group-item-action ${cursorClass} p-3" ${clickEvent}>
+                                <div class="d-flex w-100 justify-content-between align-items-center">
+                                    <h6 class="mb-1 fw-bold text-dark"><i class="bi bi-person-fill text-primary me-2"></i>${sup.name}</h6>
+                                    <span class="badge ${badgeClass} fs-6 px-3 rounded-pill">${badgeText}</span>
+                                </div>
+                                <div class="text-muted small mt-1 font-monospace">تاريخ المزاولة: ${sup.practiceDate}</div>
+                                ${reasonText}
+                            </button>`;
+                        });
+                        $('#searchResults').html(html);
+                    } else {
+                        $('#searchResults').html(`<div class="alert alert-warning border-warning m-3"><i class="bi bi-exclamation-circle me-2"></i> ${res.message || "لا توجد نتائج."}</div>`);
+                    }
+                },
+                error: function () {
+                    $('#searchResults').html('<div class="alert alert-danger m-3">حدث خطأ بالاتصال بالخادم أثناء البحث.</div>');
+                }
+            });
+        }
+
+        function selectSupervisor(id, name, element) {
+            $('#searchResults .list-group-item').removeClass('active bg-primary bg-opacity-10 border-primary');
+            $(element).addClass('active bg-primary bg-opacity-10 border-primary');
+
+            $('#selectedSupervisorId').val(id);
+            $('#selectedSupervisorName').text(name);
+            $('#selectedSupervisorAlert').removeClass('d-none').addClass('animate__animated animate__fadeIn');
+            $('#btnSaveSupervisor').prop('disabled', false);
+        }
+
+        $('#supervisorSearchInput').keypress(function (e) {
+            if (e.which == 13) {
+                e.preventDefault();
+                searchSupervisors();
+            }
+        });
+    </script>
+}

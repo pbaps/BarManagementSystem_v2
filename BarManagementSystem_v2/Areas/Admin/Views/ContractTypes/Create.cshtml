@@ -1,0 +1,132 @@
+﻿@model BarManagementSystem_v2.Models.ContractType
+@{
+    ViewBag.Title = "إضافة نوع عقد/وكالة";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="card border-0 shadow-lg rounded-4">
+        <div class="card-header bg-primary text-white py-3 rounded-top-4">
+            <h5 class="mb-0 fw-bold"><i class="bi bi-gear-wide-connected me-2"></i> محرك تسعير التصديقات والعقود</h5>
+        </div>
+        <div class="card-body p-4 bg-light">
+            @using (Html.BeginForm("Create", "ContractTypes", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+
+                <div class="p-3 bg-white rounded-3 shadow-sm mb-4 border-start border-4 border-primary">
+                    <h6 class="fw-bold mb-3"><i class="bi bi-info-circle text-primary me-2"></i> 1. البيانات الأساسية</h6>
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label fw-bold">اسم العقد / الوكالة (مثال: عقد إيجار أملاك)</label>
+                            @Html.TextBoxFor(m => m.Name, new { @class = "form-control fw-bold" })
+                            @Html.ValidationMessageFor(m => m.Name, "", new { @class = "text-danger small" })
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">عملة التحصيل</label>
+                            @Html.DropDownList("CurrencyId", null, new { @class = "form-select fw-bold" })
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-3 bg-white rounded-3 shadow-sm mb-4 border-start border-4 border-warning">
+                    <h6 class="fw-bold mb-3"><i class="bi bi-calculator text-warning me-2"></i> 2. قاعدة احتساب الرسوم على المواطن</h6>
+                    <div class="row g-3 align-items-center">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">الرسم الأساسي الثابت</label>
+                            <div class="input-group">
+                                @Html.TextBoxFor(m => m.BaseFee, new { @class = "form-control text-center fw-bold fs-5", type = "number", step = "0.01" })
+                                <span class="input-group-text bg-light">مقطوع</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-center mt-4">
+                            <div class="form-check form-switch form-check-inline fs-5">
+                                @Html.CheckBoxFor(m => m.HasRelativeFee, new { @class = "form-check-input", id = "hasRelativeToggle" })
+                                <label class="form-check-label fw-bold text-dark" for="hasRelativeToggle"><i class="bi bi-plus-lg"></i> يضاف نسبة من قيمة العقد؟</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4" id="relativeFeeDiv" style="display:none;">
+                            <label class="form-label fw-bold text-warning">نسبة الإضافة السنوية</label>
+                            <div class="input-group">
+                                @Html.TextBoxFor(m => m.RelativeFeePercentage, new { @class = "form-control text-center fw-bold fs-5 border-warning", type = "number", step = "0.001" })
+                                <span class="input-group-text bg-warning text-dark">مثال: 0.05</span>
+                            </div>
+                            @Html.ValidationMessageFor(m => m.RelativeFeePercentage, "", new { @class = "text-danger small" })
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-3 bg-white rounded-3 shadow-sm border-start border-4 border-success">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-bold mb-0"><i class="bi bi-pie-chart-fill text-success me-2"></i> 3. قاعدة توزيع الحصص (المحامي / النقابة)</h6>
+                        <div class="form-check form-switch fs-6 mb-0">
+                            @Html.CheckBoxFor(m => m.IsPercentageSplit, new { @class = "form-check-input", id = "isPercentageSplitToggle" })
+                            <label class="form-check-label fw-bold text-success" for="isPercentageSplitToggle">التوزيع بالنسبة المئوية؟</label>
+                        </div>
+                    </div>
+
+                    <div class="row g-3" id="amountSplitDiv">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">حصة المحامي (مبلغ ثابت)</label>
+                            @Html.TextBoxFor(m => m.LawyerAmount, new { @class = "form-control text-center fw-bold text-success", type = "number", step = "0.01" })
+                            @Html.ValidationMessageFor(m => m.LawyerAmount, "", new { @class = "text-danger small" })
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">حصة النقابة (مبلغ ثابت)</label>
+                            @Html.TextBoxFor(m => m.BarAmount, new { @class = "form-control text-center fw-bold text-primary", type = "number", step = "0.01" })
+                        </div>
+                    </div>
+
+                    <div class="row g-3" id="percentageSplitDiv" style="display:none;">
+                        <div class="col-12"><small class="text-muted fw-bold">يجب أن يكون مجموع النسب 1 صحيح (مثال: 0.70 للمحامي و 0.30 للنقابة).</small></div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">حصة المحامي (نسبة من الإجمالي)</label>
+                            @Html.TextBoxFor(m => m.LawyerPercentage, new { @class = "form-control text-center fw-bold text-success border-success", type = "number", step = "0.01" })
+                            @Html.ValidationMessageFor(m => m.LawyerPercentage, "", new { @class = "text-danger small" })
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">حصة النقابة (نسبة من الإجمالي)</label>
+                            @Html.TextBoxFor(m => m.BarPercentage, new { @class = "form-control text-center fw-bold text-primary border-primary", type = "number", step = "0.01" })
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 text-center">
+                    <a href="@Url.Action("Index")" class="btn btn-light btn-lg fw-bold me-2 shadow-sm px-4">إلغاء الأمر</a>
+                    <button type="submit" class="btn btn-primary btn-lg px-5 fw-bold shadow">حفظ وإعداد القواعد</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            function toggleRelativeFee() {
+                if ($('#hasRelativeToggle').is(':checked')) {
+                    $('#relativeFeeDiv').slideDown();
+                    $('#isPercentageSplitToggle').prop('checked', true).trigger('change');
+                } else {
+                    $('#relativeFeeDiv').slideUp();
+                }
+            }
+
+            function toggleSplitType() {
+                if ($('#isPercentageSplitToggle').is(':checked')) {
+                    $('#percentageSplitDiv').slideDown();
+                    $('#amountSplitDiv').slideUp();
+                } else {
+                    $('#percentageSplitDiv').slideUp();
+                    $('#amountSplitDiv').slideDown();
+                }
+            }
+
+            $('#hasRelativeToggle').change(toggleRelativeFee);
+            $('#isPercentageSplitToggle').change(toggleSplitType);
+
+            toggleRelativeFee();
+            toggleSplitType();
+        });
+    </script>
+}

@@ -1,0 +1,126 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Target" xml:space="preserve">
+    <value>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</value>
+  </data>
+  <data name="DefaultSchema" xml:space="preserve">
+    <value>dbo</value>
+  </data>
+</root>

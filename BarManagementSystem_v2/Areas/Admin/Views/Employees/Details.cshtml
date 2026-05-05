@@ -1,0 +1,249 @@
+﻿@model BarManagementSystem_v2.Models.HR.Employee
+@{
+    ViewBag.Title = "الملف الوظيفي - " + Model.FullName;
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+
+    // حسابات سريعة للعرض
+    decimal totalAllowances = Model.Allowances.Sum(a => a.Amount);
+    decimal totalDeductions = Model.Deductions.Sum(d => d.Amount);
+    decimal grossSalary = Model.BasicSalary + totalAllowances;
+    decimal netSalary = grossSalary - totalDeductions;
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+
+    <!-- رأس الملف الوظيفي (Profile Header) -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card shadow-sm border-0 rounded-4 overflow-hidden">
+                <div class="card-body p-0">
+                    <div class="row g-0">
+                        <div class="col-md-3 bg-primary bg-opacity-10 p-4 text-center d-flex flex-column justify-content-center align-items-center border-end">
+                            <!-- صورة الموظف -->
+                            <div class="rounded-circle bg-white shadow-sm d-flex align-items-center justify-content-center mb-3" style="width: 120px; height: 120px; border: 3px solid #0f172a;">
+                                @if (string.IsNullOrEmpty(Model.PhotoPath))
+                                {
+                                    <i class="bi bi-person-fill text-secondary" style="font-size: 5rem;"></i>
+                                }
+                                else
+                                {
+                                    <img src="@Url.Content(Model.PhotoPath)" class="rounded-circle w-100 h-100" style="object-fit: cover;" />
+                                }
+                            </div>
+                            <h5 class="fw-bold text-dark m-0">@Model.FullName</h5>
+                            <span class="badge @(Model.Status=="على رأس عمله"?"bg-success":"bg-danger") mt-2">@Model.Status</span>
+                        </div>
+
+                        <div class="col-md-9 p-4">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div>
+                                    <h4 class="fw-bold text-primary mb-1">البيانات الوظيفية والمالية</h4>
+                                    <p class="text-muted mb-0"><i class="bi bi-diagram-3-fill me-1"></i> @Model.Department - @Model.Branch</p>
+                                </div>
+                                <a href="@Url.Action("Edit", new { id = Model.Id })" class="btn btn-outline-primary btn-sm fw-bold"><i class="bi bi-pencil-square"></i> تعديل البيانات الأساسية</a>
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-sm-4">
+                                    <div class="p-3 bg-light rounded border text-center">
+                                        <div class="small text-muted fw-bold mb-1">الراتب الأساسي</div>
+                                        <div class="fs-5 fw-bolder text-dark font-monospace">@Model.BasicSalary.ToString("N2") ₪</div>
+                                    </div>
+                                </div>
+                                <div class="col-sm-4">
+                                    <div class="p-3 bg-success bg-opacity-10 rounded border text-center">
+                                        <div class="small text-success fw-bold mb-1">إجمالي المستحقات (Gross)</div>
+                                        <div class="fs-5 fw-bolder text-success font-monospace">@grossSalary.ToString("N2") ₪</div>
+                                    </div>
+                                </div>
+                                <div class="col-sm-4">
+                                    <div class="p-3 bg-danger bg-opacity-10 rounded border text-center">
+                                        <div class="small text-danger fw-bold mb-1">إجمالي الاستقطاعات</div>
+                                        <div class="fs-5 fw-bolder text-danger font-monospace">@totalDeductions.ToString("N2") ₪</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-3 p-2 bg-dark text-white rounded text-center shadow-sm">
+                                <span class="fw-bold fs-6">صافي الراتب المتوقع (Net Salary): </span>
+                                <span class="fw-bolder fs-4 font-monospace ms-2" style="color: var(--gold-accent);">@netSalary.ToString("N2") ₪</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- التبويبات التفصيلية -->
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-header bg-white py-3 border-bottom">
+            <ul class="nav nav-pills card-header-pills" id="profileTabs" role="tablist">
+                <li class="nav-item"><button class="nav-link active fw-bold px-4" data-bs-toggle="pill" data-bs-target="#allowances" type="button"><i class="bi bi-plus-circle-fill me-2"></i> العلاوات والبدلات</button></li>
+                <li class="nav-item"><button class="nav-link fw-bold px-4 text-danger" data-bs-toggle="pill" data-bs-target="#deductions" type="button"><i class="bi bi-dash-circle-fill me-2"></i> الاستقطاعات الثابتة</button></li>
+                <li class="nav-item"><button class="nav-link fw-bold px-4 text-secondary" data-bs-toggle="pill" data-bs-target="#qualifications" type="button"><i class="bi bi-mortarboard-fill me-2"></i> المؤهلات والمسميات</button></li>
+            </ul>
+        </div>
+        <div class="card-body p-4">
+            <div class="tab-content">
+
+                <!-- 💰 التبويب الأول: العلاوات -->
+                <div class="tab-pane fade show active" id="allowances">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-bold text-success m-0">سجل علاوات وبدلات الموظف</h6>
+                        <button class="btn btn-sm btn-success fw-bold" data-bs-toggle="modal" data-bs-target="#allowanceModal"><i class="bi bi-plus-lg"></i> إضافة علاوة</button>
+                    </div>
+                    <table class="table table-bordered table-hover align-middle text-center">
+                        <thead class="table-light"><tr><th>نوع العلاوة</th><th>القيمة (₪)</th><th>ملاحظات</th><th>إجراء</th></tr></thead>
+                        <tbody>
+                            @foreach (var al in Model.Allowances)
+                            {
+                                <tr>
+                                    <td class="fw-bold">@al.AllowanceType.Name</td>
+                                    <td class="text-success fw-bold font-monospace">@al.Amount.ToString("N2")</td>
+                                    <td>@al.Notes</td>
+                                    <td><button class="btn btn-sm btn-outline-danger" onclick="deleteRecord('Allowance', @al.Id)"><i class="bi bi-trash"></i></button></td>
+                                </tr>
+                            }
+                            @if (!Model.Allowances.Any())
+                            {
+                                <tr><td colspan="4" class="text-muted py-3">لا يوجد علاوات مخصصة لهذا الموظف.</td></tr>
+}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 📉 التبويب الثاني: الاستقطاعات -->
+                <div class="tab-pane fade" id="deductions">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-bold text-danger m-0">سجل الاستقطاعات الثابتة (شهرياً)</h6>
+                        <button class="btn btn-sm btn-danger fw-bold" data-bs-toggle="modal" data-bs-target="#deductionModal"><i class="bi bi-plus-lg"></i> إضافة استقطاع</button>
+                    </div>
+                    <table class="table table-bordered table-hover align-middle text-center">
+                        <thead class="table-light"><tr><th>نوع الاستقطاع / الوصف</th><th>القيمة (₪)</th><th>إجراء</th></tr></thead>
+                        <tbody>
+                            @foreach (var ded in Model.Deductions)
+                            {
+                                <tr>
+                                    <td class="fw-bold">@ded.DeductionName</td>
+                                    <td class="text-danger fw-bold font-monospace">@ded.Amount.ToString("N2")</td>
+                                    <td><button class="btn btn-sm btn-outline-danger" onclick="deleteRecord('Deduction', @ded.Id)"><i class="bi bi-trash"></i></button></td>
+                                </tr>
+                            }
+                            @if (!Model.Deductions.Any())
+                            {
+                                <tr><td colspan="3" class="text-muted py-3">لا يوجد استقطاعات ثابتة.</td></tr>
+}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 🎓 التبويب الثالث: المؤهلات (سيتم برمجته لاحقاً) -->
+                <div class="tab-pane fade text-center py-5" id="qualifications">
+                    <i class="bi bi-tools text-secondary mb-3" style="font-size: 3rem;"></i>
+                    <h5 class="fw-bold text-muted">قسم إدارة المؤهلات الجامعية والمسميات الوظيفية</h5>
+                    <p class="text-muted">سيتم تفعيل هذه الشاشة في التحديث القادم لربط الشهادات والمرفقات.</p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================= Modals ================= -->
+<!-- مودل إضافة علاوة -->
+<div class="modal fade" id="allowanceModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title fw-bold"><i class="bi bi-plus-circle"></i> تخصيص علاوة جديدة</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            @using (Html.BeginForm("AddAllowance", "Employees", FormMethod.Post, new { id = "formAllowance" }))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="EmployeeId" value="@Model.Id" />
+                <div class="modal-body p-4 row g-3">
+                    <div class="col-12">
+                        <label class="form-label fw-bold">نوع العلاوة <span class="text-danger">*</span></label>
+                        @Html.DropDownList("AllowanceTypeId", (SelectList)ViewBag.AllowanceTypes, "-- اختر العلاوة --", new { @class = "form-select fw-bold", required = "required" })
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-bold">المبلغ المقر (₪) <span class="text-danger">*</span></label>
+                        <input type="number" name="Amount" class="form-control font-monospace fw-bold text-success" step="0.01" min="1" required />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-bold">ملاحظات / قرار المنح</label>
+                        <input type="text" name="Notes" class="form-control" placeholder="اختياري..." />
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary fw-bold" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="button" class="btn btn-success fw-bold px-4" onclick="submitAjaxForm('formAllowance')">حفظ واعتماد</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- مودل إضافة استقطاع -->
+<div class="modal fade" id="deductionModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title fw-bold"><i class="bi bi-dash-circle"></i> إضافة استقطاع ثابت</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            @using (Html.BeginForm("AddDeduction", "Employees", FormMethod.Post, new { id = "formDeduction" }))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="EmployeeId" value="@Model.Id" />
+                <div class="modal-body p-4 row g-3">
+                    <div class="col-12">
+                        <label class="form-label fw-bold">بند الاستقطاع <span class="text-danger">*</span></label>
+                        <input type="text" name="DeductionName" class="form-control fw-bold" placeholder="مثال: خصم تأمين صحي، خصم ضريبة..." required />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-bold">المبلغ المخصوم (₪) <span class="text-danger">*</span></label>
+                        <input type="number" name="Amount" class="form-control font-monospace fw-bold text-danger" step="0.01" min="1" required />
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary fw-bold" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="button" class="btn btn-danger fw-bold px-4" onclick="submitAjaxForm('formDeduction')">حفظ الاعتماد</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // إرسال الفورم (علاوة أو خصم) بدون إعادة تحميل باستخدام AJAX
+        function submitAjaxForm(formId) {
+            var form = $('#' + formId);
+            if(form[0].checkValidity() === false) { form[0].reportValidity(); return; }
+
+            $.post(form.attr('action'), form.serialize(), function(res) {
+                if(res.success) {
+                    Swal.fire({ icon: 'success', title: 'تم بنجاح', text: res.message, timer: 1500, showConfirmButton: false }).then(() => location.reload());
+                } else {
+                    Swal.fire('خطأ!', res.message, 'error');
+                }
+            });
+        }
+
+        // حذف علاوة أو خصم
+        function deleteRecord(type, id) {
+            Swal.fire({
+                title: 'هل أنت متأكد؟', text: "سيتم حذف هذا البند من مسير راتب الموظف.", icon: 'warning', showCancelButton: true, confirmButtonColor: '#dc3545', cancelButtonColor: '#6c757d', confirmButtonText: 'نعم، احذف', cancelButtonText: 'إلغاء'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.post('@Url.Action("DeleteXXX")'.replace("XXX", type), { id: id }, function(res) {
+                        if(res.success) location.reload();
+                    });
+                }
+            });
+        }
+    </script>
+}

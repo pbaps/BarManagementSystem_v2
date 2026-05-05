@@ -1,0 +1,171 @@
+﻿@model BarManagementSystem_v2.Models.OathCeremony
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نصوص القسم - @Model.Title</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: #525659;
+        }
+
+        .oath-page {
+            width: 21cm;
+            min-height: 29.7cm;
+            padding: 2.5cm 2cm;
+            margin: 1cm auto;
+            background: white;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            position: relative;
+            /* 💡 أهم كود: يجبر الطابعة على فصل كل محامي في ورقة مستقلة 💡 */
+            page-break-after: always;
+            break-after: page;
+        }
+
+            /* منع الورقة الأخيرة من طباعة صفحة بيضاء إضافية */
+            .oath-page:last-child {
+                page-break-after: auto;
+                break-after: auto;
+            }
+
+        .watermark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 70%;
+            opacity: 0.05;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .content {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+        }
+
+        .logo {
+            height: 100px;
+            margin-bottom: 20px;
+        }
+
+        .oath-title {
+            font-family: 'Amiri', serif;
+            font-size: 2.5rem;
+            color: #c5a059;
+            margin-bottom: 40px;
+            display: inline-block;
+            border-bottom: 2px solid #c5a059;
+            padding-bottom: 5px;
+        }
+
+        .oath-text {
+            font-family: 'Aref Ruqaa', serif;
+            font-size: 2.2rem;
+            line-height: 2.2;
+            color: #0f172a;
+            margin-bottom: 60px;
+            text-align: center;
+            padding: 0 20px;
+        }
+
+        .lawyer-name {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 40px;
+            color: #1e293b;
+        }
+
+        .signatures {
+            margin-top: 80px;
+        }
+
+        .sig-line {
+            border-bottom: 2px solid #000;
+            width: 250px;
+            margin: 20px auto 10px auto;
+        }
+
+        @@media print {
+            body {
+                background: transparent;
+                margin: 0;
+            }
+
+            .oath-page {
+                margin: 0;
+                box-shadow: none;
+                border: none;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            @@page {
+                margin: 0;
+                size: A4 portrait;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="text-center no-print my-3">
+        <button onclick="window.print()" class="btn btn-primary fw-bold px-4 shadow-sm"><i class="bi bi-printer me-1"></i> طباعة أوراق القسم (@Model.OathRequests.Count أوراق)</button>
+        <button onclick="window.close()" class="btn btn-secondary fw-bold px-4 shadow-sm"><i class="bi bi-x-circle me-1"></i> إغلاق</button>
+    </div>
+
+    @foreach (var req in Model.OathRequests.OrderBy(r => r.Trainee.ArabicName))
+    {
+        <div class="oath-page">
+            <img src="~/Content/Images/logo.png" class="watermark" />
+
+            <div class="content">
+                <img src="~/Content/Images/logo.png" class="logo" onerror="this.style.display='none'">
+                <h4 class="fw-bold mb-4">نقابة المحامين الفلسطينيين</h4>
+
+                <div class="oath-title">قَـــسَـــمُ المـــحـــامَـــاة</div>
+
+                <div class="oath-text">
+                    " أُقسِمُ بِاللهِ العَظِيم أَنْ أَكُونَ مُخلِصَاً لِفِلَسطِين وَلِشَعبِهَا، وَأَنْ أَحتَرِمَ الدُّستُورَ وَالقَانُون، وَأَنْ أُؤَدِّيَ أَعمَالَ مِهنَتِي بِالأَمَانَةِ وَالشَّرَف، وَأَنْ أُحَافِظَ عَلَى سِرِّ مِهنَةِ المَحَامَاةِ وَتَقَالِيدِهَا "
+                </div>
+
+                <div class="lawyer-name">
+                    <span class="text-muted small d-block mb-2">اسم المحامي/ة:</span>
+                    أ. @req.Trainee.ArabicName
+                </div>
+
+                <div class="row signatures">
+                    <div class="col-6">
+                        <div class="fw-bold">توقيع المحامي المقسِم</div>
+                        <div class="sig-line"></div>
+                        <div class="small font-monospace text-muted">التاريخ: @Model.CeremonyDate.ToString("yyyy/MM/dd")</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="fw-bold">مصادقة نقيب المحامين</div>
+                        <div class="sig-line"></div>
+                        <div class="small font-monospace text-muted">ختم وتوقيع النقابة</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+</body>
+</html>

@@ -1,0 +1,79 @@
+﻿@model BarManagementSystem_v2.Models.HR.AttendanceRecord
+@{
+    ViewBag.Title = "تسجيل الحضور والانصراف";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-header bg-white py-3 border-bottom">
+            <h5 class="m-0 fw-bold text-primary"><i class="bi bi-geo-alt-fill me-2"></i> تسجيل الحضور الجغرافي</h5>
+        </div>
+
+        @using (Html.BeginForm("Register", "Attendance", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <div class="card-body p-4 row g-4 bg-light rounded m-3">
+                <div class="col-md-4">
+                    <label class="form-label fw-bold">اسم الموظف <span class="text-danger">*</span></label>
+                    @Html.DropDownList("EmployeeId", null, "-- اختر الموظف --", new { @class = "form-select select2 fw-bold", required = "required" })
+                </div>
+                <div class="col-md-4">
+                    @Html.LabelFor(m => m.Date, "تاريخ الحركة", new { @class = "form-label fw-bold" })
+                    @Html.TextBoxFor(m => m.Date, "{0:yyyy-MM-dd}", new { @class = "form-control", type = "date", required = "required" })
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-bold">الحالة <span class="text-danger">*</span></label>
+                    @Html.DropDownListFor(m => m.Status, new SelectList(new[] { "حضور", "غياب", "إجازة مرضية", "إجازة سنوية" }), new { @class = "form-select fw-bold text-success" })
+                </div>
+
+                <div class="col-12"><hr /></div>
+                <h6 class="fw-bold text-secondary mb-2"><i class="bi bi-crosshair"></i> التقاط الموقع الجغرافي (GPS)</h6>
+
+                <div class="col-md-4">
+                    <button type="button" class="btn btn-outline-danger fw-bold w-100" onclick="getLocation()"><i class="bi bi-geo"></i> تحديد موقعي الحالي</button>
+                    <small id="geoStatus" class="text-muted d-block mt-1">اضغط لجلب الإحداثيات...</small>
+                </div>
+                <div class="col-md-4">
+                    @Html.TextBoxFor(m => m.Latitude, new { @class = "form-control font-monospace", @readonly = "readonly", placeholder = "خط العرض (Latitude)" })
+                </div>
+                <div class="col-md-4">
+                    @Html.TextBoxFor(m => m.Longitude, new { @class = "form-control font-monospace", @readonly = "readonly", placeholder = "خط الطول (Longitude)" })
+                </div>
+
+                <div class="col-12">
+                    @Html.LabelFor(m => m.Notes, "ملاحظات الإدارة", new { @class = "form-label fw-bold" })
+                    @Html.TextBoxFor(m => m.Notes, new { @class = "form-control", placeholder = "اختياري..." })
+                </div>
+            </div>
+
+            <div class="card-footer bg-white border-0 p-3 text-center">
+                <button type="submit" class="btn btn-primary btn-lg fw-bold px-5"><i class="bi bi-save me-1"></i> حفظ وتوثيق الحركة</button>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function getLocation() {
+            var statusDiv = document.getElementById("geoStatus");
+            if (navigator.geolocation) {
+                statusDiv.innerHTML = "<span class='text-primary'><i class='spinner-border spinner-border-sm'></i> جاري تحديد الموقع...</span>";
+                navigator.geolocation.getCurrentPosition(showPosition, showError, { enableHighAccuracy: true });
+            } else {
+                statusDiv.innerHTML = "<span class='text-danger'>المتصفح لا يدعم تحديد الموقع.</span>";
+            }
+        }
+
+        function showPosition(position) {
+            document.getElementById("Latitude").value = position.coords.latitude;
+            document.getElementById("Longitude").value = position.coords.longitude;
+            document.getElementById("geoStatus").innerHTML = "<span class='text-success fw-bold'><i class='bi bi-check-circle'></i> تم التقاط الإحداثيات بنجاح.</span>";
+        }
+
+        function showError(error) {
+            document.getElementById("geoStatus").innerHTML = "<span class='text-danger fw-bold'><i class='bi bi-x-circle'></i> فشل تحديد الموقع، يرجى تفعيل الـ GPS.</span>";
+        }
+    </script>
+}

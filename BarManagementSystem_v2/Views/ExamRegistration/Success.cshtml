@@ -1,0 +1,158 @@
+﻿@{
+    ViewBag.Title = "تم إرسال الطلب بنجاح";
+    Layout = "~/Views/Shared/_PublicLayout.cshtml";
+
+    // 💡 التحقق من إعدادات النظام من الكنترولر
+    bool isExamSystemEnabled = ViewBag.IsExamSystemEnabled != null ? (bool)ViewBag.IsExamSystemEnabled : true;
+    bool isFeeEnabled = ViewBag.IsFeeEnabled != null ? (bool)ViewBag.IsFeeEnabled : true;
+}
+
+<div class="container py-5 mt-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-7 text-center">
+            <div class="card shadow-lg border-0 rounded-4 p-5">
+                <div class="mb-4">
+                    <i class="bi bi-check-circle-fill text-success" style="font-size: 5rem;"></i>
+                </div>
+                <h2 class="fw-bold text-success">تم استلام طلبك بنجاح!</h2>
+                <p class="text-muted fs-5 mt-3">
+                    شكراً لك، لقد تم تسجيل بياناتك في نظام نقابة المحامين. طلبك الآن تحت المراجعة من قبل الشؤون الإدارية.
+                </p>
+
+                @if (TempData["GeneratedPassword"] != null)
+                {
+                    <div class="alert alert-warning mt-4 text-start shadow-sm border-warning border-start border-5 rounded-3">
+                        <h5 class="fw-bold text-danger mb-3"><i class="bi bi-shield-lock-fill me-2"></i> بيانات الدخول لبوابتك الخاصة</h5>
+                        <p class="mb-3 text-dark">
+                            لقد أنشأنا لك حساباً لمتابعة حالة طلبك، يرجى <strong>حفظ البيانات التالية فوراً</strong> (صوّر الشاشة أو انسخ النص):
+                        </p>
+
+                        <div class="bg-white p-3 rounded border text-center shadow-sm mb-2">
+                            <div class="row align-items-center">
+                                <div class="col-md-5 border-md-end mb-3 mb-md-0">
+                                    <div class="small text-muted fw-bold text-uppercase">اسم المستخدم</div>
+                                    <div class="fs-4 fw-bold text-dark font-monospace">@TempData["NationalId"]</div>
+                                </div>
+                                <div class="col-md-7">
+                                    <div class="small text-muted fw-bold text-uppercase">كلمة المرور المؤقتة</div>
+                                    <div class="fs-2 fw-bold text-primary font-monospace user-select-all" style="letter-spacing: 4px;" id="tempPass">@TempData["GeneratedPassword"]</div>
+                                </div>
+                            </div>
+                        </div>
+                        <small class="text-danger fw-bold d-block text-center mt-2"><i class="bi bi-exclamation-triangle-fill"></i> تنبيه: لن تظهر هذه البيانات مرة أخرى حفاظاً على خصوصيتك.</small>
+                    </div>
+                }
+
+                <div class="row g-3 mt-4 text-start">
+                    <div class="col-md-12">
+                        <div class="card bg-light border-0 rounded-3 shadow-sm">
+                            <div class="card-body p-4">
+                                <h5 class="fw-bold text-dark mb-4"><i class="bi bi-info-circle-fill text-info me-2"></i> ماذا بعد إرسال الطلب؟</h5>
+                                <div class="vstack gap-3 text-muted small">
+
+                                    <div class="d-flex align-items-start">
+                                        <i class="bi bi-1-square-fill text-primary fs-5 me-3 mt-1"></i>
+                                        <span class="pt-1">ستقوم الإدارة بمراجعة ملفك الأكاديمي، وبناءً عليه سيتم اتخاذ قرار القبول المبدئي في أقرب وقت.</span>
+                                    </div>
+
+                                    @* ========================================== *@
+                                    @* 💡 الشروط الذكية لتغيير التعليمات 💡 *@
+                                    @* ========================================== *@
+
+                                    @if (!isExamSystemEnabled)
+                                    {
+                                        <div class="d-flex align-items-start">
+                                            <i class="bi bi-2-square-fill text-success fs-5 me-3 mt-1"></i>
+                                            <span class="pt-1">
+                                                <strong>بشرى سارة:</strong> تم إعفاء هذه الدورة من امتحان القبول! بمجرد مراجعة بياناتك واعتمادها، سيتم نقل ملفك مباشرة لمرحلة "استكمال النواقص".
+                                            </span>
+                                        </div>
+                                        <div class="d-flex align-items-start">
+                                            <i class="bi bi-3-square-fill text-primary fs-5 me-3 mt-1"></i>
+                                            <span class="pt-1 text-dark fw-bold">
+                                                يرجى البدء بتجهيز الوثائق التالية لرفعها لاحقاً: (شهادة عدم محكومية، موافقة محامي مشرف، إفادة عدم توظيف عسكري ومدني).
+                                            </span>
+                                        </div>
+                                    }
+                                    else if (isFeeEnabled)
+                                    {
+                                        <div class="d-flex align-items-start">
+                                            <i class="bi bi-2-square-fill text-primary fs-5 me-3 mt-1"></i>
+                                            <span class="pt-1">
+                                                في حال قبول طلبك، <strong>سيتم إصدار فاتورة رسوم التسجيل للامتحان</strong>، وسيتم إرسال بيانات الدخول لبوابتك عبر رسالة SMS.
+                                            </span>
+                                        </div>
+                                        <div class="d-flex align-items-start">
+                                            <i class="bi bi-3-square-fill text-primary fs-5 me-3 mt-1"></i>
+                                            <span class="pt-1">
+                                                ستتمكن من تقديم الامتحان الإلكتروني <strong>فقط بعد سداد رسوم الامتحان</strong> واعتماد الوصل من قبل قسم المالية.
+                                            </span>
+                                        </div>
+                                        <div class="d-flex align-items-start">
+                                            <i class="bi bi-4-square-fill text-primary fs-5 me-3 mt-1"></i>
+                                            <span class="pt-1 text-dark fw-bold">
+                                                ملاحظة هامة: بعد اجتيازك لامتحان القبول بنجاح، سيُطلب منك استكمال ملفك برفع (شهادة عدم محكومية، موافقة محامي مشرف، إفادة عدم توظيف).
+                                            </span>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="d-flex align-items-start">
+                                            <i class="bi bi-2-square-fill text-primary fs-5 me-3 mt-1"></i>
+                                            <span class="pt-1">
+                                                في حال قبول طلبك، سيتم إرسال بيانات الدخول لبوابتك الخاصة عبر رسالة SMS (أو يمكنك الدخول بالبيانات أعلاه).
+                                            </span>
+                                        </div>
+                                        <div class="d-flex align-items-start">
+                                            <i class="bi bi-3-square-fill text-primary fs-5 me-3 mt-1"></i>
+                                            <span class="pt-1">
+                                                ستكون <strong>مؤهلاً فوراً لدخول امتحان القبول</strong> عبر بوابتك الإلكترونية في الموعد المحدد الذي ستعلنه النقابة. (الرسوم معفاة).
+                                            </span>
+                                        </div>
+                                        <div class="d-flex align-items-start">
+                                            <i class="bi bi-4-square-fill text-primary fs-5 me-3 mt-1"></i>
+                                            <span class="pt-1 text-dark fw-bold">
+                                                ملاحظة هامة: بعد اجتيازك لامتحان القبول بنجاح، سيُطلب منك استكمال ملفك برفع (شهادة عدم محكومية، موافقة محامي مشرف، إفادة عدم توظيف).
+                                            </span>
+                                        </div>
+                                    }
+
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-grid gap-3 mt-5">
+                    <a href="@Url.Action("Login", "ApplicantPortal")" class="btn btn-primary btn-lg fw-bold shadow-sm hover-scale py-3" style="background-color: #c5a059; border-color: #c5a059; color: #000;">
+                        <i class="bi bi-box-arrow-in-right me-2"></i> الدخول إلى بوابة الأعضاء
+                    </a>
+                    <a href="@Url.Action("Index", "Home")" class="btn btn-link text-muted fw-bold text-decoration-none">
+                        <i class="bi bi-house me-1"></i> العودة للرئيسية
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .hover-scale {
+        transition: all 0.3s ease;
+    }
+
+        .hover-scale:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(197, 160, 89, 0.3) !important;
+        }
+
+    .user-select-all {
+        cursor: pointer;
+    }
+
+    @@media (min-width: 768px) {
+        .border-md-end {
+            border-left: 1px solid #dee2e6 !important;
+        }
+    }
+</style>

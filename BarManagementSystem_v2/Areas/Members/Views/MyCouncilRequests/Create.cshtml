@@ -1,0 +1,63 @@
+﻿@model BarManagementSystem_v2.Models.AgendaItem
+@{
+    ViewBag.Title = "تقديم طلب لمجلس النقابة";
+    Layout = "~/Areas/Members/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold text-dark"><i class="bi bi-envelope-paper-fill text-primary me-2"></i> رسالة لـ مجلس النقابة</h4>
+        <a href="@Url.Action("Index")" class="btn btn-outline-secondary rounded-pill fw-bold"><i class="bi bi-arrow-right me-1"></i> العودة للطلبات</a>
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-body p-4 p-md-5">
+            <div class="alert alert-info border-0 shadow-sm rounded-4 mb-4">
+                <i class="bi bi-info-circle-fill me-2"></i>
+                سيتم إرسال هذا الطلب مباشرة إلى أمانة السر لفرزه وإدراجه في جدول أعمال جلسة المجلس القادمة.
+            </div>
+
+            @using (Html.BeginForm("Create", "MyCouncilRequests", FormMethod.Post, new { enctype = "multipart/form-data" }))
+            {
+                @Html.AntiForgeryToken()
+
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">نوع الطلب <span class="text-danger">*</span></label>
+                        <select name="RequestType" class="form-select" required>
+                            <option value="">-- اختر نوع الطلب --</option>
+                            <option value="تظلم / شكوى">تظلم / شكوى</option>
+                            <option value="طلب مساعدة مالية / صحية">طلب مساعدة مالية / صحية</option>
+                            <option value="طلب استرحام">طلب استرحام</option>
+                            <option value="مقترح تطويري">مقترح تطويري للعمل النقابي</option>
+                            <option value="طلب نقل / وقف">طلب إحالة للتقاعد أو الوقف</option>
+                            <option value="أخرى">أخرى (يُذكر في العنوان)</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">عنوان / موضوع الطلب <span class="text-danger">*</span></label>
+                        @Html.TextBoxFor(m => m.Title, new { @class = "form-control", placeholder = "مثال: طلب مساعدة علاجية طارئة", required = "required" })
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label fw-bold">تفاصيل وحيثيات الطلب <span class="text-danger">*</span></label>
+                        @Html.TextAreaFor(m => m.Description, new { @class = "form-control", rows = "6", placeholder = "اكتب تفاصيل طلبك هنا بوضوح ليتسنى للمجلس دراسته...", required = "required" })
+                    </div>
+
+                    <div class="col-12 border-top pt-4">
+                        <label class="form-label fw-bold"><i class="bi bi-paperclip me-1"></i> المرفقات أو المعززات (اختياري)</label>
+                        <input type="file" name="RequestAttachment" class="form-control bg-light" accept=".pdf,.doc,.docx,.jpg,.png" />
+                        <small class="text-muted">يمكنك إرفاق ملف PDF أو صورة واحدة لدعم طلبك (مثل: تقرير طبي، أوراق، الخ).</small>
+                    </div>
+
+                    <div class="col-12 text-end mt-5">
+                        <button type="submit" class="btn btn-primary btn-lg rounded-pill fw-bold px-5 shadow" onclick="this.innerHTML='<span class=\'spinner-border spinner-border-sm me-2\'></span> جاري الإرسال...';">
+                            <i class="bi bi-send-fill me-2"></i> إرسال الطلب للمجلس
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>

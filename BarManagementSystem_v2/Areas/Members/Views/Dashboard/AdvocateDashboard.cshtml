@@ -1,0 +1,394 @@
+﻿@model BarManagementSystem_v2.Models.GraduateApplication
+@{
+    ViewBag.Title = "المكتب الإلكتروني | بوابة المحامي المزاول";
+    Layout = "~/Areas/Members/Views/Shared/_Layout.cshtml";
+
+    string currentStatus = Model.ApplicationStatus?.Name ?? "غير محدد";
+    string badgeClass = currentStatus == "محامي مزاول" ? "bg-success" : (currentStatus.Contains("موقوف") ? "bg-danger" : "bg-warning text-dark");
+
+    var pendingVouchers = ViewBag.PendingVouchers as List<BarManagementSystem_v2.Models.PaymentVoucher> ?? new List<BarManagementSystem_v2.Models.PaymentVoucher>();
+    var paidReceipts = ViewBag.PaidReceipts as List<BarManagementSystem_v2.Models.Receipt> ?? new List<BarManagementSystem_v2.Models.Receipt>();
+    var pendingYears = ViewBag.PendingYears as List<int> ?? new List<int>();
+
+    // 💡 القوائم الجديدة للمتدربين
+    var activeTrainees = ViewBag.ActiveTrainees as List<BarManagementSystem_v2.Models.GraduateApplication> ?? new List<BarManagementSystem_v2.Models.GraduateApplication>();
+    var historicalTrainees = ViewBag.HistoricalTrainees as List<BarManagementSystem_v2.Models.GraduateApplication> ?? new List<BarManagementSystem_v2.Models.GraduateApplication>();
+
+    var myCommittees = ViewBag.MyCommittees as List<BarManagementSystem_v2.Models.CommitteePanelMember> ?? new List<BarManagementSystem_v2.Models.CommitteePanelMember>();
+    int availableExams = ViewBag.AvailableFunctionalExams ?? 0;
+}
+
+<style>
+    .office-card {
+        background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+        border-right: 5px solid #0d6efd;
+    }
+
+    .gold-text {
+        color: #b8860b;
+    }
+
+    .quick-action-card {
+        transition: transform 0.2s, box-shadow 0.2s;
+        cursor: pointer;
+        text-decoration: none;
+        color: inherit;
+        display: block;
+    }
+
+        .quick-action-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important;
+        }
+
+    .icon-circle {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        margin-bottom: 10px;
+    }
+</style>
+
+<div class="container-fluid py-4">
+
+    @if (TempData["SuccessMessage"] != null)
+    {<div class="alert alert-success shadow-sm border-0 border-start border-5 border-success rounded-4"><i class="bi bi-check-circle-fill me-2"></i> @TempData["SuccessMessage"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>}
+    @if (TempData["ErrorMessage"] != null)
+    {<div class="alert alert-danger shadow-sm border-0 border-start border-5 border-danger rounded-4"><i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorMessage"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>}
+
+    <!-- 1. البطاقة التعريفية (Hero Section) -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4 office-card">
+        <div class="card-body p-4">
+            <div class="row align-items-center">
+                <div class="col-12 col-md-auto text-center mb-3 mb-md-0 position-relative">
+                    <img src="@(!string.IsNullOrEmpty(Model.PersonalPhotoPath) ? Url.Content(Model.PersonalPhotoPath) : "/Content/Images/default-avatar.png")"
+                         class="rounded-circle border border-3 border-white shadow-sm" style="width: 110px; height: 110px; object-fit: cover;" onerror="this.src='/Content/Images/default-avatar.png'">
+                    @if (currentStatus == "محامي مزاول")
+                    {<div class="position-absolute bottom-0 end-0 bg-white rounded-circle p-1 shadow-sm"><i class="bi bi-patch-check-fill text-primary fs-5"></i></div>}
+                </div>
+                <div class="col-12 col-md text-center text-md-start">
+                    <h3 class="fw-bold mb-1 gold-text">الأستاذ/ة: @Model.ArabicName</h3>
+                    <p class="text-muted mb-2 fs-6">
+                        رقم الهوية: <span class="font-monospace fw-bold">@Model.NationalIdNumber</span> |
+                        رقم القيد: <span class="font-monospace fw-bold text-dark">@(string.IsNullOrEmpty(Model.MembershipId) ? "---" : Model.MembershipId)</span>
+                    </p>
+                    <span class="badge @badgeClass px-3 py-2 rounded-pill shadow-sm fs-6">@currentStatus</span>
+                </div>
+                <div class="col-12 col-md-auto text-center text-md-end mt-4 mt-md-0">
+                    <div class="d-flex flex-column gap-2">
+                        <a href="@Url.Action("CompleteProfile", "MyProfile")" class="btn btn-dark fw-bold rounded-pill shadow-sm px-4"><i class="bi bi-pencil-square me-1"></i> إعدادات الحساب</a>
+                        <a href="@Url.Action("DigitalCard", "MyProfile")" class="btn btn-outline-primary fw-bold rounded-pill shadow-sm px-4"><i class="bi bi-person-vcard me-1"></i> البطاقة الرقمية</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. أزرار الإجراءات السريعة (Quick Actions) -->
+    <h6 class="fw-bold text-dark mb-3"><i class="bi bi-grid-1x2-fill text-primary me-2"></i> الخدمات السريعة</h6>
+    <div class="row g-3 mb-4 justify-content-center">
+        <!-- كشف الحساب -->
+        <div class="col-6 col-md">
+            <a href="@Url.Action("MyLedger", "Dashboard")" class="card border-0 shadow-sm rounded-4 h-100 p-3 text-center quick-action-card">
+                <div class="icon-circle bg-success bg-opacity-10 text-success mx-auto"><i class="bi bi-wallet2"></i></div>
+                <h6 class="fw-bold mb-0">كشف الحساب</h6>
+            </a>
+        </div>
+        <!-- بطاقة الدفع الإلكتروني E-Sadad -->
+        <div class="col-6 col-md">
+            <a href="#paymentSection" class="card border-0 shadow-sm rounded-4 h-100 p-3 text-center quick-action-card border-bottom border-danger border-3">
+                <div class="icon-circle bg-danger bg-opacity-10 text-danger mx-auto"><i class="bi bi-credit-card-fill"></i></div>
+                <h6 class="fw-bold mb-0">دفع e-Sadad</h6>
+            </a>
+        </div>
+        <!-- طلبات المجلس -->
+        <div class="col-6 col-md">
+            <a href="@Url.Action("Index", "MyCouncilRequests")" class="card border-0 shadow-sm rounded-4 h-100 p-3 text-center quick-action-card">
+                <div class="icon-circle bg-primary bg-opacity-10 text-primary mx-auto"><i class="bi bi-envelope-paper"></i></div>
+                <h6 class="fw-bold mb-0">طلبات للمجلس</h6>
+            </a>
+        </div>
+        <!-- شهادة المزاولة -->
+        <div class="col-6 col-md">
+            <a href="@Url.Action("MyCertificate", "Dashboard")" class="card border-0 shadow-sm rounded-4 h-100 p-3 text-center quick-action-card">
+                <div class="icon-circle bg-warning bg-opacity-10 text-warning mx-auto"><i class="bi bi-qr-code-scan"></i></div>
+                <h6 class="fw-bold mb-0 text-dark">شهادة (QR)</h6>
+            </a>
+        </div>
+        <!-- الاختبارات الوظيفية -->
+        <div class="col-12 col-md">
+            <a href="@Url.Action("Index", "MyExams")" class="card border-0 shadow-sm rounded-4 h-100 p-3 text-center quick-action-card position-relative">
+                @if (availableExams > 0)
+                {<span class="position-absolute top-0 start-0 translate-middle p-2 bg-danger border border-light rounded-circle"><span class="visually-hidden">New</span></span>}
+                <div class="icon-circle bg-info bg-opacity-10 text-info mx-auto"><i class="bi bi-briefcase"></i></div>
+                <h6 class="fw-bold mb-0 text-dark">وظائف ومسابقات</h6>
+            </a>
+        </div>
+    </div>
+
+    <!-- 3. المتدربين واللجان -->
+    <div class="row g-4 mb-4">
+
+        <!-- 💡 تعديل قسم المتدربين ليصبح بتبويبات (Tabs) للمتابعة والسجل التاريخي -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100 border-top border-5 border-info">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-people-fill text-info me-2"></i> المتدربين بمكتبي</h6>
+
+                    <!-- التبويبات Tabs -->
+                    <ul class="nav nav-pills nav-sm card-header-pills" id="traineeTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active px-3 py-1 fw-bold rounded-pill" id="active-tab" data-bs-toggle="tab" data-bs-target="#active-pane" type="button" role="tab">الحاليون (@activeTrainees.Count)</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link px-3 py-1 fw-bold rounded-pill" id="history-tab" data-bs-toggle="tab" data-bs-target="#history-pane" type="button" role="tab">تاريخي (@historicalTrainees.Count)</button>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="card-body p-0">
+                    <div class="tab-content" id="traineeTabsContent">
+                        <!-- التبويب الأول: الحاليون -->
+                        <div class="tab-pane fade show active" id="active-pane" role="tabpanel">
+                            @if (activeTrainees.Any())
+                            {
+                                <div class="list-group list-group-flush">
+                                    @foreach (var trainee in activeTrainees)
+                                    {
+                                        <div class="list-group-item border-0 border-bottom p-3">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <div class="d-flex align-items-center gap-3">
+                                                    <div class="bg-primary bg-opacity-10 rounded-circle p-2"><i class="bi bi-person text-primary fs-5"></i></div>
+                                                    <div>
+                                                        <h6 class="fw-bold mb-1 text-dark">@trainee.ArabicName</h6>
+                                                        <small class="text-muted font-monospace d-block">رقم القيد: @trainee.TraineeSerialNo</small>
+                                                        <span class="badge bg-light text-dark border mt-1">@trainee.ApplicationStatus.Name</span>
+                                                    </div>
+                                                </div>
+                                                <!-- زر الإجراءات (متابعة / إفادة) -->
+                                                <!-- زر الإجراءات (متابعة / إفادة) -->
+                                                <a href="@Url.Action("Details", "MyTrainees", new { area = "Members", id = trainee.Id })" class="btn btn-sm btn-primary fw-bold rounded-pill shadow-sm px-4">
+                                                    متابعة الملف <i class="bi bi-chevron-left ms-1"></i>
+                                                </a>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="text-center py-4 text-muted small"><i class="bi bi-info-circle fs-3 d-block mb-2 opacity-50"></i>لا يوجد متدربين حاليين على رأس عملهم في مكتبك.</div>
+                            }
+                        </div>
+
+                        <!-- التبويب الثاني: السجل التاريخي -->
+                        <div class="tab-pane fade" id="history-pane" role="tabpanel">
+                            @if (historicalTrainees.Any())
+                            {
+                                <div class="list-group list-group-flush bg-light">
+                                    @foreach (var trainee in historicalTrainees)
+                                    {
+                                        <div class="list-group-item border-0 border-bottom p-3 bg-transparent">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <div class="d-flex align-items-center gap-3">
+                                                    <div class="bg-secondary bg-opacity-10 rounded-circle p-2"><i class="bi bi-person-slash text-secondary fs-5"></i></div>
+                                                    <div>
+                                                        <h6 class="fw-bold mb-1 text-muted">@trainee.ArabicName</h6>
+                                                        <small class="text-muted font-monospace d-block">رقم القيد: @trainee.TraineeSerialNo</small>
+                                                    </div>
+                                                </div>
+                                                <div class="text-end">
+                                                    <span class="badge bg-secondary rounded-pill mb-1 d-block"><i class="bi bi-clock-history me-1"></i> سجل سابق</span>
+                                                    <span class="small text-muted" style="font-size:0.7rem;">حالته الآن: @trainee.ApplicationStatus.Name</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="text-center py-4 text-muted small"><i class="bi bi-archive fs-3 d-block mb-2 opacity-50"></i>سجلك التاريخي فارغ، لم ينتقل أي متدرب من مكتبك.</div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- اللجان المشارك بها المحامي -->
+        <!-- اللجان والمجالس المشارك بها المحامي -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100 border-top border-5 border-dark">
+                <div class="card-header bg-white py-3 border-bottom-0 d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-diagram-3-fill text-dark me-2"></i> المهام واللجان النقابية المكلف بها</h6>
+                </div>
+                <div class="card-body p-0">
+                    @if (ViewBag.MyCommitteeTasks != null && ((IEnumerable<Tuple<string, string, string, string, string>>)ViewBag.MyCommitteeTasks).Any())
+                    {
+                        <div class="list-group list-group-flush">
+                            @foreach (var task in (IEnumerable<Tuple<string, string, string, string, string>>)ViewBag.MyCommitteeTasks)
+                            {
+                                <div class="list-group-item border-0 border-bottom p-3 transition-hover">
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="bg-light rounded-circle p-2 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                                <i class="bi @task.Item4 fs-5"></i>
+                                            </div>
+                                            <h6 class="fw-bold mb-0 text-dark">@task.Item1</h6>
+                                        </div>
+                                        <span class="badge bg-light text-dark border shadow-sm">@task.Item2</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center mt-3 ps-5">
+                                        <small class="text-muted"><i class="bi bi-person-badge me-1"></i> الصفة: <strong>@task.Item3</strong></small>
+
+                                        <!-- 💡 الزر الديناميكي الذي يوجه المحامي للواجهة الصحيحة حسب نوع اللجنة -->
+                                        <a href="@task.Item5" class="btn btn-sm btn-dark fw-bold rounded-pill px-4 shadow-sm">
+                                            إدارة اللجنة <i class="bi bi-arrow-left ms-1"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5 text-muted small">
+                            <i class="bi bi-diagram-2 fs-1 d-block mb-3 opacity-25"></i>
+                            لست مكلفاً بأي لجان نقابية أو مهام تصحيح حالياً.
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. الشؤون المالية (مطالبات وسدادات) -->
+    <div class="row g-4" id="paymentSection">
+        <!-- المطالبات المعلقة -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 border-top border-5 border-danger mb-4 h-100">
+                <div class="card-header bg-white py-3 border-bottom-0">
+                    <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-wallet2 text-danger me-2"></i> مطالبات مالية بانتظار السداد</h6>
+                </div>
+                <div class="card-body p-4 pt-0">
+                    @if (pendingYears.Any())
+                    {
+                        <div class="alert bg-danger bg-opacity-10 border-0 shadow-sm rounded-3 mb-3 p-3">
+                            <i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>
+                            <strong>تنبيه:</strong> يرجى تسوية رسوم التجديد السنوي المتأخرة عن أعوام (@string.Join("، ", pendingYears)).
+                        </div>
+                    }
+
+                    @if (pendingVouchers.Any())
+                    {
+                        <div class="alert bg-danger bg-opacity-10 border border-danger border-opacity-25 shadow-sm rounded-4 mb-4 p-3 d-flex align-items-center">
+                            <i class="bi bi-credit-card-2-front fs-1 text-danger me-3"></i>
+                            <div>
+                                <h6 class="fw-bold text-danger mb-1">تسديد آلي عبر خدمة (e-Sadad)</h6>
+                                <p class="small text-muted mb-0">يمكنك تسديد المطالبات أدناه عبر تطبيق بنكك باختيار (نقابة المحامين) وإدخال رقم هويتك <strong>(@Model.NationalIdNumber)</strong>. سيتم التفعيل لحظياً.</p>
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+                            @foreach (var v in pendingVouchers)
+                            {
+                                <div class="col-12">
+                                    <div class="p-3 bg-light border border-danger border-opacity-25 rounded-4 shadow-sm d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+                                        <div>
+                                            <div class="d-flex align-items-center gap-2 mb-2">
+                                                <span class="badge bg-white text-dark border font-monospace">مطالبة #@v.Id.ToString("D5")</span>
+                                                <span class="badge bg-danger text-white">@v.Status</span>
+                                            </div>
+                                            <h4 class="fw-bold text-danger mb-1">@v.TotalAmount ₪</h4>
+                                            <p class="small text-muted mb-0">@v.CheckNumber</p>
+                                        </div>
+                                        <div class="text-md-end text-center">
+                                            @if (v.Status == "بانتظار التدقيق المالي")
+                                            {
+                                                <button class="btn btn-secondary w-100 fw-bold rounded-pill disabled"><i class="bi bi-clock-history me-1"></i> قيد التدقيق المالي</button>
+                                            }
+                                            else
+                                            {
+                                                <div class="d-flex flex-column gap-2">
+                                                    <button class="btn btn-success btn-sm fw-bold rounded-pill px-4 shadow-sm" data-bs-toggle="modal" data-bs-target="#uploadModal_@v.Id"><i class="bi bi-upload me-1"></i> رفع إيصال الدفع</button>
+                                                    <a href="@Url.Action("PrintVoucher", "PaymentVouchers", new { area = "Admin", id = v.Id })" target="_blank" class="btn btn-outline-dark btn-sm fw-bold rounded-pill px-4"><i class="bi bi-printer me-1"></i> طباعة</a>
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- Modal for Upload -->
+                                <div class="modal fade" id="uploadModal_@v.Id" tabindex="-1" aria-hidden="true">
+                                    <div class="modal-dialog modal-dialog-centered">
+                                        <div class="modal-content border-0 shadow rounded-4">
+                                            @using (Html.BeginForm("UploadReceipt", "Dashboard", FormMethod.Post, new { enctype = "multipart/form-data" }))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="voucherId" value="@v.Id" />
+                                                <div class="modal-header bg-success text-white border-0 rounded-top-4">
+                                                    <h5 class="modal-title fw-bold"><i class="bi bi-upload me-2"></i> رفع إيصال الدفع البنكي</h5>
+                                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <div class="modal-body p-4 text-center">
+                                                    <p class="text-muted small mb-3">يرجى رفع صورة واضحة لإيصال الدفع البنكي (المبلغ: @v.TotalAmount ₪).</p>
+                                                    <input type="file" name="ReceiptFiles" class="form-control form-control-lg" required accept="image/*,.pdf" />
+                                                </div>
+                                                <div class="modal-footer bg-light border-0">
+                                                    <button type="button" class="btn btn-secondary fw-bold px-4" data-bs-dismiss="modal">إلغاء</button>
+                                                    <button type="submit" class="btn btn-success fw-bold px-4">اعتماد وإرسال</button>
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-4 text-muted small"><i class="bi bi-emoji-smile fs-3 d-block mb-2 opacity-50"></i>لا توجد مطالبات مالية معلقة.</div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- إيصالات السداد المعتمدة -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4 mb-4 border-top border-5 border-success h-100">
+                <div class="card-header bg-white py-3 border-bottom"><h6 class="fw-bold mb-0 text-success"><i class="bi bi-check-circle-fill me-2"></i> أحدث إيصالات السداد</h6></div>
+                <div class="card-body p-0" style="max-height: 400px; overflow-y: auto;">
+                    @if (paidReceipts.Any())
+                    {
+                        <div class="list-group list-group-flush">
+                            @foreach (var receipt in paidReceipts.Take(5))
+                            {
+                                <div class="list-group-item border-0 border-bottom p-3">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <div class="fw-bold text-dark small"><i class="bi bi-receipt text-success me-1"></i> إيصال #@receipt.SequenceNumber</div>
+                                            <div class="text-muted mt-1" style="font-size: 0.75rem;">تاريخ: @receipt.BankPaymentDate.ToString("yyyy-MM-dd")</div>
+                                        </div>
+                                        <div class="text-end">
+                                            <span class="fw-bold text-success d-block fs-6">@receipt.PaymentVoucher.TotalAmount ₪</span>
+                                            <a href="@Url.Action("PrintReceipt", "Receipts", new { area = "Admin", id = receipt.Id })" target="_blank" class="text-decoration-none small fw-bold"><i class="bi bi-printer"></i> طباعة</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        <div class="p-2 text-center bg-light"><a href="@Url.Action("MyLedger", "Dashboard")" class="small fw-bold text-decoration-none">عرض كشف الحساب كاملاً</a></div>
+                    }
+                    else
+                    {
+                        <div class="p-5 text-center text-muted small"><i class="bi bi-archive fs-3 d-block mb-2 opacity-50"></i>سجلك المالي فارغ حالياً.</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

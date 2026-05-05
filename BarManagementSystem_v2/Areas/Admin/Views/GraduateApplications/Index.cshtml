@@ -1,0 +1,125 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.GraduateApplication>
+@using BarManagementSystem_v2.Helpers
+
+@{
+    ViewBag.Title = "إدارة طلبات الانتساب (الخريجين)";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+
+<div class="container-fluid pt-4 px-4">
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="text-primary fw-bold mb-1"><i class="bi bi-people-fill me-2"></i> @ViewBag.Title</h4>
+            <p class="text-muted small mb-0">مراجعة واعتماد طلبات الخريجين الجدد.</p>
+        </div>
+        @if (PermissionHelper.HasPermission("GraduateApplications_Add"))
+        {
+            <a href="@Url.Action("Create", "GraduateApplications", new { area = "Admin" })" class="btn btn-success shadow-sm fw-bold">
+                <i class="bi bi-person-plus-fill me-2"></i> تسجيل طلب جديد
+            </a>
+        }
+    </div>
+
+    <div class="card shadow-sm mb-4 border-0">
+        <div class="card-body bg-light p-3">
+            @using (Html.BeginForm("Index", "GraduateApplications", FormMethod.Get, new { @class = "row g-2" }))
+            {
+                <div class="col-md-10">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                        <input class="form-control border-start-0 ps-0 form-control-lg fs-6" type="search" name="searchTerm" value="@ViewBag.SearchTerm" placeholder="ابحث بالاسم أو الرقم الوطني...">
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-primary w-100 h-100 fw-bold" type="submit">بحث</button>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light text-secondary">
+                        <tr>
+                            <th class="ps-4">الاسم</th>
+                            <th>الرقم الوطني</th>
+                            <th>تاريخ التقديم</th>
+                            <th>الحالة</th>
+                            <th class="text-end pe-4">الإجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model != null && Model.Any())
+                        {
+                            foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td class="ps-4">
+                                        <div class="d-flex align-items-center">
+                                            <img src="@(!string.IsNullOrEmpty(item.PersonalPhotoPath) ? Url.Content(item.PersonalPhotoPath) : "/Content/Images/default-avatar.png")" class="rounded-circle me-3 border" style="width: 40px; height: 40px; object-fit: cover;" />
+                                            <div>
+                                                <h6 class="mb-0 fw-bold">@item.ArabicName</h6>
+                                                <small class="text-muted">@item.EnglishName</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="font-monospace">@item.NationalIdNumber</td>
+                                    <td class="small text-muted font-monospace">@item.SubmissionDate.ToString("yyyy-MM-dd")</td>
+                                    <td>
+                                        @{
+                                            string statusName = item.ApplicationStatus?.Name ?? "غير محدد";
+                                            string badgeClass = "bg-secondary";
+
+                                            if (statusName.Contains("بانتظار")) { badgeClass = "bg-warning text-dark"; }
+                                            if (statusName.Contains("مقيد") || statusName.Contains("مقبول")) { badgeClass = "bg-success"; }
+                                            if (statusName.Contains("مرفوض")) { badgeClass = "bg-danger"; }
+                                            if (statusName.Contains("مبدئية") || statusName.Contains("جديد")) { badgeClass = "bg-primary"; }
+                                        }
+                                        <span class="badge @badgeClass rounded-pill shadow-sm px-3 py-2">@statusName</span>
+                                    </td>
+                                    <td class="text-end pe-4">
+                                        <div class="btn-group shadow-sm">
+                                            <a href="@Url.Action("Details", new { id = item.Id })" class="btn btn-sm btn-outline-primary fw-bold" title="مراجعة وتفاصيل">
+                                                <i class="bi bi-eye"></i> مراجعة الطلب
+                                            </a>
+                                            @if (PermissionHelper.HasPermission("GraduateApplications_Edit"))
+                                            {
+                                                <a href="@Url.Action("Edit", new { id = item.Id })" class="btn btn-sm btn-outline-secondary" title="تعديل البيانات الأساسية">
+                                                    <i class="bi bi-pencil"></i>
+                                                </a>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center py-5 text-muted">
+                                    <i class="bi bi-inbox fs-1 d-block mb-2 opacity-25"></i>
+                                    لا توجد طلبات لعرضها.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer bg-light text-muted small fw-bold">
+            إجمالي السجلات: @(Model?.Count() ?? 0)
+        </div>
+    </div>
+</div>

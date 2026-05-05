@@ -1,0 +1,153 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.LedgerReportViewModel
+@{
+    ViewBag.Title = "دفتر الأستاذ العام - كشف حساب";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="card shadow-sm border-0 rounded-4 mb-4">
+        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="m-0 fw-bold text-primary"><i class="bi bi-journal-text me-2"></i> استخراج كشف حساب (دفتر الأستاذ)</h5>
+        </div>
+        <div class="card-body p-4">
+            @using (Html.BeginForm("GeneralLedger", "JournalEntries", FormMethod.Get, new { @class = "row g-3 align-items-end" }))
+            {
+                <div class="col-md-5">
+                    <label class="form-label fw-bold">اختر الحساب المحاسبي <span class="text-danger">*</span></label>
+                    @Html.DropDownList("accountId", (SelectList)ViewBag.AccountsList, "-- الرجاء اختيار الحساب --", new { @class = "form-select select2", required = "required" })
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">من تاريخ</label>
+                    <input type="date" name="fromDate" class="form-control" value="@(Model.FromDate?.ToString("yyyy-MM-dd"))" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">إلى تاريخ</label>
+                    <input type="date" name="toDate" class="form-control" value="@(Model.ToDate?.ToString("yyyy-MM-dd"))" />
+                </div>
+                <div class="col-md-1">
+                    <button type="submit" class="btn btn-primary w-100 fw-bold"><i class="bi bi-search"></i> </button>
+                </div>
+            }
+        </div>
+    </div>
+
+    @if (Model.AccountId > 0)
+    {
+        <!-- منطقة التقرير للطباعة -->
+        <div class="card shadow-sm border-0 rounded-4 printable-area">
+            <div class="card-header bg-light py-3 border-bottom d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="m-0 fw-bold text-dark">كشف حساب: <span class="text-primary">@Model.AccountName</span></h5>
+                    <small class="text-muted">رقم الدليل: @Model.AccountCode | الفترة: من @(Model.FromDate?.ToString("dd/MM/yyyy")) إلى @(Model.ToDate?.ToString("dd/MM/yyyy"))</small>
+                </div>
+ 
+                <a href="@Url.Action("PrintLedger", "JournalEntries", new { accountId = Model.AccountId, fromDate = Model.FromDate?.ToString("yyyy-MM-dd"), toDate = Model.ToDate?.ToString("yyyy-MM-dd") })" target="_blank" class="btn btn-outline-secondary btn-sm fw-bold no-print">
+                    <i class="bi bi-printer"></i> طباعة الكشف
+                </a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover table-bordered align-middle mb-0 text-center">
+                        <thead class="table-secondary">
+                            <tr>
+                                <th style="width: 10%">التاريخ</th>
+                                <th style="width: 10%">رقم القيد</th>
+                                <th style="width: 40%">البيان</th>
+                                <th style="width: 13%">مدين (₪)</th>
+                                <th style="width: 13%">دائن (₪)</th>
+                                <th style="width: 14%">الرصيد التراكمي</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- الرصيد الافتتاحي -->
+                            <tr class="table-light fw-bold text-muted">
+                                <td colspan="3" class="text-start pe-4">الرصيد الافتتاحي قبل فترة التقرير</td>
+                                <td></td>
+                                <td></td>
+                                <td dir="ltr" class="text-primary fs-6">@Model.OpeningBalance.ToString("N2")</td>
+                            </tr>
+
+                            <!-- الحركات -->
+                            @if (!Model.Transactions.Any())
+                            {
+                                <tr><td colspan="6" class="py-4 text-muted">لا توجد حركات مالية على هذا الحساب خلال الفترة المحددة.</td></tr>
+                            }
+                            else
+                            {
+                                foreach (var t in Model.Transactions)
+                                {
+                                    <tr>
+                                        <td>@t.Date.ToString("yyyy/MM/dd")</td>
+                                        <td>
+                                            <a href="@Url.Action("Details", "JournalEntries", new { id = t.JournalEntryId })" class="text-decoration-none fw-bold" target="_blank">@t.EntryNumber</a>
+                                        </td>
+                                        <td class="text-start px-3">@t.Description</td>
+                                        <td class="text-success fw-bold font-monospace">@(t.Debit > 0 ? t.Debit.ToString("N2") : "-")</td>
+                                        <td class="text-danger fw-bold font-monospace">@(t.Credit > 0 ? t.Credit.ToString("N2") : "-")</td>
+                                        <td dir="ltr" class="fw-bold fs-6 font-monospace @(t.Balance < 0 ? "text-danger" : "text-dark")">@t.Balance.ToString("N2")</td>
+                                    </tr>
+                                }
+                            }
+
+                            <!-- إجماليات الفترة -->
+                            <tr class="table-secondary fw-bold fs-6">
+                                <td colspan="3" class="text-start pe-4">إجمالي حركات الفترة المحددة</td>
+                                <td class="text-success font-monospace">@Model.TotalDebit.ToString("N2")</td>
+                                <td class="text-danger font-monospace">@Model.TotalCredit.ToString("N2")</td>
+                                <td></td>
+                            </tr>
+                            <!-- الرصيد الختامي -->
+                            <tr class="bg-primary bg-opacity-10 fw-bold fs-5 border-primary">
+                                <td colspan="5" class="text-start pe-4 text-primary">الرصيد الختامي للحساب حتى تاريخه</td>
+                                <td dir="ltr" class="text-primary font-monospace">@Model.ClosingBalance.ToString("N2")</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            $('.select2').select2({ theme: "bootstrap-5", dir: "rtl" });
+        });
+    </script>
+    <style>
+        @@media print {
+            body * {
+                visibility: hidden;
+            }
+
+            .printable-area, .printable-area * {
+                visibility: visible;
+            }
+
+            .printable-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none;
+                border: none;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .table th {
+                background-color: #f8f9fa !important;
+                color: #000 !important;
+                -webkit-print-color-adjust: exact;
+            }
+
+            .bg-primary {
+                background-color: transparent !important;
+                border-top: 2px solid #000 !important;
+            }
+        }
+    </style>
+}

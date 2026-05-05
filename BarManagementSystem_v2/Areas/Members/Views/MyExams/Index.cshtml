@@ -1,0 +1,79 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.Exam>
+@{
+    ViewBag.Title = "الاختبارات الوظيفية المتاحة";
+    Layout = "~/Areas/Members/Views/Shared/_Layout.cshtml";
+    var myEnrollments = ViewBag.MyEnrollments as List<BarManagementSystem_v2.Models.ExamEnrollment>;
+}
+
+<div class="container-fluid py-4">
+    <div class="card shadow-sm border-0 border-start border-5 border-primary mb-4 rounded-4 bg-white">
+        <div class="card-body p-4">
+            <h4 class="fw-bold text-dark mb-2"><i class="bi bi-briefcase text-primary me-2"></i> @ViewBag.Title</h4>
+            <p class="text-muted mb-0">يمكنك من هنا التسجيل في الاختبارات الوظيفية والمسابقات القانونية المتاحة للمحامين المزاولين (بدون رسوم).</p>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {<div class="alert alert-success shadow-sm"><i class="bi bi-check-circle-fill me-2"></i> @TempData["SuccessMessage"]</div>}
+    @if (TempData["ErrorMessage"] != null)
+    {<div class="alert alert-danger shadow-sm"><i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorMessage"]</div>}
+
+    <div class="row g-4">
+        @foreach (var exam in Model)
+        {
+            var enrollment = myEnrollments.FirstOrDefault(e => e.ExamId == exam.Id);
+
+            <div class="col-md-6 col-lg-4">
+                <div class="card border-0 shadow-sm h-100 rounded-4 transition-hover">
+                    <div class="card-body p-4">
+                        <div class="badge bg-primary bg-opacity-10 text-primary mb-3 px-3 py-2 rounded-pill">@exam.ExamType.Name</div>
+                        <h5 class="fw-bold mb-3 text-dark">@exam.Title</h5>
+
+                        <div class="small text-muted mb-2"><i class="bi bi-calendar-event me-2"></i> التاريخ: @exam.StartTime.ToString("yyyy/MM/dd")</div>
+                        <div class="small text-muted mb-4"><i class="bi bi-clock me-2"></i> الوقت: @exam.StartTime.ToString("hh:mm tt") (@exam.DurationInMinutes دقيقة)</div>
+
+                        @if (enrollment == null)
+                        {
+                            using (Html.BeginForm("ApplyForExam", "MyExams", new { area = "Members" }, FormMethod.Post))
+                            {
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="examId" value="@exam.Id" />
+                                <button type="submit" class="btn btn-primary w-100 fw-bold rounded-pill shadow-sm" onclick="return confirm('تأكيد تقديم طلب لدخول هذا الاختبار؟');">
+                                    <i class="bi bi-cursor-fill me-1"></i> تقديم طلب تسجيل
+                                </button>
+                            }
+                        }
+                        else if (enrollment.Result == "بانتظار الموافقة")
+                        {
+                            <button class="btn btn-warning w-100 fw-bold rounded-pill disabled text-dark">
+                                <i class="bi bi-hourglass-split me-1"></i> بانتظار موافقة الإدارة
+                            </button>
+                        }
+                        else if (enrollment.Result == "مرفوض")
+                        {
+                            <button class="btn btn-danger w-100 fw-bold rounded-pill disabled">
+                                <i class="bi bi-x-circle me-1"></i> تم رفض الطلب
+                            </button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-success w-100 fw-bold rounded-pill disabled">
+                                <i class="bi bi-check-all me-1"></i> تم الاعتماد (جاهز للامتحان)
+                            </button>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+
+        @if (!Model.Any())
+        {
+            <div class="col-12">
+                <div class="p-5 text-center bg-light rounded-4 border">
+                    <i class="bi bi-inbox text-muted fs-1 d-block mb-3 opacity-50"></i>
+                    <h5 class="fw-bold text-muted">لا يوجد اختبارات وظيفية متاحة للتسجيل حالياً.</h5>
+                </div>
+            </div>
+        }
+    </div>
+</div>

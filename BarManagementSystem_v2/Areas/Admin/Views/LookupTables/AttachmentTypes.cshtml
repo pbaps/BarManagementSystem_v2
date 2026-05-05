@@ -1,0 +1,165 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.AttachmentType>
+@{
+    ViewBag.Title = "إدارة أنواع المرفقات";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="mb-0 text-primary fw-bold"><i class="bi bi-paperclip me-2"></i> @ViewBag.Title</h4>
+        <button type="button" class="btn btn-primary fw-bold shadow-sm" onclick="openModal(0, '', false)">
+            <i class="bi bi-plus-circle me-1"></i> إضافة نوع مرفق
+        </button>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4" style="width: 10%;">#</th>
+                            <th style="width: 50%;">نوع المرفق أو الوثيقة</th>
+                            <th style="width: 20%; text-align:center;">مرفق إجباري للتدريب؟</th>
+                            <th class="text-end pe-4" style="width: 20%;">الإجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="ps-4 fw-bold text-muted">@item.Id</td>
+                                <td class="fw-bold text-dark fs-5"><i class="bi bi-file-earmark-text text-secondary me-2"></i> @item.Name</td>
+                                <td class="text-center">
+                                    @if (item.IsRequired)
+                                    {
+                                        <span class="badge bg-danger rounded-pill px-3 py-2"><i class="bi bi-asterisk"></i> إجباري</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary rounded-pill px-3 py-2">اختياري</span>
+                                    }
+                                </td>
+                                <td class="text-end pe-4">
+                                    <button class="btn btn-sm btn-outline-primary me-1 fw-bold shadow-sm" onclick="openModal(@item.Id, '@item.Name', @(item.IsRequired.ToString().ToLower()))">
+                                        <i class="bi bi-pencil-square"></i> تعديل
+                                    </button>
+
+                                    @using (Html.BeginForm("DeleteAttachmentType", "LookupTables", FormMethod.Post, new { @class = "d-inline swal-delete-form" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@item.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger fw-bold shadow-sm"><i class="bi bi-trash"></i> حذف</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        @if (!Model.Any())
+                        {
+                            <tr><td colspan="4" class="text-center py-4 text-muted">لا يوجد بيانات حالياً.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="dataModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4">
+            <div class="modal-header bg-primary text-white border-0 rounded-top-4">
+                <h5 class="modal-title fw-bold" id="modalTitle">إضافة نوع مرفق جديد</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            @using (Html.BeginForm("SaveAttachmentType", "LookupTables", FormMethod.Post, new { onsubmit = "showLoadingPopup('جاري الحفظ...');" }))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="recordId" name="id" value="0" />
+
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">اسم المرفق (مثال: صورة الهوية، كشف درجات...)</label>
+                        <input type="text" id="recordName" name="name" class="form-control form-control-lg border-primary" required />
+                    </div>
+                    <div class="form-check form-switch mt-4 bg-light p-3 rounded border">
+
+                        <input type="hidden" id="hiddenIsRequired" name="isRequired" value="false" />
+
+                        <input class="form-check-input fs-4 ms-0 me-2" type="checkbox" id="recordIsRequired"
+                               onchange="document.getElementById('hiddenIsRequired').value = this.checked;"
+                               style="cursor:pointer;">
+
+                        <label class="form-check-label fw-bold pt-1 text-dark" for="recordIsRequired" style="cursor:pointer;">هل هذا المرفق إجباري لطلاب التدريب الجدد؟</label>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-0 rounded-bottom-4">
+                    <button type="button" class="btn btn-secondary fw-bold" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-primary fw-bold px-4 shadow-sm">حفظ البيانات</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function openModal(id, name, isRequired) {
+            document.getElementById('recordId').value = id;
+            document.getElementById('recordName').value = name;
+
+            // تحديث حالة الشيك بوكس
+            document.getElementById('recordIsRequired').checked = isRequired;
+
+            // 💡 تحديث قيمة الحقل المخفي فوراً عند فتح المودال لتتطابق مع البيانات
+            document.getElementById('hiddenIsRequired').value = isRequired;
+
+            document.getElementById('modalTitle').innerText = id == 0 ? 'إضافة نوع مرفق جديد' : 'تعديل نوع المرفق';
+            new bootstrap.Modal(document.getElementById('dataModal')).show();
+        }
+
+        function showLoadingPopup(message) {
+            Swal.fire({
+                title: message,
+                allowOutsideClick: false,
+                showConfirmButton: false,
+                didOpen: () => { Swal.showLoading(); }
+            });
+        }
+
+        $(document).ready(function () {
+            var successMsg = '@(TempData["SuccessMessage"] != null ? TempData["SuccessMessage"].ToString() : "")';
+            var errorMsg = '@(TempData["ErrorMessage"] != null ? TempData["ErrorMessage"].ToString() : "")';
+
+            if (successMsg) {
+                Swal.fire({ icon: 'success', title: 'تم بنجاح', text: successMsg, confirmButtonColor: '#198754' });
+            }
+            if (errorMsg) {
+                Swal.fire({ icon: 'error', title: 'خطأ', text: errorMsg, confirmButtonColor: '#dc3545' });
+            }
+
+            $('.swal-delete-form').on('submit', function (e) {
+                e.preventDefault();
+                var form = this;
+
+                Swal.fire({
+                    title: 'هل أنت متأكد من الحذف؟',
+                    text: 'لن تتمكن من استرجاع هذا السجل لاحقاً!',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#dc3545',
+                    cancelButtonColor: '#6c757d',
+                    confirmButtonText: 'نعم، احذف!',
+                    cancelButtonText: 'إلغاء',
+                    reverseButtons: true
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        showLoadingPopup('جاري الحذف...');
+                        form.submit();
+                    }
+                });
+            });
+        });
+    </script>
+}

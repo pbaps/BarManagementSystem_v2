@@ -1,0 +1,154 @@
+﻿@model BarManagementSystem_v2.Models.Exam
+
+@{
+    ViewBag.Title = "إدارة الأسئلة";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    /* 🔥 إصلاح مشكلة النصوص الطويلة من الإكسل 🔥 */
+    .break-long-text {
+        white-space: normal !important;
+        word-wrap: break-word !important;
+        overflow-wrap: break-word !important;
+        word-break: break-word;
+        max-width: 100%;
+    }
+
+    .accordion-button {
+        display: block !important; /* للسماح بالنص بالالتفاف */
+    }
+
+        .accordion-button::after {
+            margin-right: auto;
+            margin-left: 0;
+        }
+</style>
+
+<div class="container-fluid py-4">
+    <div class="card bg-dark text-white border-0 shadow-sm mb-4">
+        <div class="card-body p-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div style="min-width: 0; flex: 1;">
+                <h6 class="text-warning text-uppercase mb-1 small fw-bold">إدارة بنك الأسئلة</h6>
+                <h3 class="mb-0 fw-bold break-long-text">@Model.Title</h3>
+                <div class="mt-2 text-white-50">
+                    <i class="bi bi-collection me-1"></i> الأسئلة: <strong>@Model.Questions.Count</strong>
+                    <span class="mx-2">|</span>
+                    <i class="bi bi-star me-1"></i> الدرجات: <strong>@Model.Questions.Sum(q => q.Points)</strong>
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="@Url.Action("Create", new { examId = Model.Id })" class="btn btn-warning fw-bold text-nowrap">
+                    <i class="bi bi-plus-circle me-1"></i> إضافة سؤال
+                </a>
+                <button type="button" class="btn btn-outline-light fw-bold text-nowrap" data-bs-toggle="modal" data-bs-target="#importModal">
+                    <i class="bi bi-file-earmark-excel me-1"></i> استيراد
+                </button>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.Questions.Any())
+    {
+        <div class="accordion shadow-sm" id="questionsAccordion">
+            @foreach (var q in Model.Questions.Select((value, i) => new { i, value }))
+            {
+                var question = q.value;
+                var index = q.i + 1;
+                <div class="accordion-item border-0 border-bottom">
+                    <div class="accordion-header position-relative h2 m-0">
+                        <div class="accordion-button collapsed p-3" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_@question.Id" style="cursor: pointer;">
+                            <div class="d-flex w-100 justify-content-between align-items-center flex-wrap gap-2">
+                                <div class="d-flex align-items-center" style="max-width: 80%;">
+                                    <span class="badge bg-light text-dark border me-2 flex-shrink-0">#@index</span>
+                                    <span class="fw-bold break-long-text">@question.Text</span>
+                                </div>
+
+                                <div class="d-flex align-items-center gap-2 ms-auto">
+                                    <span class="badge bg-info bg-opacity-10 text-info">@question.QuestionType.Name</span>
+                                    <span class="badge bg-secondary bg-opacity-10 text-secondary">@question.Points درجات</span>
+                                    <div style="width: 30px;"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="position-absolute top-50 start-0 translate-middle-y ms-3" style="z-index: 5;">
+                            <form action="@Url.Action("Delete", "Questions")" method="post" onsubmit="return confirm('هل أنت متأكد من حذف هذا السؤال؟');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@question.Id" />
+                                <button type="submit" class="btn btn-sm text-danger p-0 border-0" title="حذف السؤال">
+                                    <i class="bi bi-trash-fill fs-5"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div id="collapse_@question.Id" class="accordion-collapse collapse" data-bs-parent="#questionsAccordion">
+                        <div class="accordion-body bg-light">
+                            <ul class="list-group">
+                                @if (question.QuestionType.Name == "مقالي")
+                                {
+                                    <li class="list-group-item text-muted fst-italic">
+                                        <i class="bi bi-pen me-2"></i> سؤال مقالي (يصحح يدوياً)
+                                    </li>
+                                }
+                                else
+                                {
+                                    foreach (var ans in question.Answers)
+                                    {
+                                        <li class="list-group-item d-flex justify-content-between align-items-center @(ans.IsCorrect ? "list-group-item-success" : "")">
+                                            <span class="break-long-text">@ans.AnswerText</span>
+                                            @if (ans.IsCorrect)
+                                            {
+                                                <span class="badge bg-success rounded-pill flex-shrink-0 ms-2">
+                                                    <i class="bi bi-check-lg"></i> صحيح
+                                                </span>
+                                            }
+                                        </li>
+                                    }
+                                }
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="text-center py-5">
+            <div class="text-muted opacity-50 mb-3"><i class="bi bi-clipboard-x display-1"></i></div>
+            <h5 class="text-muted">لا يوجد أسئلة مضافة بعد.</h5>
+        </div>
+    }
+</div>
+
+<div class="modal fade" id="importModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">استيراد الأسئلة</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            @using (Html.BeginForm("Import", "Questions", FormMethod.Post, new { enctype = "multipart/form-data" }))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="examId" value="@Model.Id" />
+                <div class="modal-body">
+                    <p class="small text-muted">يرجى استخدام القالب المعتمد لتجنب الأخطاء.</p>
+                    <a href="@Url.Action("DownloadTemplate")" class="btn btn-outline-success w-100 mb-3 btn-sm">
+                        <i class="bi bi-download me-1"></i> تحميل القالب (Excel)
+                    </a>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">اختر الملف:</label>
+                        <input type="file" name="file" class="form-control" accept=".xlsx" required />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-success">رفع</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>

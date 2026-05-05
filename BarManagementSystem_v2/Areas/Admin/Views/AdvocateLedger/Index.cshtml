@@ -1,0 +1,99 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.AdvocateLedger>
+@{
+    ViewBag.Title = "صندوق المحامي المالي";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    var advocate = ViewBag.Advocate as BarManagementSystem_v2.Models.GraduateApplication;
+    decimal currentBalance = ViewBag.CurrentBalance ?? 0;
+    decimal totalDebit = ViewBag.TotalDebit ?? 0;
+    decimal totalCredit = ViewBag.TotalCredit ?? 0;
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <!-- 💳 كروت الملخص المالي -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="card bg-white border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-4 text-center">
+                    <h6 class="text-muted fw-bold">إجمالي الذمم (عليه)</h6>
+                    <h3 class="fw-bolder text-danger mb-0">@totalDebit <small class="fs-6">دينار</small></h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-white border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-4 text-center">
+                    <h6 class="text-muted fw-bold">إجمالي المسدد والمستحق (له)</h6>
+                    <h3 class="fw-bolder text-success mb-0">@totalCredit <small class="fs-6">دينار</small></h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-primary text-white border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-4 text-center">
+                    <h6 class="text-white-50 fw-bold">الرصيد الحالي</h6>
+                    <h2 class="fw-bolder mb-0" dir="ltr">
+                        @(currentBalance < 0 ? currentBalance.ToString("0.00") : "+" + currentBalance.ToString("0.00"))
+                        <small class="fs-6">دينار</small>
+                    </h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 📊 جدول الحركات المالية -->
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="m-0 fw-bold"><i class="bi bi-wallet2 text-primary me-2"></i> كشف حساب: @advocate.ArabicName</h5>
+
+            @if (currentBalance >= 0)
+            {
+                <a href="@Url.Action("PrintClearance", new { advocateId = advocate.Id })" target="_blank" class="btn btn-success fw-bold rounded-pill shadow-sm">
+                    <i class="bi bi-patch-check me-1"></i> إصدار براءة ذمة
+                </a>
+            }
+            else
+            {
+                <button class="btn btn-secondary fw-bold rounded-pill" disabled title="لا يمكن الإصدار، يوجد ذمم مالية معلقة">
+                    <i class="bi bi-patch-check me-1"></i> براءة ذمة (مقفل)
+                </button>
+            }
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle text-center mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>التاريخ</th>
+                            <th>المرجع</th>
+                            <th>البيان / نوع الحركة</th>
+                            <th class="text-danger">مدين (عليه)</th>
+                            <th class="text-success">دائن (له)</th>
+                            <th>بواسطة</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="font-monospace fw-bold text-muted">@item.TransactionDate.ToString("yyyy/MM/dd")</td>
+                                <td class="font-monospace">@item.ReferenceNumber</td>
+                                <td class="text-start fw-bold">
+                                    <span class="badge bg-light text-dark border me-2">@item.TransactionType</span>
+                                    @item.Description
+                                </td>
+                                <td class="text-danger fw-bold font-monospace">@(item.Debit > 0 ? item.Debit.ToString("0.00") : "-")</td>
+                                <td class="text-success fw-bold font-monospace">@(item.Credit > 0 ? item.Credit.ToString("0.00") : "-")</td>
+                                <td><small class="text-muted">@item.CreatedBy</small></td>
+                            </tr>
+                        }
+                        @if (!Model.Any())
+                        {
+                            <tr><td colspan="6" class="py-5 text-muted fw-bold">لا توجد حركات مالية مسجلة في هذا الصندوق حالياً.</td></tr>
+
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,134 @@
+﻿@model BarManagementSystem_v2.Models.GraduateApplication
+@{
+    Layout = null; // لا نستخدم تخطيط الإدارة هنا
+    bool isValid = ViewBag.IsValid != null && (bool)ViewBag.IsValid;
+}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>نظام التحقق الإلكتروني - نقابة المحامين</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f0f2f5;
+            font-family: 'Cairo', sans-serif;
+        }
+
+        .verify-card {
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            border: none;
+        }
+
+        .status-header {
+            padding: 40px 20px 60px 20px;
+            text-align: center;
+            color: white;
+        }
+
+        .bg-valid {
+            background: linear-gradient(135deg, #198754 0%, #20c997 100%);
+        }
+
+        .bg-invalid {
+            background: linear-gradient(135deg, #dc3545 0%, #f87171 100%);
+        }
+
+        .photo-container {
+            text-align: center;
+            margin-top: -55px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .profile-img {
+            width: 110px;
+            height: 110px;
+            border-radius: 50%;
+            border: 5px solid #fff;
+            object-fit: cover;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+            background: #fff;
+        }
+
+        .table td {
+            padding: 12px 0;
+            border-bottom: 1px dashed #dee2e6;
+        }
+
+        .table tr:last-child td {
+            border-bottom: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-4">
+        <div class="row justify-content-center">
+            <div class="col-md-6 col-lg-4">
+
+                <div class="text-center mb-4">
+                    <!-- يمكنك استبدال الرابط بلوجو النقابة الفعلي -->
+                    <img src="~/Content/Images/logo.png" alt="Logo" style="width: 80px;" onerror="this.style.display='none'">
+                    <h5 class="fw-bolder mt-2 text-dark">نقابة المحامين الفلسطينيين</h5>
+                    <p class="text-muted small mb-0">نظام التحقق من المزاولة</p>
+                </div>
+
+                <div class="card verify-card bg-white">
+                    @if (Model == null)
+                    {
+                        <div class="status-header bg-invalid">
+                            <i class="bi bi-x-octagon-fill" style="font-size: 4rem;"></i>
+                            <h2 class="fw-bold mt-2">غير متطابق</h2>
+                            <p class="mb-0 fs-5">@ViewBag.Message</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="status-header @(isValid ? "bg-valid" : "bg-invalid")">
+                            <i class="bi @(isValid ? "bi-patch-check-fill" : "bi-exclamation-octagon-fill")" style="font-size: 4.5rem;"></i>
+                            <h2 class="fw-bold mt-2">@(isValid ? "محامي مزاول معتمد" : "غير مصرح بالمزاولة")</h2>
+                            <p class="mb-0 fs-5">الحالة النقابية: <strong>@Model.ApplicationStatus.Name</strong></p>
+                        </div>
+
+                        <div class="photo-container">
+                            <img src="@(!string.IsNullOrEmpty(Model.PersonalPhotoPath) ? Url.Content(Model.PersonalPhotoPath) : "/Content/Images/default-avatar.png")"
+                                 class="profile-img" onerror="this.src='/Content/Images/default-avatar.png'">
+                        </div>
+
+                        <div class="card-body p-4 pt-3">
+                            <h4 class="text-center fw-bold text-dark mb-4">@Model.ArabicName</h4>
+
+                            <table class="table table-borderless mb-0">
+                                <tr>
+                                    <td class="text-muted fw-bold" style="width: 40%;">رقم القيد:</td>
+                                    <td class="text-start font-monospace fw-bolder text-dark fs-5">@(string.IsNullOrEmpty(Model.MembershipId) ? "---" : Model.MembershipId)</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted fw-bold">رقم الهوية:</td>
+                                    <td class="text-start font-monospace fw-bold text-dark">@Model.NationalIdNumber</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted fw-bold">تاريخ التحقق:</td>
+                                    <td class="text-start font-monospace small">@DateTime.Now.ToString("yyyy/MM/dd HH:mm")</td>
+                                </tr>
+                            </table>
+                        </div>
+                    }
+                </div>
+
+                <div class="text-center mt-4 px-3">
+                    <p class="small text-muted lh-sm">
+                        <i class="bi bi-shield-lock-fill text-success me-1"></i> هذه النتيجة مستخرجة من قواعد البيانات الرسمية للنقابة وهي صحيحة لحظة المسح فقط.
+                    </p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</body>
+</html>

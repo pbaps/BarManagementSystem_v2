@@ -1,0 +1,111 @@
+﻿@model BarManagementSystem_v2.Areas.Members.ViewModels.MemberLoginViewModel
+
+@{
+    ViewBag.Title = "تسجيل الدخول";
+    Layout = "~/Areas/Members/Views/Shared/_LayoutLogin.cshtml";
+}
+
+<div class="text-center mb-4 animate__animated animate__fadeInDown">
+    <div class="d-inline-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-circle mb-3" style="width: 75px; height: 75px;">
+        <i class="bi bi-person-lock fs-1"></i>
+    </div>
+    <h4 class="fw-bold text-dark mb-1">تسجيل الدخول</h4>
+    <p class="text-muted small">بوابة المحامين المزاولين والمتدربين</p>
+</div>
+
+@using (Html.BeginForm("Login", "Account", new { ReturnUrl = ViewBag.ReturnUrl }, FormMethod.Post, new { @class = "needs-validation animate__animated animate__fadeInUp" }))
+{
+    @Html.AntiForgeryToken()
+
+    // تصميم مخصص لرسائل الخطأ القادمة من السيرفر
+    if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger border-0 shadow-sm rounded-3 p-3 small d-flex align-items-center mb-4">
+            <i class="bi bi-exclamation-triangle-fill text-danger fs-4 me-2 ms-2"></i>
+            <div>
+                @Html.ValidationSummary(true, "")
+            </div>
+        </div>
+    }
+
+    <div class="mb-4">
+        <label class="form-label small fw-bold text-dark">رقم الهوية أو اسم المستخدم</label>
+        <div class="input-group input-group-lg shadow-sm rounded-3 overflow-hidden custom-input-group">
+            <span class="input-group-text bg-white border-end-0 text-muted ps-3"><i class="bi bi-person"></i></span>
+            @Html.TextBoxFor(m => m.NationalIdNumber, new { @class = "form-control border-start-0 border-end-0 bg-white", placeholder = "أدخل رقم الهوية...", autocomplete = "off", style = "box-shadow: none;" })
+        </div>
+        @Html.ValidationMessageFor(m => m.NationalIdNumber, "", new { @class = "text-danger small mt-1 d-block fw-bold" })
+    </div>
+
+    <div class="mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="form-label small fw-bold text-dark mb-0">كلمة المرور</label>
+            <a href="@Url.Action("ForgotPassword")" class="small text-decoration-none text-primary fw-bold custom-link">نسيت كلمة المرور؟</a>
+        </div>
+        <div class="input-group input-group-lg shadow-sm rounded-3 overflow-hidden custom-input-group">
+            <span class="input-group-text bg-white border-end-0 text-muted ps-3"><i class="bi bi-shield-lock"></i></span>
+            @Html.PasswordFor(m => m.Password, new { @class = "form-control border-start-0 border-end-0 bg-white", placeholder = "••••••••", style = "box-shadow: none;" })
+        </div>
+        @Html.ValidationMessageFor(m => m.Password, "", new { @class = "text-danger small mt-1 d-block fw-bold" })
+    </div>
+
+    <div class="form-check mb-4">
+        @Html.CheckBoxFor(m => m.RememberMe, new { @class = "form-check-input shadow-sm", id = "RememberMe", style = "cursor: pointer;" })
+        <label class="form-check-label small fw-bold text-muted user-select-none" for="RememberMe" style="cursor: pointer;">
+            البقاء قيد تسجيل الدخول
+        </label>
+    </div>
+
+    <div class="d-grid mb-4">
+        <button type="submit" class="btn btn-primary btn-lg fw-bold rounded-pill shadow hover-elevate">
+            دخول آمن <i class="bi bi-box-arrow-in-left ms-2"></i>
+        </button>
+    </div>
+
+    <div class="text-center pt-4 border-top border-light position-relative">
+        <span class="position-absolute top-0 start-50 translate-middle bg-white px-2 text-muted small" style="font-size: 0.8rem;">أو</span>
+        <p class="text-muted small mb-2 fw-bold mt-2">للناجحين في امتحان القبول الجدد</p>
+        <a href="@Url.Action("Register")" class="btn btn-outline-dark btn-sm rounded-pill px-4 fw-bold shadow-sm hover-elevate w-100">
+            <i class="bi bi-person-plus me-1"></i> تفعيل حساب متدرب جديد
+        </a>
+    </div>
+}
+
+<style>
+    /* تأثير ارتفاع الأزرار عند مرور الماوس */
+    .hover-elevate {
+        transition: all 0.3s ease;
+    }
+
+        .hover-elevate:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 .5rem 1rem rgba(0,0,0,.15) !important;
+        }
+
+    /* تجميل حقول الإدخال عند التركيز (Focus) */
+    .custom-input-group > .form-control,
+    .custom-input-group > .input-group-text {
+        border-color: #dee2e6;
+        transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+    }
+
+    .custom-input-group:focus-within {
+        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25) !important;
+        border-radius: 0.5rem;
+    }
+
+        .custom-input-group:focus-within .form-control,
+        .custom-input-group:focus-within .input-group-text {
+            border-color: #86b7fe;
+        }
+
+    /* تأثير الروابط */
+    .custom-link {
+        transition: 0.2s;
+    }
+
+        .custom-link:hover {
+            color: #0a58ca !important;
+            text-decoration: underline !important;
+        }
+</style>

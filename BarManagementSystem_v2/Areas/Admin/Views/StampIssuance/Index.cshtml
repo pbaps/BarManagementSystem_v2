@@ -1,0 +1,55 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.StampIssuanceViewModel
+@{
+    ViewBag.Title = "صرف دفاتر طوابع نقداً";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+@section Styles {
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.rtl.min.css" />
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="card shadow-sm border-0 rounded-4 mb-4">
+        <div class="card-header py-3 text-white bg-success rounded-top-4">
+            <h5 class="m-0 fw-bold"><i class="bi bi-cash-stack me-2"></i> الصرف النقدي المباشر للدفاتر</h5>
+        </div>
+        @using (Html.BeginForm("Index", "StampIssuance", new { area = "Admin" }, FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <div class="card-body p-4">
+                <div class="alert alert-warning border-warning fw-bold">
+                    <i class="bi bi-info-circle-fill me-1"></i> هذه الشاشة تقتطع الدفاتر من المخزن وتنشئ لها قسيمة وإيصال قبض مالي تلقائياً.
+                </div>
+
+                <div class="row g-4 mt-2">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">1. اختر المتعهد <span class="text-danger">*</span></label>
+                        @Html.DropDownListFor(m => m.SelectedContractorId, Model.ContractorsList, "-- اختر المتعهد --", new { @class = "form-select fw-bold", required = "required" })
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">2. حدد الدفاتر المراد صرفها <span class="text-danger">*</span></label>
+                        <select name="SelectedBookIds" id="booksSelect" class="form-select" multiple="multiple" required>
+                            @foreach (var book in Model.AvailableBooksList)
+                            {
+                                <option value="@book.Id">تسلسلي: @book.StartSerial -> @book.EndSerial | القيمة: @book.ValuePerStamp.ToString("N0")</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer bg-light border-0 p-3 text-center rounded-bottom-4">
+                <button type="submit" class="btn btn-success btn-lg fw-bold px-5 shadow-sm"><i class="bi bi-check2-circle me-1"></i> استلام المبلغ وصرف الدفاتر</button>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            $('#booksSelect').select2({ theme: "bootstrap-5", placeholder: "اختر دفتر أو أكثر...", dir: "rtl" });
+        });
+    </script>
+}

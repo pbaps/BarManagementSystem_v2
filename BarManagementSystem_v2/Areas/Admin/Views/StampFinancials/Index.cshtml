@@ -1,0 +1,162 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Areas.Admin.ViewModels.LawyerStampShareViewModel>
+@{
+    ViewBag.Title = "تسوية مستحقات الطوابع";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="card shadow-sm border-0 rounded-4 mb-4">
+        <div class="card-header py-3 text-white bg-primary rounded-top-4 d-flex justify-content-between align-items-center">
+            <h5 class="m-0 fw-bold"><i class="bi bi-bank2 me-2"></i> تقرير حصص المحامين الجاهزة للتحويل</h5>
+        </div>
+        <div class="card-body p-4">
+            <p class="text-muted small">
+                يعرض هذا التقرير المبالغ الإجمالية المستحقة لكل محامٍ (والتي ليست قيد الحجز) ضمن فترة زمنية محددة.
+                بمجرد تأكيد الإرسال، سيتم توليد كشف Excel للبنك وتصفير هذه الحصص.
+            </p>
+
+            @if (ViewBag.ReportUrl != null)
+            {
+                <div class="alert alert-success border-success fw-bold d-flex justify-content-between align-items-center rounded-3 shadow-sm">
+                    <div><i class="bi bi-check-circle-fill me-2"></i> تم تأكيد الدفعة وتوليد كشف البنك بنجاح.</div>
+                    <a href="@ViewBag.ReportUrl" class="btn btn-warning fw-bold shadow-sm" download>
+                        <i class="bi bi-download me-1"></i> تحميل كشف البنك (Excel)
+                    </a>
+                </div>
+            }
+
+            @using (Html.BeginForm("Index", "StampFinancials", new { area = "Admin" }, FormMethod.Get, new { @class = "row g-3 mb-4 p-3 bg-light rounded border", id = "filterForm" }))
+            {
+                <div class="col-md-3">
+                    <label for="from" class="form-label fw-bold">من تاريخ (تاريخ البيع)</label>
+                    <input type="date" name="from" id="from" class="form-control" value="@ViewBag.FromDate" />
+                </div>
+                <div class="col-md-3">
+                    <label for="to" class="form-label fw-bold">إلى تاريخ (تاريخ البيع)</label>
+                    <input type="date" name="to" id="to" class="form-control" value="@ViewBag.ToDate" />
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-info w-100 fw-bold shadow-sm">
+                        <i class="bi bi-filter"></i> تصفية وعرض
+                    </button>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <a href="#" id="exportButton" class="btn btn-success w-100 fw-bold shadow-sm">
+                        <i class="bi bi-file-earmark-excel-fill me-1"></i> تصدير مسودة للمراجعة
+                    </a>
+                </div>
+            }
+
+            @using (Html.BeginForm("ConfirmTransfer", "StampFinancials", new { area = "Admin" }, FormMethod.Post, new { id = "confirmTransferForm" }))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="from" value="@ViewBag.FromDate" />
+                <input type="hidden" name="to" value="@ViewBag.ToDate" />
+
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <button type="button" class="btn btn-danger fw-bold shadow-sm" onclick="confirmSweetAction(event, 'confirmTransferForm', 'تأكيد إرسال مستحقات المحامين المحددين للبنك', 'نعم، قم بالاعتماد')">
+                            <i class="bi bi-check-circle-fill me-1"></i> تأكيد وتوليد كشف البنك (للمحدد)
+                        </button>
+                    </div>
+                    <div class="btn-group shadow-sm">
+                        @Html.ActionLink("عرض الأرشيف السابق", "History", null, new { @class = "btn btn-outline-secondary fw-bold" })
+                        @Html.ActionLink("إدارة الحصص المحجوزة", "HeldShares", null, new { @class = "btn btn-outline-warning fw-bold text-dark" })
+                    </div>
+                </div>
+
+                <div class="table-responsive bg-white rounded border">
+                    <table class="table table-hover table-sm align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3"><input type="checkbox" id="checkAll" class="form-check-input border-secondary" /></th>
+                                <th>اسم المحامي</th>
+                                <th>البنك</th>
+                                <th>الفرع</th>
+                                <th>رقم الحساب</th>
+                                <th>عدد الطوابع</th>
+                                <th>المبلغ المستحق</th>
+                                <th class="text-center pe-3">إدارة الحجوزات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!Model.Any())
+                            {
+                                <tr><td colspan="8" class="text-center text-muted py-4 fw-bold">لا يوجد أي مستحقات طوابع جاهزة للتحويل ضمن الفترة المحددة.</td></tr>
+                            }
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td class="ps-3">
+                                        <input type="checkbox" name="selectedLawyerIds" value="@item.LawyerId" class="form-check-input border-secondary chk-lawyer" />
+                                    </td>
+                                    <td class="fw-bold text-primary">@item.LawyerName</td>
+                                    <td>@item.BankName</td>
+                                    <td>@item.BankBranch</td>
+                                    <td dir="ltr" class="text-end">@item.AccountNumber</td>
+                                    <td><span class="badge bg-light text-dark border">@item.TransactionCount طابع</span></td>
+                                    <td class="fw-bold text-success">@item.TotalAmount.ToString("N2") @item.CurrencySymbol</td>
+                                    <td class="text-center pe-3">
+                                        <a href="@Url.Action("Manage", "StampShareManagement", new { area = "Admin", id = item.LawyerId })" class="btn btn-sm btn-outline-danger fw-bold" title="حجز أموال أو فك حجز">
+                                            <i class="bi bi-lock-fill"></i> حجز وإدارة
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                        @if (Model.Any())
+                        {
+                            <tfoot class="table-light fw-bold">
+                                <tr>
+                                    <td colspan="5" class="text-start ps-3 text-danger">الإجمالي العام (للمعروض):</td>
+                                    <td class="text-danger">@Model.Sum(m => m.TransactionCount)</td>
+                                    <td class="text-danger">@Model.Sum(m => m.TotalAmount).ToString("N2") @(Model.FirstOrDefault()?.CurrencySymbol)</td>
+                                    <td></td>
+                                </tr>
+                            </tfoot>
+                        }
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // تحديد/إلغاء الكل
+            $("#checkAll").click(function () {
+                $(".chk-lawyer").prop('checked', $(this).prop('checked'));
+            });
+
+            // تصدير المسودة
+            $('#exportButton').click(function (e) {
+                e.preventDefault();
+                var fromDate = $('#from').val();
+                var toDate = $('#to').val();
+                var url = '@Url.Action("ExportToExcel", "StampFinancials", new { area = "Admin" })?from=' + encodeURIComponent(fromDate) + '&to=' + encodeURIComponent(toDate);
+                window.location.href = url;
+            });
+        });
+
+        // دالة تأكيد لزر البنك المخصصة
+        function confirmSweetAction(event, formId, actionText, confirmText) {
+            event.preventDefault();
+            Swal.fire({
+                title: 'تأكيد العملية الماليّة',
+                text: "هل أنت متأكد من " + actionText + "؟ سيتم تصفير الحصص كأنها مدفوعة.",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#198754',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: confirmText,
+                cancelButtonText: 'إلغاء'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    document.getElementById(formId).submit();
+                }
+            });
+        }
+    </script>
+}

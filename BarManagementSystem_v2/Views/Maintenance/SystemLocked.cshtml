@@ -1,0 +1,59 @@
+﻿@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>النظام مغلق للصيانة - نقابة المحامين</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            font-family: 'Cairo', sans-serif;
+        }
+
+        .lock-container {
+            text-align: center;
+            max-width: 500px;
+            padding: 40px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            border-top: 5px solid #ffc107;
+        }
+
+        .icon-lock {
+            font-size: 80px;
+            color: #ffc107;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="lock-container">
+        <i class="bi bi-lock-fill icon-lock"></i>
+        <h2 class="fw-bold mb-3">النظام مغلق مؤقتاً</h2>
+        <p class="text-muted fs-5 mb-4">
+            نعتذر منك، النظام يخضع حالياً لإجراءات <strong>الإغلاق المالي والإداري السنوي</strong>.
+            يرجى المحاولة لاحقاً بعد أن تقوم الإدارة بفتح النظام للعام الجديد.
+        </p>
+
+        <a href="~/Home/Index" class="btn btn-outline-secondary px-4">
+            <i class="bi bi-arrow-clockwise me-2"></i> تحديث الصفحة
+        </a>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,66 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.GraduateApplication>
+@{
+    ViewBag.Title = "بدء طلب إداري لمتدرب";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4">
+    <div class="card shadow-sm border-0 mb-4 rounded-4 border-top border-5 border-primary">
+        <div class="card-header bg-white py-3 border-bottom-0">
+            <h5 class="mb-0 text-primary fw-bold"><i class="bi bi-search me-2"></i> البحث عن متدرب لتقديم طلب (نقل/وقف/استكمال)</h5>
+            <p class="text-muted small mt-2 mb-0">يمكنك تقديم الطلبات فقط للمتدربين بحالة (مقيد) أو (موقوف).</p>
+        </div>
+        <div class="card-body p-4 bg-light">
+            <form method="get" action="@Url.Action("SelectTrainee")" class="row g-3">
+                <div class="col-md-9">
+                    <input type="text" name="searchTerm" class="form-control form-control-lg shadow-sm" placeholder="ابحث برقم الهوية، أو الاسم..." value="@ViewBag.SearchTerm" autofocus />
+                </div>
+                <div class="col-md-3 d-grid">
+                    <button type="submit" class="btn btn-primary btn-lg fw-bold shadow-sm"><i class="bi bi-search me-2"></i> بحث الآن</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (Model != null)
+    {
+        <div class="card shadow-sm border-0 rounded-4 overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">اسم المتدرب</th>
+                            <th>رقم الهوية</th>
+                            <th>المشرف الحالي</th>
+                            <th>الحالة</th>
+                            <th class="text-end pe-4">الإجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="ps-4 fw-bold text-dark">@item.ArabicName</td>
+                                <td class="font-monospace">@item.NationalIdNumber</td>
+                                <td><span class="text-muted"><i class="bi bi-person-fill me-1"></i> @(item.Supervisor?.ArabicName ?? "لا يوجد")</span></td>
+                                <td>
+                                    @{ string bClass = item.ApplicationStatus.Name == "متدرب مقيد" ? "bg-success" : "bg-danger"; }
+                                    <span class="badge @bClass rounded-pill shadow-sm px-3 py-2">@item.ApplicationStatus.Name</span>
+                                </td>
+                                <td class="text-end pe-4">
+                                    <a href="@Url.Action("Create", new { traineeId = item.Id })" class="btn btn-sm btn-dark fw-bold shadow-sm px-3 rounded-pill">
+                                        <i class="bi bi-file-earmark-plus me-1"></i> تقديم طلب
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                        @if (!Model.Any())
+                        {
+                            <tr><td colspan="5" class="text-center py-5 text-muted fw-bold">لا توجد نتائج مطابقة أو أن المتدرب ليس في حالة تسمح بتقديم طلب.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

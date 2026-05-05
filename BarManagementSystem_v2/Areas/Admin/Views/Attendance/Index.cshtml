@@ -1,0 +1,86 @@
+﻿@model IList<BarManagementSystem_v2.Models.HR.AttendanceRecord>
+@{
+    ViewBag.Title = "سجل الحضور والانصراف اليومي";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    DateTime currentDate = ViewBag.CurrentDate;
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="card shadow-sm border-0 rounded-4">
+
+        <!-- فلتر التاريخ والترويسة -->
+        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="m-0 fw-bold text-primary"><i class="bi bi-clock-history me-2"></i> كشف الحضور والانصراف السريع</h5>
+            <div class="d-flex gap-2 align-items-center">
+                <form method="get" class="d-flex align-items-center gap-2 m-0" id="dateFilterForm">
+                    <label class="fw-bold text-muted text-nowrap">عرض يوم:</label>
+                    <input type="date" name="date" class="form-control fw-bold border-primary text-primary" value="@currentDate.ToString("yyyy-MM-dd")" onchange="document.getElementById('dateFilterForm').submit();" />
+                </form>
+                <a href="@Url.Action("Register")" class="btn btn-dark fw-bold text-nowrap"><i class="bi bi-person-check me-1"></i> تسجيل فردي</a>
+                <a href="@Url.Action("Excuses")" class="btn btn-outline-dark fw-bold text-nowrap"><i class="bi bi-door-open me-1"></i> سجل الأذونات</a>
+            </div>
+        </div>
+
+        @using (Html.BeginForm("SaveDailyAttendance", "Attendance", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="targetDate" value="@currentDate.ToString("yyyy-MM-dd")" />
+
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle text-center mb-0">
+                        <thead class="table-light border-bottom">
+                            <tr>
+                                <th style="width: 5%;">#</th>
+                                <th style="width: 25%;">اسم الموظف</th>
+                                <th style="width: 15%;">وقت الحضور</th>
+                                <th style="width: 15%;">وقت الانصراف</th>
+                                <th style="width: 15%;">الحالة اليومية</th>
+                                <th style="width: 25%;">ملاحظات / عذر</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (int i = 0; i < Model.Count; i++)
+                            {
+                            <tr>
+                                <td class="fw-bold text-muted">
+                                    @(i + 1)
+                                    @Html.HiddenFor(m => m[i].Id)
+                                    @Html.HiddenFor(m => m[i].EmployeeId)
+                                    @Html.HiddenFor(m => m[i].Date)
+                                </td>
+                                <td class="fw-bold text-start"><i class="bi bi-person-circle text-secondary me-2"></i> @Model[i].Employee.FullName</td>
+
+                                <!-- 💡 إضافة التنسيق الدقيق {0:hh\\:mm} ليقرأه متصفح الويب 💡 -->
+                                <td>@Html.TextBoxFor(m => m[i].CheckInTime, "{0:hh\\:mm}", new { @class = "form-control form-control-sm font-monospace text-center fw-bold text-primary", type = "time" })</td>
+                                <td>@Html.TextBoxFor(m => m[i].CheckOutTime, "{0:hh\\:mm}", new { @class = "form-control form-control-sm font-monospace text-center fw-bold text-danger", type = "time" })</td>
+
+                                <td>
+                                    @{
+                                        var statusList = new SelectList(new[] { "حاضر", "غياب", "تأخير", "إجازة", "مهمة عمل" }, Model[i].Status);
+                                        var bgClass = Model[i].Status == "غياب" ? "bg-danger text-white" : Model[i].Status == "تأخير" ? "bg-warning" : "bg-light text-dark";
+                                    }
+                                    @Html.DropDownListFor(m => m[i].Status, statusList, new { @class = $"form-select form-select-sm fw-bold {bgClass}", onchange = "this.className='form-select form-select-sm fw-bold ' + (this.value=='غياب'?'bg-danger text-white':this.value=='تأخير'?'bg-warning':'bg-light text-dark');" })
+                                </td>
+
+                                <td>@Html.TextBoxFor(m => m[i].Notes, new { @class = "form-control form-control-sm", placeholder = "أسباب التأخير أو الغياب إن وجدت..." })</td>
+                            </tr>
+                            }
+                            @if (!Model.Any())
+                            {
+                                <tr><td colspan="6" class="py-5 text-muted fw-bold">لا يوجد سجلات لهذا اليوم. قد يكون اليوم عطلة رسمية أو لم يتم تعيين موظفين بعد.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            if (Model.Any())
+            {
+                <div class="card-footer bg-light border-0 p-3 text-center rounded-bottom-4 shadow-sm">
+                    <button type="submit" class="btn btn-primary btn-lg fw-bold px-5 shadow"><i class="bi bi-save me-1"></i> حفظ وتحديث كشف الحضور</button>
+                </div>
+            }
+        }
+    </div>
+</div>

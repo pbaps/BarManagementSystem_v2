@@ -1,0 +1,39 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.CommitteeMemberSelection
+@{
+    // تأمين جلب المتغيرات من الكنترولر (لجان الأبحاث أو لجان الشفوي)
+    int i = ViewBag.Index != null ? (int)ViewBag.Index : 0;
+    var membersList = ViewBag.AvailableMembers as SelectList;
+
+    // حماية ذكية ضد الـ Null في حال نسينا تمريرها من الكنترولر
+    var roles = ViewBag.AvailableRoles as List<string> ?? new List<string> { "رئيس اللجنة", "عضو ممتحن" };
+    var rolesList = new SelectList(roles, Model?.Role);
+}
+
+<tr>
+    <td>
+        <select name="Members[@i].MemberLawyerId" class="form-select select2" required>
+            <option value="">--- اختر المحامي المزاول ---</option>
+            @if (membersList != null)
+            {
+                foreach (var item in membersList)
+                {
+                    <option value="@item.Value" selected="@(item.Value == Model?.MemberLawyerId.ToString() ? "selected" : null)">@item.Text</option>
+                }
+            }
+        </select>
+    </td>
+    <td>
+        <select name="Members[@i].Role" class="form-select fw-bold" required>
+            <option value="">--- اختر الدور في اللجنة ---</option>
+            @foreach (var role in rolesList)
+            {
+                <option value="@role.Value" selected="@(role.Value == Model?.Role ? "selected" : null)" class="@(role.Value == "رئيس اللجنة" ? "text-primary" : "text-dark")">@role.Text</option>
+            }
+        </select>
+    </td>
+    <td class="text-center">
+        <button type="button" class="btn btn-sm btn-outline-danger btn-remove-member" title="إزالة هذا العضو">
+            <i class="bi bi-trash"></i>
+        </button>
+    </td>
+</tr>

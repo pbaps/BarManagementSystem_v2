@@ -1,0 +1,136 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.HR.ExcuseRequest>
+@{
+    ViewBag.Title = "سجل الأذونات والمغادرات";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="m-0 fw-bold text-primary"><i class="bi bi-door-open me-2"></i> سجل الأذونات (المغادرات بالساعات)</h5>
+            <button class="btn btn-primary fw-bold" data-bs-toggle="modal" data-bs-target="#addExcuseModal"><i class="bi bi-plus-lg me-1"></i> تسجيل إذن مغادرة</button>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle text-center mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>الموظف</th>
+                            <th>تاريخ الإذن</th>
+                            <th>من الساعة</th>
+                            <th>إلى الساعة</th>
+                            <th>السبب (العذر)</th>
+                            <th>الحالة</th>
+                            <th>إجراءات الإدارة</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{ int idx = 1; }
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>@(idx++)</td>
+                                <td class="fw-bold text-start px-3"><i class="bi bi-person text-secondary me-1"></i> @item.Employee.FullName</td>
+                                <td class="font-monospace text-primary fw-bold">@item.ExcuseDate.ToString("yyyy/MM/dd")</td>
+                                <td class="font-monospace text-success fw-bold">@item.StartTime.ToString(@"hh\:mm")</td>
+                                <td class="font-monospace text-danger fw-bold">@item.EndTime.ToString(@"hh\:mm")</td>
+                                <td>@item.Reason</td>
+                                <td>
+                                    @if (item.Status == "معتمد")
+                                    {<span class="badge bg-success px-3 py-2"><i class="bi bi-check-circle me-1"></i> معتمد</span> }
+                                    else if (item.Status == "مرفوض")
+                                    { <span class="badge bg-danger px-3 py-2"><i class="bi bi-x-circle me-1"></i> مرفوض</span> }
+                                    else
+                                    { <span class="badge bg-warning text-dark px-3 py-2"><i class="bi bi-hourglass-split me-1"></i> مراجعة</span>}
+                                </td>
+                                <td>
+                                    @if (item.Status == "قيد المراجعة")
+                                    {
+                                        <button class="btn btn-sm btn-success fw-bold" onclick="updateExcuse(@item.Id, 'معتمد')"><i class="bi bi-check-lg"></i> قبول</button>
+                                        <button class="btn btn-sm btn-danger fw-bold ms-1" onclick="updateExcuse(@item.Id, 'مرفوض')"><i class="bi bi-x-lg"></i> رفض</button>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small"><i class="bi bi-lock-fill"></i> مقفل</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        @if (!Model.Any())
+                        {
+                            <tr><td colspan="8" class="py-4 text-muted">لا يوجد طلبات مغادرة مسجلة.</td></tr>
+}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal طلب الإذن -->
+<div class="modal fade" id="addExcuseModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fw-bold"><i class="bi bi-plus-circle"></i> تقديم طلب مغادرة/إذن</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            @using (Html.BeginForm("AddExcuse", "Attendance", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <div class="modal-body p-4 row g-3">
+                    <div class="col-12">
+                        <label class="form-label fw-bold">اسم الموظف <span class="text-danger">*</span></label>
+                        @Html.DropDownList("EmployeeId", (SelectList)ViewBag.Employees, "-- اختر الموظف --", new { @class = "form-select fw-bold select2", style = "width:100%;", required = "required" })
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-bold">تاريخ الإذن <span class="text-danger">*</span></label>
+                        <input type="date" name="ExcuseDate" class="form-control font-monospace" required />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-bold text-success">من الساعة <span class="text-danger">*</span></label>
+                        <input type="time" name="StartTime" class="form-control font-monospace" required />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-bold text-danger">إلى الساعة <span class="text-danger">*</span></label>
+                        <input type="time" name="EndTime" class="form-control font-monospace" required />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-bold">سبب الإذن (عذر) <span class="text-danger">*</span></label>
+                        <textarea name="Reason" class="form-control" rows="2" placeholder="اكتب سبب الاستئذان هنا..." required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-0">
+                    <button type="button" class="btn btn-secondary fw-bold" data-bs-dismiss="modal">إلغاء الأمر</button>
+                    <button type="submit" class="btn btn-primary fw-bold px-4"><i class="bi bi-send-check me-1"></i> اعتماد الطلب</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function updateExcuse(id, status) {
+            var color = status === 'معتمد' ? '#198754' : '#dc3545';
+            Swal.fire({
+                title: 'تأكيد الإجراء',
+                text: "هل تريد تغيير حالة الإذن إلى (" + status + ")؟",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: color,
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'نعم، ' + status,
+                cancelButtonText: 'إلغاء'
+            }).then((r) => {
+                if(r.isConfirmed) {
+                    $.post('@Url.Action("UpdateExcuseStatus")', { id: id, status: status }, function(res) {
+                        if(res.success) location.reload();
+                        else Swal.fire('خطأ', 'حدث خطأ أثناء التحديث', 'error');
+                    });
+                }
+            });
+        }
+    </script>
+}

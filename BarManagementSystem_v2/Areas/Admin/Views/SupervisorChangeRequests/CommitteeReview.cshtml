@@ -1,0 +1,77 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.SupervisorChangeRequest>
+@{
+    ViewBag.Title = "مراجعة واعتماد الطلبات الإدارية";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="mb-1 text-primary fw-bold"><i class="bi bi-briefcase-fill me-2"></i> @ViewBag.Title</h4>
+            <p class="text-muted small mb-0">لجنة التدريب: الطلبات بانتظار قراركم النهائي.</p>
+        </div>
+        <a href="@Url.Action("Index")" class="btn btn-outline-secondary fw-bold shadow-sm">سجل الطلبات الشامل</a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {<div class="alert alert-success shadow-sm">@TempData["SuccessMessage"]</div>}
+    @if (TempData["ErrorMessage"] != null)
+    {<div class="alert alert-danger shadow-sm">@TempData["ErrorMessage"]</div>}
+    @if (TempData["InfoMessage"] != null)
+    {<div class="alert alert-info shadow-sm">@TempData["InfoMessage"]</div>}
+
+    <div class="card shadow-sm border-0 rounded-4 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 text-center">
+                <thead class="table-light text-secondary small">
+                    <tr>
+                        <th class="ps-4 text-start">رقم الطلب</th>
+                        <th class="text-start">اسم المتدرب</th>
+                        <th>نوع الطلب</th>
+                        <th>تاريخ التقديم</th>
+                        <th>الوضع المالي للطلب</th>
+                        <th class="text-end pe-4">قرار اللجنة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="ps-4 fw-bold font-monospace text-start text-primary">#@item.Id.ToString("D5")</td>
+                            <td class="fw-bold text-dark text-start">
+                                @(item.Trainee?.ArabicName ?? "غير محدد")
+                            </td>
+                            <td>
+                                <span class="badge bg-dark bg-opacity-10 text-dark border px-3 py-1 fs-6">@item.RequestType</span>
+                            </td>
+                            <td class="font-monospace text-muted small">@item.RequestDate.ToString("yyyy-MM-dd")</td>
+                            <td>
+                                @if (item.Status == "بانتظار دفع الرسوم")
+                                {
+                                    <span class="badge bg-warning text-dark"><i class="bi bi-clock-history me-1"></i> بانتظار الدفع</span>
+                                }
+                                else if (item.Status.Contains("دفع مؤجل"))
+                                {
+                                    <span class="badge bg-info text-dark"><i class="bi bi-journal-x me-1"></i> ذمة مالية (مؤجل)</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i> لا يوجد رسوم / أو مسدد</span>
+                                }
+                            </td>
+                            <td class="text-end pe-4">
+                                <a href="@Url.Action("RequestDetails", new { id = item.Id })" class="btn btn-sm btn-primary fw-bold shadow-sm rounded-pill px-4">
+                                    معالجة الطلب <i class="bi bi-arrow-left ms-1"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Any())
+                    {
+                        <tr><td colspan="6" class="text-center py-5 text-muted fw-bold"><i class="bi bi-check-all fs-1 text-success d-block mb-2"></i> جميع الطلبات معالجة ولا يوجد طلبات معلقة.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

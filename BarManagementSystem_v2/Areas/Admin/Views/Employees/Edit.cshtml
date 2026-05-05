@@ -1,0 +1,199 @@
+﻿@model BarManagementSystem_v2.Models.HR.Employee
+@{
+    ViewBag.Title = "تعديل بيانات الموظف";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="m-0 fw-bold text-primary"><i class="bi bi-pencil-square me-2"></i> تحديث بيانات الملف الوظيفي: @Model.FullName</h5>
+        </div>
+
+        @using (Html.BeginForm("Edit", "Employees", FormMethod.Post, new { enctype = "multipart/form-data" }))
+        {
+            @Html.AntiForgeryToken()
+            @Html.HiddenFor(m => m.Id)
+
+            <div class="card-body p-4">
+
+                <ul class="nav nav-pills mb-4 pb-2 border-bottom" id="pills-tab" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active fw-bold px-4" id="personal-tab" data-bs-toggle="pill" data-bs-target="#personal" type="button" role="tab"><i class="bi bi-person-badge me-2"></i> البيانات الشخصية والوظيفية</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link fw-bold px-4" id="financial-tab" data-bs-toggle="pill" data-bs-target="#financial" type="button" role="tab"><i class="bi bi-bank me-2"></i> البيانات المالية والبنكية</button>
+                    </li>
+                </ul>
+
+                <div class="tab-content" id="pills-tabContent">
+
+                    <!-- 1. التبويب الأول: البيانات الشخصية والوظيفية -->
+                    <div class="tab-pane fade show active" id="personal" role="tabpanel">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                @Html.LabelFor(m => m.FullName, new { @class = "form-label fw-bold" }) <span class="text-danger">*</span>
+                                @Html.TextBoxFor(m => m.FullName, new { @class = "form-control", required = "required" })
+                            </div>
+                            <div class="col-md-3">
+                                @Html.LabelFor(m => m.NationalId, new { @class = "form-label fw-bold" }) <span class="text-danger">*</span>
+                                @Html.TextBoxFor(m => m.NationalId, new { @class = "form-control font-monospace", required = "required", maxlength = "9" })
+                            </div>
+                            <div class="col-md-3">
+                                @Html.LabelFor(m => m.DateOfBirth, new { @class = "form-label fw-bold" })
+                                @Html.TextBoxFor(m => m.DateOfBirth, "{0:yyyy-MM-dd}", new { @class = "form-control", type = "date" })
+                            </div>
+                            <div class="col-md-3">
+                                @Html.LabelFor(m => m.JoinDate, new { @class = "form-label fw-bold" }) <span class="text-danger">*</span>
+                                @Html.TextBoxFor(m => m.JoinDate, "{0:yyyy-MM-dd}", new { @class = "form-control", type = "date", required = "required" })
+                            </div>
+
+                            <div class="col-md-3">
+                                @Html.LabelFor(m => m.Department, new { @class = "form-label fw-bold" })
+                                <div class="input-group">
+                                    <select name="Department" id="Department" class="form-select select2">
+                                        <option value="">-- اختر الدائرة --</option>
+                                        @if (ViewBag.Departments != null)
+                                        {
+                                            foreach (var dept in (SelectList)ViewBag.Departments)
+                                            {
+                                                <option value="@dept.Value" @(Model.Department == dept.Value ? "selected" : "")>@dept.Text</option>
+                                            }
+                                        }
+                                    </select>
+                                    <button type="button" class="btn btn-outline-primary" onclick="addNewDepartment()" title="إضافة دائرة جديدة">
+                                        <i class="bi bi-plus-lg"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="col-md-3">
+                                @Html.LabelFor(m => m.Branch, new { @class = "form-label fw-bold" })
+                                @Html.DropDownListFor(m => m.Branch, new SelectList(new[] { "المركز الرئيسي - غزة", "فرع خانيونس", "فرع الشمال" }), "-- اختر الفرع --", new { @class = "form-select" })
+                            </div>
+                            <div class="col-md-3">
+                                @Html.LabelFor(m => m.Status, new { @class = "form-label fw-bold" }) <span class="text-danger">*</span>
+                                @Html.DropDownListFor(m => m.Status, new SelectList(new[] { "على رأس عمله", "عقد", "مؤقت", "تطوع", "متقاعد", "مستقيل" }), new { @class = "form-select fw-bold text-success" })
+                            </div>
+
+                            <!-- 💡 التصميم الجديد لرفع ومعاينة الصورة 💡 -->
+                            <div class="col-md-12 mt-4">
+                                <label class="form-label fw-bold"><i class="bi bi-camera-fill me-1"></i> الصورة الشخصية للموظف</label>
+                                <div class="d-flex align-items-center gap-4 bg-light p-3 rounded-4 border border-secondary border-opacity-25">
+                                    <div class="position-relative">
+                                        @{
+                                            string currentImage = string.IsNullOrEmpty(Model.PhotoPath) ? "https://cdn-icons-png.flaticon.com/512/149/149071.png" : Url.Content(Model.PhotoPath);
+                                        }
+                                        <img id="imgPreview" src="@currentImage" alt="صورة الموظف" class="rounded-circle border border-3 border-white shadow-sm" style="width: 90px; height: 90px; object-fit: cover;" />
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <input type="file" name="photoFile" id="photoFile" class="form-control form-control-lg" accept="image/jpeg, image/png, image/jpg" onchange="previewImage(event)" />
+                                        @if (!string.IsNullOrEmpty(Model.PhotoPath))
+                                        {
+                                            <small class="text-success fw-bold mt-2 d-block"><i class="bi bi-check-circle me-1"></i> الموظف يمتلك صورة مسجلة مسبقاً. لتبديلها قم باختيار ملف جديد.</small>
+                                        }
+                                        else
+                                        {
+                                            <small class="text-muted mt-2 d-block"><i class="bi bi-info-circle me-1"></i> لم يتم رفع صورة سابقاً. يفضل صورة بخلفية بيضاء (JPG, PNG).</small>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. التبويب الثاني: البيانات المالية والبنكية -->
+                    <div class="tab-pane fade" id="financial" role="tabpanel">
+                        <div class="row g-3 bg-light p-3 rounded border">
+                            <div class="col-md-4">
+                                @Html.LabelFor(m => m.BasicSalary, new { @class = "form-label fw-bold text-primary" }) <span class="text-danger">*</span>
+                                <div class="input-group">
+                                    @Html.TextBoxFor(m => m.BasicSalary, new { @class = "form-control font-monospace fw-bold text-primary", type = "number", step = "0.01", min = "0", required = "required" })
+                                    <span class="input-group-text bg-white">₪</span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                @Html.LabelFor(m => m.AnnualIncrementPercentage, new { @class = "form-label fw-bold text-success" })
+                                <div class="input-group">
+                                    @Html.TextBoxFor(m => m.AnnualIncrementPercentage, new { @class = "form-control font-monospace", type = "number", step = "0.01", min = "0" })
+                                    <span class="input-group-text bg-white">%</span>
+                                </div>
+                                <small class="text-muted">ستحسب آلياً من إجمالي البدلات الخاضعة.</small>
+                            </div>
+
+                            <div class="col-12"><hr /></div>
+                            <h6 class="fw-bold text-secondary mb-2"><i class="bi bi-bank"></i> توجيه صرف الراتب</h6>
+
+                            <div class="col-md-3">
+                                @Html.LabelFor(m => m.AccountType, new { @class = "form-label fw-bold" })
+                                @Html.DropDownListFor(m => m.AccountType, new SelectList(new[] { "حساب بنكي", "محفظة إلكترونية", "نقداً" }), new { @class = "form-select" })
+                            </div>
+                            <div class="col-md-3">
+                                @Html.LabelFor(m => m.BankName, new { @class = "form-label fw-bold" })
+                                @Html.TextBoxFor(m => m.BankName, new { @class = "form-control", placeholder = "بنك فلسطين، جوال باي..." })
+                            </div>
+                            <div class="col-md-3">
+                                @Html.LabelFor(m => m.BankBranch, new { @class = "form-label fw-bold" })
+                                @Html.TextBoxFor(m => m.BankBranch, new { @class = "form-control" })
+                            </div>
+                            <div class="col-md-3">
+                                @Html.LabelFor(m => m.AccountNumber, new { @class = "form-label fw-bold" })
+                                @Html.TextBoxFor(m => m.AccountNumber, new { @class = "form-control font-monospace" })
+                            </div>
+                            <div class="col-md-12">
+                                @Html.LabelFor(m => m.IBAN, new { @class = "form-label fw-bold" })
+                                @Html.TextBoxFor(m => m.IBAN, new { @class = "form-control font-monospace text-start", dir = "ltr", placeholder = "PS..." })
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="card-footer bg-light border-0 p-3 text-center rounded-bottom-4">
+                <button type="submit" class="btn btn-primary btn-lg fw-bold px-5"><i class="bi bi-save me-1"></i> حفظ التحديثات</button>
+                <a href="@Url.Action("Index")" class="btn btn-secondary btn-lg fw-bold px-4 ms-2">إلغاء</a>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // 💡 دالة المعاينة الفورية للصورة 💡
+        function previewImage(event) {
+            var reader = new FileReader();
+            reader.onload = function () {
+                var output = document.getElementById('imgPreview');
+                output.src = reader.result;
+            };
+            if (event.target.files[0]) {
+                reader.readAsDataURL(event.target.files[0]);
+            }
+        }
+
+        function addNewDepartment() {
+            Swal.fire({
+                title: 'إضافة دائرة / قسم جديد',
+                input: 'text',
+                inputPlaceholder: 'أدخل اسم الدائرة الجديدة',
+                showCancelButton: true,
+                confirmButtonText: 'إضافة',
+                cancelButtonText: 'إلغاء',
+                inputValidator: (value) => {
+                    if (!value) { return 'يجب إدخال اسم الدائرة!'; }
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    var newDeptName = result.value;
+                    if ($('#Department option[value="' + newDeptName + '"]').length === 0) {
+                        var newOption = new Option(newDeptName, newDeptName, true, true);
+                        $('#Department').append(newOption).trigger('change');
+                    } else {
+                        $('#Department').val(newDeptName).trigger('change');
+                    }
+                }
+            });
+        }
+    </script>
+}

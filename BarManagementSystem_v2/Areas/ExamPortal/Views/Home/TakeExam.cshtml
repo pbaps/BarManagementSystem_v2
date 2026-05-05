@@ -1,0 +1,608 @@
+﻿@model BarManagementSystem_v2.Models.ExamEnrollment
+@using System.Linq
+@{
+    Layout = null;
+    var studentName = Session["CandidateName"] ?? "الطالب";
+    int totalQuestions = Model.Exam.Questions.Count;
+    var studentId = Model.ExamApplication?.NationalIdNumber ?? Model.GraduateApplication?.NationalIdNumber ?? "غير معروف";
+}
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@Model.Exam.Title - تقديم الامتحان</title>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+
+    <style>
+        :root {
+            --primary-color: #1e293b;
+            --accent-color: #c5a059;
+            --bg-color: #f8fafc;
+            --success-color: #10b981;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: var(--bg-color);
+            color: #334155;
+            user-select: none;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- تصميم الساعة --- */
+        .timer-container {
+            background: #fff;
+            color: #dc3545;
+            padding: 5px 20px;
+            border-radius: 50px;
+            border: 3px solid #dc3545;
+            box-shadow: 0 0 15px rgba(220, 53, 69, 0.4);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .timer-digits {
+            font-family: 'Courier New', monospace;
+            font-size: 1.8rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            line-height: 1;
+        }
+
+        .timer-label {
+            font-size: 0.8rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: #1e293b;
+        }
+
+        .timer-critical {
+            background-color: #dc3545;
+            color: #fff;
+            animation: pulse 1s infinite;
+            border-color: #fff;
+        }
+
+            .timer-critical .timer-label {
+                color: #fff;
+            }
+
+        @@keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.7);
+                transform: scale(1);
+            }
+
+            70% {
+                box-shadow: 0 0 0 10px rgba(220, 53, 69, 0);
+                transform: scale(1.05);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(220, 53, 69, 0);
+                transform: scale(1);
+            }
+        }
+
+        /* --- منطقة الأسئلة --- */
+        .exam-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .question-card {
+            background: white;
+            border-radius: 15px;
+            border: 1px solid #e2e8f0;
+            padding: 30px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            min-height: 400px;
+            display: none;
+        }
+
+            .question-card.active-step {
+                display: block;
+                animation: fadeIn 0.4s ease-in-out;
+            }
+
+        @@keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .answer-option {
+            border: 2px solid #f1f5f9;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+            .answer-option:hover {
+                background-color: #f8fafc;
+                border-color: #cbd5e1;
+            }
+
+            .form-check-input:checked + label,
+            .answer-option:has(.form-check-input:checked) {
+                border-color: var(--accent-color);
+                background-color: rgba(197, 160, 89, 0.08);
+            }
+
+        /* --- أزرار التحكم --- */
+        .nav-controls {
+            background: white;
+            padding: 15px 30px;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 -4px 6px -1px rgba(0,0,0,0.05);
+        }
+
+        /* --- القائمة الجانبية --- */
+        .sidebar {
+            background: white;
+            border-left: 1px solid #e2e8f0;
+            padding: 20px;
+            overflow-y: auto;
+            height: 100%;
+        }
+
+        .q-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .q-btn {
+            width: 100%;
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            background: #f1f5f9;
+            color: #64748b;
+            font-weight: bold;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: 0.2s;
+        }
+
+            .q-btn.current {
+                border-color: var(--primary-color);
+                color: var(--primary-color);
+            }
+
+            .q-btn.answered {
+                background-color: var(--success-color);
+                color: white;
+                border-color: var(--success-color);
+            }
+
+            .q-btn:hover {
+                transform: scale(1.05);
+            }
+
+        .review-panel {
+            display: none;
+        }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+    <nav class="navbar navbar-dark bg-dark sticky-top shadow py-2">
+        <div class="container-fluid px-4 position-relative">
+
+            <div class="d-flex align-items-center">
+                <div class="text-white fw-bold fs-5">
+                    <i class="bi bi-pencil-square text-warning me-2"></i>
+                    <span class="d-none d-md-inline">@Model.Exam.Title</span>
+                </div>
+            </div>
+
+            <div class="position-absolute start-50 translate-middle-x top-50 translate-middle-y">
+                <div class="timer-container" id="timerBox">
+                    <div class="d-flex flex-column align-items-center lh-1">
+                        <span class="timer-digits" id="timer">00:00:00</span>
+                        <span class="timer-label">المتبقي</span>
+                    </div>
+                </div>
+            </div>
+
+ 
+
+                <div class="text-white small d-none d-md-block text-start">
+                    <div class="fw-bold text-warning">@studentName</div>
+                    <div class="opacity-75" dir="ltr">ID: @studentId</div>
+                </div>
+ 
+
+            <div class="d-md-none text-white">
+                <i class="bi bi-person-circle fs-4"></i>
+            </div>
+        </div>
+    </nav>
+
+    <div class="d-flex flex-grow-1" style="overflow: hidden;">
+
+        <div class="exam-container">
+            @using (Html.BeginForm("FinishExam", "Home", new { area = "ExamPortal", enrollmentId = Model.Id }, FormMethod.Post, new { id = "examForm" }))
+            {
+                @Html.AntiForgeryToken()
+                int index = 1;
+
+                foreach (var q in Model.Exam.Questions)
+                {
+                    <div class="question-card" id="q_step_@index" data-index="@index" data-qid="@q.Id">
+
+                        <div class="d-flex justify-content-between mb-4 pb-3 border-bottom">
+                            <h5 class="fw-bold text-primary">السؤال @index <span class="text-muted fs-6 ms-2">/ @totalQuestions</span></h5>
+                            <span class="badge bg-light text-dark border">@q.Points درجات</span>
+                        </div>
+
+                        <div class="question-content mb-5">
+                            <p class="fs-5 lh-lg">@q.Text</p>
+                        </div>
+
+                        <div class="answers-section">
+                            @if (q.QuestionType.Name == "مقالي")
+                            {
+                                <textarea class="form-control bg-light p-3 answer-input" rows="6"
+                                          placeholder="اكتب إجابتك هنا..."
+                                          data-qid="@q.Id"
+                                          data-index="@index"></textarea>
+                            }
+                            else
+                            {
+                                <div class="d-flex flex-column gap-2">
+                                    @foreach (var ans in q.Answers)
+                                    {
+                                        <div class="answer-option" onclick="selectRadio('ans_@ans.Id')">
+                                            <div class="form-check">
+                                                <input class="form-check-input answer-radio" type="radio"
+                                                       name="q_@q.Id"
+                                                       id="ans_@ans.Id"
+                                                       value="@ans.Id"
+                                                       data-qid="@q.Id"
+                                                       data-index="@index">
+                                                <label class="form-check-label fw-bold cursor-pointer" for="ans_@ans.Id">
+                                                    @ans.AnswerText
+                                                </label>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+
+                        <div class="mt-3 text-start save-indicator text-success small fw-bold" style="opacity:0">
+                            <i class="bi bi-check-all"></i> تم حفظ الإجابة
+                        </div>
+                    </div>
+                    index++;
+                }
+
+                <div class="question-card review-panel" id="review_step">
+                    <h3 class="text-center fw-bold mb-4 text-primary">مراجعة الإجابات قبل التسليم</h3>
+
+                    <div class="alert alert-info border-0 shadow-sm mb-4">
+                        <i class="bi bi-info-circle-fill me-2"></i>
+                        يمكنك الضغط على رقم السؤال للعودة وتعديل الإجابة.
+                    </div>
+
+                    <div class="row g-3" id="review_grid"></div>
+
+                    <div class="mt-5 text-center">
+                        <p class="text-danger fw-bold mb-3">تنبيه: بعد الضغط على تسليم لا يمكنك الرجوع للامتحان.</p>
+                        <button type="button" class="btn btn-success btn-lg px-5 py-3 fw-bold shadow" onclick="submitExam(false)">
+                            <i class="bi bi-send-check-fill me-2"></i> تأكيد التسليم النهائي
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="sidebar d-none d-lg-block col-lg-3">
+            <h6 class="text-muted fw-bold mb-3">خريطة الأسئلة</h6>
+            <div class="q-grid">
+                @for (int i = 1; i <= totalQuestions; i++)
+                {
+                    <div class="q-btn" id="sidebar_btn_@i" onclick="goToQuestion(@i)">@i</div>
+                }
+            </div>
+
+            <hr class="my-4">
+
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <div style="width:15px;height:15px;background:var(--success-color);border-radius:3px"></div>
+                <small>تمت الإجابة</small>
+            </div>
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <div style="width:15px;height:15px;background:#f1f5f9;border-radius:3px"></div>
+                <small>لم تتم الإجابة</small>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <div style="width:15px;height:15px;border:2px solid var(--primary-color);border-radius:3px"></div>
+                <small>السؤال الحالي</small>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="nav-controls fixed-bottom d-lg-none bg-white border-top p-3">
+        <div class="d-flex w-100 justify-content-between">
+            <button class="btn btn-outline-secondary" onclick="prevQuestion()" id="mob_prev">السابق</button>
+            <span class="fw-bold" id="mob_counter">1 / @totalQuestions</span>
+            <button class="btn btn-primary" onclick="nextQuestion()" id="mob_next">التالي</button>
+        </div>
+    </div>
+
+    <div class="nav-controls d-none d-lg-flex">
+        <button class="btn btn-outline-secondary px-4 fw-bold" id="btn_prev" onclick="prevQuestion()" disabled>
+            <i class="bi bi-arrow-right me-2"></i> السابق
+        </button>
+
+        <div class="progress flex-grow-1 mx-5" style="height: 10px;">
+            <div class="progress-bar bg-success" id="progress_bar" role="progressbar" style="width: 0%"></div>
+        </div>
+
+        <button class="btn btn-primary px-4 fw-bold" id="btn_next" onclick="nextQuestion()">
+            التالي <i class="bi bi-arrow-left ms-2"></i>
+        </button>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        // المتغيرات
+        var currentStep = 1;
+        var totalSteps = @totalQuestions;
+        var answeredMap = new Set();
+        var secondsLeft = @ViewBag.TimeRemainingSeconds;
+
+        // الأصوات
+        var beepSound = new Audio('https://actions.google.com/sounds/v1/alarms/beep_short.ogg');
+        var alarmSound = new Audio('https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg');
+
+        $('body').one('click', function() {
+            beepSound.play().then(() => beepSound.pause()).catch(() => {});
+        });
+
+        // 1. المؤقت المحدث باستخدام SweetAlert
+        function timerTick() {
+            var hours = Math.floor(secondsLeft / 3600);
+            var minutes = Math.floor((secondsLeft % 3600) / 60);
+            var seconds = Math.floor(secondsLeft % 60);
+
+            $('#timer').text(
+                (hours < 10 ? "0" : "") + hours + ":" +
+                (minutes < 10 ? "0" : "") + minutes + ":" +
+                (seconds < 10 ? "0" : "") + seconds
+            );
+
+            // تحذير في آخر 5 دقائق (إشعار Toast)
+            if (secondsLeft === 300) {
+                $('#timerBox').addClass('timer-critical');
+                beepSound.play().catch(()=>{});
+
+                Swal.fire({
+                    title: 'تنبيه هام!',
+                    text: 'متبقي 5 دقائق فقط لانتهاء وقت الامتحان!',
+                    icon: 'warning',
+                    toast: true,
+                    position: 'top-end',
+                    showConfirmButton: false,
+                    timer: 5000,
+                    timerProgressBar: true
+                });
+            } else if (secondsLeft < 300) {
+                $('#timerBox').addClass('timer-critical');
+            } else {
+                $('#timerBox').removeClass('timer-critical');
+            }
+
+            // تكة آخر 10 ثواني
+            if (secondsLeft <= 10 && secondsLeft > 0) {
+                beepSound.currentTime = 0;
+                beepSound.play().catch(()=>{});
+            }
+
+            if (secondsLeft <= 0) {
+                alarmSound.play();
+                // إغلاق الشاشة ومنع الطالب من التعديل وإرسال النموذج آلياً
+                Swal.fire({
+                    title: 'انتهى الوقت!',
+                    text: 'جاري تسليم إجاباتك الآن تلقائياً...',
+                    icon: 'info',
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    timer: 3000,
+                    didOpen: () => { Swal.showLoading(); }
+                }).then(() => {
+                    submitExam(true);
+                });
+            } else {
+                secondsLeft--;
+                setTimeout(timerTick, 1000);
+            }
+        }
+        timerTick();
+
+        // 2. التنقل
+        function showStep(step) {
+            $('.question-card').removeClass('active-step');
+            $('#review_step').hide();
+
+            if (step <= totalSteps) {
+                $('#q_step_' + step).addClass('active-step');
+
+                $('#btn_prev').prop('disabled', step === 1);
+
+                if (step === totalSteps) {
+                    $('#btn_next').html('مراجعة وتسليم <i class="bi bi-check-circle ms-2"></i>').removeClass('btn-primary').addClass('btn-warning');
+                    $('#mob_next').text('مراجعة');
+                } else {
+                    $('#btn_next').html('التالي <i class="bi bi-arrow-left ms-2"></i>').removeClass('btn-warning').addClass('btn-primary');
+                    $('#mob_next').text('التالي');
+                }
+
+                $('.q-btn').removeClass('current');
+                $('#sidebar_btn_' + step).addClass('current');
+                $('#mob_counter').text(step + ' / ' + totalSteps);
+
+                currentStep = step;
+            } else {
+                showReviewScreen();
+            }
+        }
+
+        function nextQuestion() { if (currentStep <= totalSteps) showStep(currentStep + 1); }
+        function prevQuestion() { if (currentStep > 1) showStep(currentStep - 1); }
+        function goToQuestion(step) { showStep(step); }
+
+        // 3. المراجعة
+        function showReviewScreen() {
+            $('.question-card').removeClass('active-step');
+            $('#review_step').show().addClass('active-step');
+            $('#btn_next, #btn_prev').hide();
+
+            var html = '';
+            for(var i=1; i<=totalSteps; i++) {
+                var isAnswered = answeredMap.has(i);
+                var colorClass = isAnswered ? 'bg-success border-success text-success' : 'bg-danger border-danger text-danger';
+                var text = isAnswered ? 'تمت الإجابة' : 'لم تتم الإجابة';
+                var icon = isAnswered ? '<i class="bi bi-check-circle-fill"></i>' : '<i class="bi bi-question-circle-fill"></i>';
+
+                html += `
+                <div class="col-md-3 col-6">
+                    <div class="p-3 border rounded text-center cursor-pointer bg-opacity-10 ${colorClass}"
+                         onclick="goToReviewQuestion(${i})">
+                        <div class="fw-bold mb-1 text-dark">سؤال ${i}</div>
+                        <div class="small">${icon} ${text}</div>
+                    </div>
+                </div>`;
+            }
+            $('#review_grid').html(html);
+            currentStep = totalSteps + 1;
+        }
+
+        function goToReviewQuestion(step) {
+            $('#btn_next, #btn_prev').show();
+            showStep(step);
+        }
+
+        // 4. الحفظ
+        function saveAnswerToDB(qid, ansId, text, index) {
+            answeredMap.add(index);
+            $('#sidebar_btn_' + index).addClass('answered');
+            var pct = (answeredMap.size / totalSteps) * 100;
+            $('#progress_bar').css('width', pct + '%');
+
+            var indicator = $('#q_step_' + index).find('.save-indicator');
+            indicator.css('opacity', 1).html('<i class="bi bi-arrow-repeat spin"></i> جاري الحفظ...');
+
+            $.post('@Url.Action("SaveAnswer", "Home", new { area = "ExamPortal" })', {
+                enrollmentId: '@Model.Id',
+                questionId: qid,
+                selectedAnswerId: ansId,
+                essayAnswer: text
+            })
+            .done(function() {
+                indicator.html('<i class="bi bi-check-all"></i> تم الحفظ').delay(2000).animate({opacity: 0});
+            })
+            .fail(function() {
+                indicator.html('<span class="text-danger"><i class="bi bi-exclamation-circle"></i> فشل الحفظ!</span>');
+            });
+        }
+
+        $('.answer-radio').change(function() {
+            var el = $(this);
+            saveAnswerToDB(el.data('qid'), el.val(), null, el.data('index'));
+        });
+
+        $('.answer-input').blur(function() {
+            var el = $(this);
+            if($.trim(el.val()) !== "") {
+                saveAnswerToDB(el.data('qid'), null, el.val(), el.data('index'));
+            }
+        });
+
+        function selectRadio(id) { document.getElementById(id).click(); }
+
+        // 5. التسليم المحدث باستخدام SweetAlert
+        function submitExam(force = false) {
+            if (force) {
+                $('#examForm').submit();
+            } else {
+                Swal.fire({
+                    title: 'تأكيد التسليم النهائي',
+                    text: 'هل أنت متأكد من رغبتك في تسليم الامتحان؟ لا يمكنك التراجع أو تعديل الإجابات بعد هذه الخطوة.',
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonColor: '#10b981',
+                    cancelButtonColor: '#64748b',
+                    confirmButtonText: 'نعم، تسليم الإجابات <i class="bi bi-send me-1"></i>',
+                    cancelButtonText: 'تراجع',
+                    reverseButtons: true
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        Swal.fire({
+                            title: 'جاري التسليم ومعالجة الإجابات...',
+                            allowOutsideClick: false,
+                            didOpen: () => { Swal.showLoading(); }
+                        });
+                        $('#examForm').submit();
+                    }
+                });
+            }
+        }
+
+        // استعادة الحالة عند التحميل
+        $(document).ready(function() {
+            $('input[type=radio]:checked').each(function() {
+                var idx = $(this).data('index');
+                answeredMap.add(idx);
+                $('#sidebar_btn_' + idx).addClass('answered');
+            });
+            $('textarea').each(function() {
+                if($.trim($(this).val()) !== "") {
+                    var idx = $(this).data('index');
+                    answeredMap.add(idx);
+                    $('#sidebar_btn_' + idx).addClass('answered');
+                }
+            });
+            var pct = (answeredMap.size / totalSteps) * 100;
+            $('#progress_bar').css('width', pct + '%');
+
+            showStep(1);
+        });
+    </script>
+</body>
+</html>

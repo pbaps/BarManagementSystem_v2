@@ -1,0 +1,214 @@
+﻿@model BarManagementSystem_v2.Models.GraduateApplication
+@{
+    Layout = null; // صفحة مخصصة للطباعة فقط
+}
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نموذج موافقة مدرب - @Model.ArabicName</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f8f9fa;
+            color: #000;
+        }
+
+        .document-container {
+            max-width: 21cm; /* عرض ورقة A4 */
+            min-height: 29.7cm; /* طول ورقة A4 */
+            margin: 20px auto;
+            background: #fff;
+            padding: 2cm;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        .header-line {
+            border-bottom: 3px double #000;
+            padding-bottom: 15px;
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            background-color: #f0f0f0;
+            padding: 8px 15px;
+            border-right: 4px solid #c5a059;
+            font-weight: 700;
+            margin-top: 25px;
+            margin-bottom: 15px;
+        }
+
+        .legal-text {
+            line-height: 2;
+            font-size: 1.1rem;
+            text-align: justify;
+        }
+
+        .data-row {
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .data-label {
+            font-weight: bold;
+            display: inline-block;
+            width: 150px;
+            color: #333;
+        }
+
+        .data-value {
+            font-weight: 700;
+            border-bottom: 1px dashed #999;
+            display: inline-block;
+            min-width: 250px;
+        }
+
+        /* 💡 إعدادات الطباعة الدقيقة 💡 */
+        @@media print {
+            body {
+                background-color: #fff;
+                margin: 0;
+                padding: 0;
+            }
+
+            .document-container {
+                box-shadow: none;
+                margin: 0;
+                padding: 0;
+                width: 100%;
+                min-height: auto;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            @@page {
+                size: A4 portrait;
+                margin: 1.5cm;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container text-center no-print mt-4 mb-3">
+        <button onclick="window.print()" class="btn btn-primary btn-lg fw-bold px-5 shadow-sm me-2">
+            <i class="bi bi-printer"></i> طباعة النموذج
+        </button>
+        <button onclick="window.close()" class="btn btn-secondary btn-lg fw-bold px-4">إغلاق</button>
+        <div class="alert alert-warning mt-3 d-inline-block text-start">
+            <strong>ملاحظة هامة:</strong> يرجى طباعة هذا النموذج، وتوقيعه من المحامي المشرف (وختمه بختم المكتب)، ثم إعادة تصويره ورفعه في البوابة.
+        </div>
+    </div>
+
+    <div class="document-container">
+
+        <div class="row header-line align-items-center">
+            <div class="col-4 text-center">
+                <img src="@Url.Content("~/Content/Images/logo.png")" alt="Logo" style="height: 100px;" onerror="this.style.display='none'">
+            </div>
+            <div class="col-8 text-end">
+                <h3 class="fw-bold mb-1">نقابة المحامين الفلسطينيين</h3>
+                <h5 class="text-muted mb-0">PALESTINIAN BAR ASSOCIATION</h5>
+                <h6 class="mt-2 fw-bold">لجنة شؤون المتدربين</h6>
+            </div>
+        </div>
+
+        <div class="text-center mb-4">
+            <h4 class="fw-bold text-decoration-underline" style="color: #c5a059;">نموذج موافقة محامي مزاول على التدريب</h4>
+        </div>
+
+        <div class="legal-text">
+            السيد/ة الأستاذ/ة رئيس لجنة التدريب الموقر،<br />
+            تحية الحق والعروبة وبعد،،،
+        </div>
+
+        <div class="section-title">أولاً: بيانات المحامي المدرب (المشرف)</div>
+        <div class="legal-text mb-3">
+            أقر أنا المحامي المزاول الموقع أدناه، بأنني أوافق على قبول الخريج المذكور في البند (ثانياً) للتدرب في مكتبي وتحت إشرافي المباشر، وأتعهد بتدريبه وفقاً لقانون تنظيم مهنة المحاماة والأنظمة الصادرة بمقتضاه، وأتحمل المسؤولية المهنية عن فترة تدريبه.
+        </div>
+
+        <div class="ps-3">
+            <div class="data-row">
+                <span class="data-label">اسم المحامي المدرب:</span>
+                <span class="data-value">@(Model.Supervisor?.ArabicName ?? "ــــــــــــــــــــــــــــــــــــــــــ")</span>
+            </div>
+            <div class="data-row">
+                <span class="data-label">رقم الهوية:</span>
+                <span class="data-value font-monospace">@(Model.Supervisor?.NationalIdNumber ?? "ــــــــــــــــــــــــــــــــــــــــــ")</span>
+            </div>
+            <div class="data-row">
+                <span class="data-label">رقم بطاقة المزاولة:</span>
+                <span class="data-value font-monospace">ــــــــــــــــــــــــــــــــــــــــــ</span>
+            </div>
+            <div class="data-row">
+                <span class="data-label">عنوان المكتب:</span>
+                <span class="data-value" style="min-width: 400px;">ــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــــ</span>
+            </div>
+        </div>
+
+        <div class="section-title">ثانياً: بيانات الخريج (المتدرب)</div>
+        <div class="ps-3">
+            <div class="data-row">
+                <span class="data-label">الاسم الرباعي:</span>
+                <span class="data-value">@Model.ArabicName</span>
+            </div>
+            <div class="data-row">
+                <span class="data-label">رقم الهوية:</span>
+                <span class="data-value font-monospace">@Model.NationalIdNumber</span>
+            </div>
+            <div class="data-row">
+                <span class="data-label">رقم الطلب (المرجع):</span>
+                <span class="data-value font-monospace">#@Model.Id.ToString("D5")</span>
+            </div>
+        </div>
+
+        <div class="section-title">ثالثاً: الإقرارات والتواقيع</div>
+        <div class="legal-text mb-5">
+            نقر نحن الموقعين أدناه (المحامي المدرب والخريج المتدرب) بصحة البيانات الواردة أعلاه، ونلتزم بكافة التعليمات والتعميمات الصادرة عن نقابة المحامين الفلسطينيين بخصوص شؤون التدريب.
+        </div>
+
+        <div class="row text-center mt-5 pt-3">
+            <div class="col-6">
+                <h6 class="fw-bold mb-5">توقيع الخريج (المتدرب)</h6>
+                <div class="border-bottom border-dark w-50 mx-auto mb-2"></div>
+                <div class="small">الاسم: @Model.ArabicName</div>
+            </div>
+            <div class="col-6">
+                <h6 class="fw-bold mb-5">توقيع وختم المحامي (المدرب)</h6>
+                <div class="border-bottom border-dark w-50 mx-auto mb-2"></div>
+                <div class="small">الاسم: @(Model.Supervisor?.ArabicName ?? "............................")</div>
+            </div>
+        </div>
+
+        <div class="mt-5 pt-4" style="border-top: 2px dashed #ccc;">
+            <h6 class="fw-bold text-center mb-4 text-muted">--- خاص بالاستخدام الرسمي لنقابة المحامين ---</h6>
+            <div class="row">
+                <div class="col-6">
+                    <div class="data-row"><span class="data-label">تاريخ الاستلام:</span> <span class="data-value" style="min-width: 150px;">___/___/202_</span></div>
+                    <div class="data-row"><span class="data-label">اسم الموظف المستلم:</span> <span class="data-value" style="min-width: 150px;">............................</span></div>
+                </div>
+                <div class="col-6 text-center">
+                    <h6 class="fw-bold mb-4">تصديق شؤون المتدربين</h6>
+                    <div style="width: 120px; height: 120px; border: 1px solid #ccc; border-radius: 50%; margin: 0 auto; display: flex; align-items: center; justify-content: center; color: #ccc;">
+                        ختم الدائرة
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // إظهار نافذة الطباعة تلقائياً عند فتح الصفحة (اختياري)
+        // window.onload = function() { window.print(); }
+    </script>
+</body>
+</html>

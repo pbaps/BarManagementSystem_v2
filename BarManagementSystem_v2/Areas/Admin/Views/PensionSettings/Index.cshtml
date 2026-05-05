@@ -1,0 +1,131 @@
+﻿@model BarManagementSystem_v2.Models.PensionSetting
+@{
+    ViewBag.Title = "لوحة تحكم معايير التقاعد";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm fw-bold">
+            <i class="bi bi-check-circle-fill me-2"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold text-dark mb-1"><i class="bi bi-bank2 text-primary me-2"></i> محرك قوانين التقاعد والمخصصات</h4>
+            <p class="text-muted small mb-0">تعديل الشروط والأرقام التي يعتمد عليها النظام في حساب المعاشات آلياً.</p>
+        </div>
+        <button type="button" onclick="$('#pensionForm').submit();" class="btn btn-primary btn-lg fw-bold shadow">
+            <i class="bi bi-save me-2"></i> حفظ واعتماد القوانين
+        </button>
+    </div>
+
+    @using (Html.BeginForm("Index", "PensionSettings", FormMethod.Post, new { id = "pensionForm" }))
+    {
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(m => m.Id)
+
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm h-100 rounded-4 border-top border-4 border-success">
+                    <div class="card-header bg-transparent py-3"><h6 class="fw-bold mb-0"><i class="bi bi-person-walking me-2 text-success"></i> التقاعد الطبيعي</h6></div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            @Html.LabelFor(m => m.NormalRetirementMinAge, new { @class = "form-label fw-bold" })
+                            <div class="input-group">
+                                @Html.EditorFor(m => m.NormalRetirementMinAge, new { htmlAttributes = new { @class = "form-control fw-bold text-center" } })
+                                <span class="input-group-text bg-light">عاماً</span>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            @Html.LabelFor(m => m.NormalRetirementMinYears, new { @class = "form-label fw-bold" })
+                            <div class="input-group">
+                                @Html.EditorFor(m => m.NormalRetirementMinYears, new { htmlAttributes = new { @class = "form-control fw-bold text-center" } })
+                                <span class="input-group-text bg-light">سنة مزاولة</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm h-100 rounded-4 border-top border-4 border-warning">
+                    <div class="card-header bg-transparent py-3"><h6 class="fw-bold mb-0"><i class="bi bi-heart-pulse-fill me-2 text-warning"></i> التقاعد الطبي (المرضي)</h6></div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            @Html.LabelFor(m => m.MedicalRetirementMinAge, new { @class = "form-label fw-bold" })
+                            <div class="input-group">
+                                @Html.EditorFor(m => m.MedicalRetirementMinAge, new { htmlAttributes = new { @class = "form-control fw-bold text-center" } })
+                                <span class="input-group-text bg-light">عاماً</span>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            @Html.LabelFor(m => m.MedicalRetirementMinYears, new { @class = "form-label fw-bold" })
+                            <div class="input-group">
+                                @Html.EditorFor(m => m.MedicalRetirementMinYears, new { htmlAttributes = new { @class = "form-control fw-bold text-center" } })
+                                <span class="input-group-text bg-light">سنة مزاولة</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm h-100 rounded-4 border-top border-4 border-primary">
+                    <div class="card-header bg-transparent py-3"><h6 class="fw-bold mb-0"><i class="bi bi-cash-coin me-2 text-primary"></i> المعادلات المالية وصرف الوفاة</h6></div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            @Html.LabelFor(m => m.PensionAmountPerYear, new { @class = "form-label fw-bold" })
+                            <div class="input-group">
+                                @Html.EditorFor(m => m.PensionAmountPerYear, new { htmlAttributes = new { @class = "form-control fw-bold text-center text-primary fs-5" } })
+                                <span class="input-group-text bg-light">دينار</span>
+                            </div>
+                            <small class="text-muted">مبلغ الراتب = (المبلغ هنا × سنوات المزاولة)</small>
+                        </div>
+                        <hr />
+                        <div class="mb-3">
+                            @Html.LabelFor(m => m.DeceasedRetirementMinYears, new { @class = "form-label fw-bold" })
+                            <div class="input-group">
+                                @Html.EditorFor(m => m.DeceasedRetirementMinYears, new { htmlAttributes = new { @class = "form-control fw-bold text-center" } })
+                                <span class="input-group-text bg-light">سنة مزاولة</span>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            @Html.LabelFor(m => m.ActiveZamalhAmount, new { @class = "form-label fw-bold" })
+                            <div class="input-group">
+                                @Html.EditorFor(m => m.ActiveZamalhAmount, new { htmlAttributes = new { @class = "form-control fw-bold text-center" } })
+                                <span class="input-group-text bg-light">دينار</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12">
+                <div class="card border-danger bg-danger bg-opacity-10 shadow-sm rounded-4">
+                    <div class="card-body p-4 row align-items-center">
+                        <div class="col-md-3 border-end border-danger">
+                            <h6 class="fw-bold text-danger mb-2"><i class="bi bi-exclamation-triangle-fill me-2"></i> الطوارئ والأزمات</h6>
+                            <p class="small text-dark mb-0">يمكن للمجلس إقرار نسبة خصم موحدة على جميع الرواتب في الظروف الاستثنائية.</p>
+                        </div>
+                        <div class="col-md-3 px-4">
+                            @Html.LabelFor(m => m.GlobalEmergencyDiscountRate, new { @class = "form-label fw-bold text-danger" })
+                            <div class="input-group">
+                                @Html.EditorFor(m => m.GlobalEmergencyDiscountRate, new { htmlAttributes = new { @class = "form-control fw-bold text-center border-danger", type = "number", step = "0.1" } })
+                                <span class="input-group-text bg-danger text-white border-danger">% خصم</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6 px-4">
+                            @Html.LabelFor(m => m.EmergencyNotes, new { @class = "form-label fw-bold text-danger" })
+                            @Html.TextAreaFor(m => m.EmergencyNotes, new { @class = "form-control border-danger", rows = "2", placeholder = "اكتب هنا قرار المجلس ومبررات الخصم العام ليظهر في كشوفات الرواتب..." })
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

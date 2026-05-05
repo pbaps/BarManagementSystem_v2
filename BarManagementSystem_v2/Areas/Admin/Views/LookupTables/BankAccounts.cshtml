@@ -1,0 +1,51 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.BankAccount>
+@{ ViewBag.Title = "الحسابات البنكية"; Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml"; }
+
+<div class="container-fluid pt-4 px-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="mb-0 text-success fw-bold"><i class="bi bi-bank me-2"></i> @ViewBag.Title</h4>
+        <button class="btn btn-success fw-bold shadow-sm" onclick="openModal(0,'','','','',@Html.Raw("null"),@Html.Raw("null"),true)"><i class="bi bi-plus-circle me-1"></i> إضافة حساب بنكي</button>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th class="ps-4">البنك / الحساب</th><th>رقم الحساب / IBAN</th><th>العملة</th><th>الحالة</th><th class="text-end pe-4">الإجراء</th></tr></thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="ps-4"><div class="fw-bold text-dark">@item.BankName</div><div class="small text-muted">@item.AccountName</div></td>
+                        <td class="font-monospace"><div class="fw-bold">@item.AccountNumber</div><div style="font-size:0.75rem" class="text-muted">IBAN: @item.Iban</div></td>
+                        <td><span class="badge bg-light text-dark border">@(item.Currency?.Name ?? "-")</span></td>
+                        <td>@(item.IsActive ? Html.Raw("<span class='badge bg-success'>فعال</span>") : Html.Raw("<span class='badge bg-danger'>معطل</span>"))</td>
+                        <td class="text-end pe-4"><button class="btn btn-sm btn-outline-primary" onclick="openModal(@item.Id,'@item.BankName','@item.AccountName','@item.AccountNumber','@item.Iban',@item.CurrencyId,@item.RelatedAccountId,@item.IsActive.ToString().ToLower())"><i class="bi bi-pencil-square"></i> تعديل</button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="dataModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-success text-white"><h5 class="modal-title fw-bold">بيانات الحساب البنكي</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+            @using (Html.BeginForm("SaveBankAccount", "LookupTables", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="Id" name="Id" value="0" />
+                <div class="modal-body p-4 row g-3">
+                    <div class="col-md-6"><label class="fw-bold">اسم البنك</label><input type="text" id="BankName" name="BankName" class="form-control" required /></div>
+                    <div class="col-md-6"><label class="fw-bold">اسم الحساب (للتوضيح)</label><input type="text" id="AccountName" name="AccountName" class="form-control" required /></div>
+                    <div class="col-md-6"><label class="fw-bold">رقم الحساب</label><input type="text" id="AccountNumber" name="AccountNumber" class="form-control font-monospace" required /></div>
+                    <div class="col-md-6"><label class="fw-bold">الآيبان IBAN</label><input type="text" id="Iban" name="Iban" class="form-control font-monospace text-uppercase" /></div>
+                    <div class="col-md-6"><label class="fw-bold">العملة</label>@Html.DropDownList("CurrencyId", null, "اختر...", new { @class = "form-select", id = "CurrencyId", required = "required" })</div>
+                    <div class="col-md-6"><label class="fw-bold">حساب الأستاذ (المحاسبة)</label>@Html.DropDownList("RelatedAccountId", null, "اختر حساب الأستاذ...", new { @class = "form-select", id = "RelatedAccountId" })</div>
+                    <div class="col-12 mt-3"><div class="form-check form-switch"><input type="checkbox" id="IsActive" name="IsActive" value="true" class="form-check-input"><label class="fw-bold ms-2">تفعيل الحساب ليظهر في الشاشات المالية</label></div></div>
+                </div>
+                <div class="modal-footer bg-light"><button type="submit" class="btn btn-success fw-bold px-5">حفظ التعديلات</button></div>
+            }
+        </div>
+    </div>
+</div>
+<script>function openModal(id, bName, aName, aNum, iban, currId, relId, isActive) { document.getElementById('Id').value = id; document.getElementById('BankName').value = bName; document.getElementById('AccountName').value = aName; document.getElementById('AccountNumber').value = aNum; document.getElementById('Iban').value = iban; document.getElementById('CurrencyId').value = currId || ''; document.getElementById('RelatedAccountId').value = relId || ''; document.getElementById('IsActive').checked = isActive; new bootstrap.Modal(document.getElementById('dataModal')).show(); }</script>

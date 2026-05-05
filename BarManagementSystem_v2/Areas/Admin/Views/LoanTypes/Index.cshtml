@@ -1,0 +1,60 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.LoanType>
+@{
+    ViewBag.Title = "إعدادات أنواع القروض";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="mb-1 text-primary fw-bold"><i class="bi bi-gear-fill me-2"></i> @ViewBag.Title</h4>
+            <p class="text-muted small mb-0">إدارة أنواع القروض والحدود القصوى للصرف والجدولة.</p>
+        </div>
+        <a href="@Url.Action("Create")" class="btn btn-primary fw-bold shadow-sm">
+            <i class="bi bi-plus-circle me-1"></i> إضافة نوع قرض
+        </a>
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle text-center mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>النوع</th>
+                            <th>الحد الأقصى للمبلغ</th>
+                            <th>أقصى عدد أقساط</th>
+                            <th>الحساب البنكي المرتبط</th>
+                            <th>الحالة</th>
+                            <th>تعديل</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="fw-bold text-primary">@item.Name</td>
+                                <td class="font-monospace fw-bold">@item.MaxAmount.ToString("N0")</td>
+                                <td>@item.MaxInstallments أشهر</td>
+                                <td><small>@item.BankAccount.BankName (@item.BankAccount.AccountNumber)</small></td>
+                                <td>
+                                    @if (item.IsActive)
+                                    {<span class="badge bg-success">فعال</span> }
+                                    else
+                                    { <span class="badge bg-danger">معطل</span>}
+                                </td>
+                                <td>
+                                    <a href="@Url.Action("Edit", new { id = item.Id })" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil-square"></i></a>
+                                </td>
+                            </tr>
+                        }
+                        @if (!Model.Any())
+                        {
+                            <tr><td colspan="6" class="text-center py-4 text-muted fw-bold">لا يوجد أنواع قروض مسجلة.</td></tr>
+}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,107 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.TrialBalanceReportViewModel
+@{
+    ViewBag.Title = "ميزان المراجعة";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <title>ميزان المراجعة - نقابة المحامين</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Cairo', sans-serif; background-color: #525659; font-size: 13px; margin: 0; }
+        .print-toolbar { background-color: #f8f9fa; padding: 15px; border-bottom: 2px solid #dee2e6; position: sticky; top: 0; z-index: 1000; text-align: center; }
+        .a4-page { width: 210mm; min-height: 297mm; background: white; margin: 20mm auto; padding: 15mm; box-shadow: 0 0 10px rgba(0,0,0,0.3); }
+        .pba-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #d32f2f; padding-bottom: 10px; margin-bottom: 20px; }
+        .table-custom th { background-color: #f0f0f0 !important; font-weight: 700; text-align: center; vertical-align: middle; }
+        .table-custom td { text-align: center; vertical-align: middle; }
+        .totals-row { background-color: #e9ecef !important; font-weight: bold; font-size: 14px; border-top: 2px solid #000; }
+        @@media print {
+            body { background-color: white; }
+            .a4-page { margin: 0; box-shadow: none; border: none; width: 100%; }
+            .print-toolbar { display: none !important; }
+            * { -webkit-print-color-adjust: exact !important; color-adjust: exact !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="print-toolbar">
+        <form method="get" action="@Url.Action("TrialBalance")" class="d-inline-flex gap-2 align-items-end justify-content-center">
+            <div>
+                <label class="form-label fw-bold small mb-1">من تاريخ</label>
+                <input type="date" name="fromDate" class="form-control form-control-sm" value="@(Model.FromDate?.ToString("yyyy-MM-dd"))" />
+            </div>
+            <div>
+                <label class="form-label fw-bold small mb-1">إلى تاريخ</label>
+                <input type="date" name="toDate" class="form-control form-control-sm" value="@(Model.ToDate?.ToString("yyyy-MM-dd"))" />
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm fw-bold"><i class="bi bi-funnel"></i> تحديث التقرير</button>
+            <button type="button" onclick="window.print()" class="btn btn-success btn-sm fw-bold"><i class="bi bi-printer"></i> طباعة A4</button>
+        </form>
+    </div>
+
+    <div class="a4-page">
+        <div class="pba-header">
+            <div style="font-weight: bold; color: #d32f2f;">تاريخ الطباعة: @DateTime.Now.ToString("yyyy/MM/dd")</div>
+            <div class="text-center flex-grow-1">
+                <h3 style="font-weight: 800; margin: 0; font-size: 22px;">نقابة المحامين الفلسطينيين</h3>
+                <h5 style="font-weight: 700; margin: 0; font-size: 16px;">ميزان المراجعة بالمجاميع والأرصدة</h5>
+            </div>
+            <div><img src="~/Content/images/logo.png" style="width: 70px;" alt="Logo"></div>
+        </div>
+
+        <div class="text-center mb-3 fw-bold">
+            الفترة: من (@(Model.FromDate?.ToString("yyyy/MM/dd") ?? "بداية التأسيس")) إلى (@(Model.ToDate?.ToString("yyyy/MM/dd") ?? "اليوم"))
+        </div>
+
+        <table class="table table-bordered border-dark table-custom">
+            <thead>
+                <tr>
+                    <th rowspan="2" style="width: 12%">رقم الحساب</th>
+                    <th rowspan="2" style="width: 32%">اسم الحساب</th>
+                    <th colspan="2">المجاميع (الحركات)</th>
+                    <th colspan="2">الأرصدة (الختامية)</th>
+                </tr>
+                <tr>
+                    <th style="width: 14%">مدين (₪)</th>
+                    <th style="width: 14%">دائن (₪)</th>
+                    <th style="width: 14%">مدين (₪)</th>
+                    <th style="width: 14%">دائن (₪)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td class="fw-bold text-primary">@item.AccountCode</td>
+                        <td class="text-start fw-bold">@item.AccountName</td>
+                        <td class="font-monospace text-success">@(item.TotalDebit > 0 ? item.TotalDebit.ToString("N2") : "-")</td>
+                        <td class="font-monospace text-danger">@(item.TotalCredit > 0 ? item.TotalCredit.ToString("N2") : "-")</td>
+                        <td class="font-monospace text-success fw-bold">@(item.BalanceDebit > 0 ? item.BalanceDebit.ToString("N2") : "-")</td>
+                        <td class="font-monospace text-danger fw-bold">@(item.BalanceCredit > 0 ? item.BalanceCredit.ToString("N2") : "-")</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr class="totals-row">
+                    <td colspan="2" class="text-start pe-3">الإجماليات الكلية (يجب أن تتطابق):</td>
+                    <td class="font-monospace text-success fs-6">@Model.GrandTotalDebit.ToString("N2")</td>
+                    <td class="font-monospace text-danger fs-6">@Model.GrandTotalCredit.ToString("N2")</td>
+                    <td class="font-monospace text-success fs-6 border-end-0">@Model.GrandBalanceDebit.ToString("N2")</td>
+                    <td class="font-monospace text-danger fs-6 border-start-0">@Model.GrandBalanceCredit.ToString("N2")</td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <div class="d-flex justify-content-between text-center fw-bold mt-5 pt-5">
+            <div style="width: 30%; border-top: 1px dotted #000; padding-top: 5px;">المحاسب المختص</div>
+            <div style="width: 30%; border-top: 1px dotted #000; padding-top: 5px;">المدير المالي</div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,120 @@
+﻿@model BarManagementSystem_v2.ViewModels.GraduateApplicationViewModel
+
+@{
+    ViewBag.Title = "تسجيل طلب خريج جديد";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="mb-0 fw-bold text-primary"><i class="bi bi-person-plus-fill me-2"></i> @ViewBag.Title</h4>
+        <a href="@Url.Action("Index")" class="btn btn-secondary shadow-sm"><i class="bi bi-arrow-right me-1"></i> العودة للقائمة</a>
+    </div>
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger shadow-sm">@TempData["ErrorMessage"]</div>
+    }
+    @if (TempData["InfoMessage"] != null)
+    {
+        <div class="alert alert-info shadow-sm">@TempData["InfoMessage"]</div>
+    }
+
+    @using (Html.BeginForm("Create", "GraduateApplications", new { area = "Admin" }, FormMethod.Post, new { enctype = "multipart/form-data" }))
+    {
+        @Html.AntiForgeryToken()
+
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white fw-bold py-3"><i class="bi bi-card-text me-2 text-primary"></i> البيانات الأساسية</div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">الاسم الرباعي (عربي) <span class="text-danger">*</span></label>
+                                @Html.EditorFor(m => m.ArabicName, new { htmlAttributes = new { @class = "form-control", required = "required" } })
+                                @Html.ValidationMessageFor(m => m.ArabicName, "", new { @class = "text-danger small" })
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">الاسم (إنجليزي)</label>
+                                @Html.EditorFor(m => m.EnglishName, new { htmlAttributes = new { @class = "form-control" } })
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">رقم الهوية <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    @Html.DropDownListFor(m => m.NationalIdTypeId, Model.NationalIdTypes, new { @class = "form-select", style = "max-width: 120px;" })
+                                    @Html.EditorFor(m => m.NationalIdNumber, new { htmlAttributes = new { @class = "form-control font-monospace", required = "required" } })
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">الجنسية <span class="text-danger">*</span></label>
+                                @Html.DropDownListFor(m => m.Nationality, Model.Countries, "--- اختر ---", new { @class = "form-select", required = "required" })
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">تاريخ الميلاد <span class="text-danger">*</span></label>
+                                @Html.TextBoxFor(m => m.BirthDate, "{0:yyyy-MM-dd}", new { @class = "form-control font-monospace", type = "date", required = "required" })
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">مكان الميلاد</label>
+                                @Html.EditorFor(m => m.BirthPlace, new { htmlAttributes = new { @class = "form-control" } })
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">الجنس <span class="text-danger">*</span></label>
+                                @Html.DropDownListFor(m => m.GenderId, Model.Genders, "--- اختر ---", new { @class = "form-select", required = "required" })
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-white fw-bold py-3"><i class="bi bi-geo-alt me-2 text-primary"></i> بيانات الاتصال</div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">المحافظة <span class="text-danger">*</span></label>
+                                @Html.DropDownListFor(m => m.ContactInfo.Governorate, Model.Governorates, "--- اختر ---", new { @class = "form-select", required = "required" })
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">المدينة</label>
+                                @Html.EditorFor(m => m.ContactInfo.City, new { htmlAttributes = new { @class = "form-control" } })
+                            </div>
+                            <div class="col-md-12">
+                                <label class="form-label fw-bold">الشارع / التفاصيل</label>
+                                @Html.EditorFor(m => m.ContactInfo.Street, new { htmlAttributes = new { @class = "form-control" } })
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">رقم الجوال <span class="text-danger">*</span></label>
+                                @Html.EditorFor(m => m.ContactInfo.MobileNumber, new { htmlAttributes = new { @class = "form-control font-monospace", required = "required" } })
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">البريد الإلكتروني</label>
+                                @Html.EditorFor(m => m.ContactInfo.Email, new { htmlAttributes = new { @class = "form-control font-monospace", type = "email" } })
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card shadow-sm border-0 mb-4 text-center">
+                    <div class="card-body">
+                        <img id="photoPreview" src="https://placehold.co/150x150/f8f9fa/6c757d?text=الصورة" class="img-thumbnail rounded-circle mb-3 shadow-sm" style="width: 150px; height: 150px; object-fit: cover;">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">الصورة الشخصية</label>
+                            <input type="file" name="PersonalPhotoFile" class="form-control form-control-sm" accept="image/*" onchange="document.getElementById('photoPreview').src = window.URL.createObjectURL(this.files[0])" />
+                        </div>
+                        <hr />
+                        <div class="mb-3 text-start">
+                            <label class="form-label fw-bold">حالة الطلب الافتراضية</label>
+                            @Html.DropDownListFor(m => m.ApplicationStatusId, Model.ApplicationStatuses, new { @class = "form-select bg-light fw-bold" })
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-primary btn-lg fw-bold shadow"><i class="bi bi-save me-2"></i> حفظ الطلب والانتقال للتفاصيل</button>
+                </div>
+            </div>
+        </div>
+    }
+</div>

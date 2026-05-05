@@ -1,0 +1,64 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.AssignCommitteeViewModel
+@{
+    ViewBag.Title = "تعيين لجنة مناقشة للبحث";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="text-primary fw-bold"><i class="bi bi-people-fill me-2"></i> @ViewBag.Title</h4>
+        <a href="@Url.Action("Details", new { id = Model.ResearchId })" class="btn btn-outline-secondary fw-bold shadow-sm">
+            <i class="bi bi-arrow-right me-1"></i> عودة لتفاصيل البحث
+        </a>
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-4" style="max-width: 700px; margin: 0 auto;">
+        <div class="card-body p-4">
+
+            <div class="bg-light p-3 rounded mb-4 border">
+                <h6 class="text-muted small mb-1">عنوان البحث:</h6>
+                <h5 class="text-dark fw-bold mb-2">@Model.ResearchTitle</h5>
+                <h6 class="text-muted small mb-1">اسم المتدرب:</h6>
+                <h6 class="text-primary fw-bold mb-0">@Model.TraineeName</h6>
+            </div>
+
+            @using (Html.BeginForm())
+            {
+                @Html.AntiForgeryToken()
+                @Html.HiddenFor(model => model.ResearchId)
+                @Html.HiddenFor(model => model.ResearchTitle)
+                @Html.HiddenFor(model => model.TraineeName)
+
+                @Html.ValidationSummary(true, "", new { @class = "text-danger mb-3 fw-bold" })
+
+                <div class="mb-4">
+                    @Html.LabelFor(model => model.SelectedCommitteeId, htmlAttributes: new { @class = "form-label fw-bold" }) <span class="text-danger">*</span>
+                    @Html.DropDownListFor(model => model.SelectedCommitteeId, Model.AvailableCommittees, "--- اختر لجنة المناقشة من اللجان الفعالة ---", new { @class = "form-select form-select-lg select2" })
+                    @Html.ValidationMessageFor(model => model.SelectedCommitteeId, "", new { @class = "text-danger small" })
+                </div>
+
+                <div class="mb-4">
+                    @Html.LabelFor(model => model.FormationDate, htmlAttributes: new { @class = "form-label fw-bold" })
+                    <input type="date" name="FormationDate" class="form-control text-start font-monospace" value="@Model.FormationDate.ToString("yyyy-MM-dd")" required />
+                    @Html.ValidationMessageFor(model => model.FormationDate, "", new { @class = "text-danger small" })
+                </div>
+
+                <hr class="my-4 text-muted" />
+                <div class="text-end">
+                    <button type="submit" class="btn btn-primary fw-bold px-5 shadow-sm">
+                        <i class="bi bi-check-circle me-1"></i> اعتماد اللجنة
+                    </button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @Scripts.Render("~/bundles/jqueryval")
+    <script>
+        $(document).ready(function() {
+            $('.select2').select2({ theme: "bootstrap-5", width: '100%', dir: "rtl" });
+        });
+    </script>
+}

@@ -1,0 +1,42 @@
+﻿@model BarManagementSystem_v2.Areas.Members.ViewModels.RegisterViewModel
+@{
+    ViewBag.Title = "تسجيل حساب جديد";
+    Layout = "~/Areas/Members/Views/Shared/_LayoutLogin.cshtml";
+}
+
+<div class="register-box">
+    <div class="text-center mb-4">
+        <h3 class="fw-bold text-primary">تسجيل حساب متدرب جديد</h3>
+        <p class="text-muted">للناجحين في امتحان القبول والحاصلين على استثناء</p>
+    </div>
+
+    @using (Html.BeginForm("Register", "Account", FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+
+        @Html.ValidationSummary(true, "", new { @class = "alert alert-danger" })
+
+        <div class="mb-3">
+            <label class="form-label">رقم الهوية</label>
+            @Html.TextBoxFor(m => m.NationalIdNumber, new { @class = "form-control", placeholder = "أدخل رقم الهوية", autocomplete = "off" })
+            @Html.ValidationMessageFor(m => m.NationalIdNumber, "", new { @class = "text-danger small" })
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">كلمة المرور</label>
+            @Html.PasswordFor(m => m.Password, new { @class = "form-control", placeholder = "******" })
+            @Html.ValidationMessageFor(m => m.Password, "", new { @class = "text-danger small" })
+        </div>
+
+        <div class="mb-4">
+            <label class="form-label">تأكيد كلمة المرور</label>
+            @Html.PasswordFor(m => m.ConfirmPassword, new { @class = "form-control", placeholder = "******" })
+            @Html.ValidationMessageFor(m => m.ConfirmPassword, "", new { @class = "text-danger small" })
+        </div>
+
+        <div class="d-grid gap-2">
+            <button type="submit" class="btn btn-primary fw-bold py-2">إنشاء الحساب</button>
+            <a href="@Url.Action("Login")" class="btn btn-outline-secondary">لدي حساب بالفعل (تسجيل دخول)</a>
+        </div>
+    }
+</div>

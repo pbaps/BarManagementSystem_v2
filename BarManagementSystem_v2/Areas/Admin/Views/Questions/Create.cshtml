@@ -1,0 +1,243 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.QuestionViewModel
+
+@{
+    ViewBag.Title = "محرر الأسئلة";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    /* تخصيصات خاصة لهذه الصفحة */
+    .editor-container {
+        background: #fff;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 0 40px rgba(0,0,0,0.05);
+        min-height: 80vh;
+    }
+
+    .info-panel {
+        background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        color: white;
+        position: relative;
+    }
+
+        .info-panel::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 100%;
+            height: 5px;
+            background: var(--gold-accent);
+        }
+
+    .form-panel {
+        padding: 40px;
+    }
+
+    /* تحسين شكل حقل النص */
+    .question-textarea {
+        border: 2px solid #f1f5f9;
+        background-color: #f8fafc;
+        border-radius: 12px;
+        padding: 20px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        transition: all 0.3s;
+    }
+
+        .question-textarea:focus {
+            background-color: #fff;
+            border-color: var(--gold-accent);
+            box-shadow: 0 0 0 4px rgba(197, 160, 89, 0.1);
+        }
+
+    /* بطاقات الاختيار للصح والخطأ */
+    .selection-card {
+        cursor: pointer;
+        transition: all 0.2s;
+        border: 2px solid transparent;
+    }
+
+        .selection-card:hover {
+            transform: translateY(-3px);
+        }
+
+    .selection-input:checked + .selection-card.success-card {
+        background-color: #d1fae5;
+        border-color: #10b981;
+        color: #065f46;
+    }
+
+    .selection-input:checked + .selection-card.danger-card {
+        background-color: #fee2e2;
+        border-color: #ef4444;
+        color: #991b1b;
+    }
+
+    /* ترقيم الخيارات */
+    .option-counter {
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f1f5f9;
+        border-radius: 8px;
+        font-weight: bold;
+        color: #64748b;
+    }
+</style>
+
+<div class="container-fluid py-4">
+    <div class="editor-container row g-0">
+
+        <div class="col-lg-4 info-panel p-5 d-flex flex-column justify-content-between">
+            <div>
+                <h6 class="text-warning text-uppercase letter-spacing-2 mb-4">
+                    <i class="bi bi-layers-half me-2"></i> بنك الأسئلة
+                </h6>
+                <h2 class="fw-bold mb-4">إضافة سؤال جديد</h2>
+
+                <div class="bg-white bg-opacity-10 p-4 rounded-3 mb-4 border border-white border-opacity-10">
+                    <label class="text-white-50 small mb-1">الامتحان الحالي</label>
+                    <div class="fs-5 fw-bold text-white">@Model.ExamTitle</div>
+                </div>
+
+                <div class="d-flex align-items-center gap-3 text-white-50">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-hash fs-4 me-2 text-warning"></i>
+                        <span class="small">تأكد من صياغة السؤال لغوياً</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center mt-5">
+                <img src="https://cdn-icons-png.flaticon.com/512/7480/7480806.png" alt="Question" style="width: 150px; opacity: 0.8; filter: grayscale(100%);">
+                <p class="mt-3 small text-white-50">الجودة في الأسئلة تعني دقة في النتائج</p>
+            </div>
+        </div>
+
+        <div class="col-lg-8 form-panel bg-white">
+            @using (Html.BeginForm("Create", "Questions", FormMethod.Post, new { id = "questionForm" }))
+            {
+                @Html.AntiForgeryToken()
+                @Html.HiddenFor(m => m.ExamId)
+                @Html.HiddenFor(m => m.ExamTitle)
+
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h5 class="fw-bold text-dark mb-0">بيانات السؤال</h5>
+                    <a href="@Url.Action("Index", new { examId = Model.ExamId })" class="btn btn-light rounded-pill px-4 text-muted border">
+                        <i class="bi bi-x-lg"></i> إلغاء
+                    </a>
+                </div>
+
+                <div class="row mb-4">
+                    <div class="col-md-8">
+                        <label class="form-label text-muted small fw-bold">نوع السؤال</label>
+                        @Html.DropDownListFor(m => m.QuestionTypeId, Model.QuestionTypes, " اختر نوع السؤال ...", new { @class = "form-select form-select-lg border-2", id = "questionTypeSelect" })
+                        @Html.ValidationMessageFor(m => m.QuestionTypeId, "", new { @class = "text-danger small" })
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small fw-bold">الدرجة</label>
+                        <div class="input-group input-group-lg">
+                            @Html.TextBoxFor(m => m.Points, new { @class = "form-control border-2 text-center fw-bold", type = "number", step = "0.5", min = "0.5" })
+                            <span class="input-group-text bg-light border-2 fw-bold text-muted">pts</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-5">
+                    <label class="form-label text-muted small fw-bold">نص السؤال</label>
+                    @Html.TextAreaFor(m => m.QuestionText, new { @class = "form-control question-textarea", rows = "3", placeholder = "أدخل نص السؤال هنا..." })
+                    @Html.ValidationMessageFor(m => m.QuestionText, "", new { @class = "text-danger small" })
+                </div>
+
+                <div id="trueFalseSection" style="display:none;" class="animate__animated animate__fadeIn">
+                    <h6 class="fw-bold text-dark mb-3 border-bottom pb-2">الإجابة الصحيحة</h6>
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label class="w-100 cursor-pointer">
+                                @Html.RadioButtonFor(m => m.TrueFalseAnswer, true, new { @class = "d-none selection-input" })
+                                <span class="d-block card p-4 text-center selection-card success-card bg-light border-0">
+                                    <i class="bi bi-check-circle-fill fs-1 mb-2 text-success opacity-50 d-block"></i>
+                                    <span class="fw-bold mb-0 fs-5 d-block">صح (True)</span>
+                                </span>
+                            </label>
+                        </div>
+                        <div class="col-6">
+                            <label class="w-100 cursor-pointer">
+                                @Html.RadioButtonFor(m => m.TrueFalseAnswer, false, new { @class = "d-none selection-input" })
+                                <span class="d-block card p-4 text-center selection-card danger-card bg-light border-0">
+                                    <i class="bi bi-x-circle-fill fs-1 mb-2 text-danger opacity-50 d-block"></i>
+                                    <span class="fw-bold mb-0 fs-5 d-block">خطأ (False)</span>
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="multipleChoiceSection" style="display:none;" class="animate__animated animate__fadeIn">
+                    <h6 class="fw-bold text-dark mb-3 border-bottom pb-2 d-flex justify-content-between">
+                        <span>خيارات الإجابة</span>
+                        <span class="badge bg-primary bg-opacity-10 text-primary">حدد الإجابة الصحيحة</span>
+                    </h6>
+
+                    @for (int i = 0; i < 4; i++)
+                    {
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="option-counter me-3">@(i + 1)</div>
+                            <div class="flex-grow-1 position-relative">
+                                @Html.TextBoxFor(m => m.Answers[i].AnswerText, new { @class = "form-control form-control-lg bg-light border-0 ps-3", placeholder = "نص الخيار..." })
+                                <div class="position-absolute top-50 end-0 translate-middle-y me-2">
+                                    <div class="form-check">
+                                        @Html.RadioButtonFor(m => m.CorrectAnswerIndex, i, new { @class = "form-check-input fs-5", style = "cursor:pointer;", title = "هذه هي الإجابة الصحيحة" })
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <div id="essaySection" style="display:none;" class="animate__animated animate__fadeIn">
+                    <div class="alert alert-warning border-0 bg-warning bg-opacity-10 text-dark d-flex align-items-center p-4 rounded-3">
+                        <i class="bi bi-pencil-square fs-1 me-3 text-warning"></i>
+                        <div>
+                            <h5 class="fw-bold">سؤال مقالي</h5>
+                            <p class="mb-0">سيتمكن الطالب من كتابة نص حر. التصحيح يتم يدوياً من لوحة التحكم.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-5 pt-3 border-top">
+                    <button type="submit" class="btn btn-primary w-100 py-3 fw-bold fs-5 shadow-sm rounded-3">
+                        <i class="bi bi-plus-lg me-2"></i> إضافة السؤال للقائمة
+                    </button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            function toggleSections() {
+                var selectedText = $("#questionTypeSelect option:selected").text();
+
+                $("#multipleChoiceSection, #trueFalseSection, #essaySection").hide();
+
+                if (selectedText.includes("اختيار") || selectedText.includes("متعدد")) {
+                    $("#multipleChoiceSection").show();
+                } else if (selectedText.includes("صواب") || selectedText.includes("صح")) {
+                    $("#trueFalseSection").show();
+                } else if (selectedText.includes("مقالي")) {
+                    $("#essaySection").show();
+                }
+            }
+
+            $("#questionTypeSelect").change(toggleSections);
+            toggleSections();
+        });
+    </script>
+}

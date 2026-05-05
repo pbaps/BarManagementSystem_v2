@@ -1,0 +1,66 @@
+﻿@model BarManagementSystem_v2.Models.GraduateApplication
+@{
+    Layout = null; // صفحة للطباعة فقط
+    DateTime issueDate = ViewBag.IssueDate ?? DateTime.Now;
+
+    // استخدام API مجاني وسريع لتوليد الـ QR Code للصورة
+    string qrCodeUrl = $"https://api.qrserver.com/v1/create-qr-code/?size=150x150&data={HttpUtility.UrlEncode(ViewBag.VerificationUrl)}";
+}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <title>شهادة مزاولة رقمية - @Model.ArabicName</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css">
+    <style>
+        body { font-family: 'Cairo', sans-serif; background: #e9ecef; padding: 40px; display: flex; justify-content: center; }
+        .certificate-card { background: #fff; width: 800px; padding: 50px; border-radius: 15px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); position: relative; border: 1px solid #dee2e6; }
+        .gold-border { border: 4px double #c5a059; padding: 40px; border-radius: 10px; height: 100%; }
+        .qr-box { position: absolute; bottom: 60px; left: 60px; text-align: center; }
+        .header-title { color: #0f172a; font-weight: 900; }
+        @@media print {
+            body { padding: 0; background: #fff; }
+            .no-print { display: none !important; }
+            .certificate-card { box-shadow: none; border: none; width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="position-fixed top-0 end-0 p-4 no-print">
+        <button onclick="window.print()" class="btn btn-primary btn-lg shadow fw-bold rounded-pill"><i class="bi bi-printer"></i> طباعة الشهادة</button>
+        <a href="@Url.Action("Index")" class="btn btn-dark btn-lg shadow fw-bold rounded-pill ms-2">العودة للوحة</a>
+    </div>
+
+    <div class="certificate-card">
+        <div class="gold-border text-center">
+            <h2 class="header-title mb-1">نقابة المحامين الفلسطينيين</h2>
+            <h5 class="text-muted fw-bold mb-5">Palestinian Bar Association</h5>
+
+            <h1 class="fw-bolder mb-5" style="color: #c5a059; text-decoration: underline;">شـهـادة مـزاولـة مـهـنـة إلكـتـرونـيـة</h1>
+
+            <div class="fs-4 lh-lg text-dark mb-5 text-start px-4">
+                <p>تشهد نقابة المحامين بأن الأستاذ/ة: <strong class="text-primary fs-3">@Model.ArabicName</strong></p>
+                <p>والحامل/ة لهوية رقم: <strong class="font-monospace">@Model.NationalIdNumber</strong></p>
+                <p>مقيد/ة في سجل المحامين المزاولين، ويحق له/ها الترافع أمام كافة المحاكم النظامية والشرعية والدوائر الرسمية.</p>
+                <p>تاريخ بدء المزاولة: <strong class="font-monospace text-primary">@(Model.PracticeStartDate?.ToString("yyyy/MM/dd"))</strong></p>
+            </div>
+
+            <div class="qr-box">
+                <img src="@qrCodeUrl" alt="QR Code" class="border p-1 rounded bg-white shadow-sm mb-2" />
+                <div class="small text-muted fw-bold" style="font-size: 0.7rem;">امسح الرمز للتحقق<br>من صحة الشهادة</div>
+            </div>
+
+            <div class="row mt-5 pt-5 text-center fw-bold fs-5">
+                <div class="col-6">
+                    <p class="mb-1 text-muted small">تاريخ الإصدار الإلكتروني</p>
+                    <span class="font-monospace">@issueDate.ToString("yyyy/MM/dd HH:mm")</span>
+                </div>
+                <div class="col-6">
+                    <p class="mb-1 text-muted small">ختم النقابة الإلكتروني</p>
+                    <span class="text-success"><i class="bi bi-patch-check-fill me-1"></i> معتمد آلياً</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

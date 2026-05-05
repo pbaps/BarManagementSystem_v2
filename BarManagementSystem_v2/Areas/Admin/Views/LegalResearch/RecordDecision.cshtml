@@ -1,0 +1,63 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.RecordDecisionViewModel
+@{
+    ViewBag.Title = "رصد قرار لجنة المناقشة";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="text-primary fw-bold"><i class="bi bi-award-fill me-2"></i> @ViewBag.Title</h4>
+        <a href="@Url.Action("Details", new { id = Model.ResearchId })" class="btn btn-outline-secondary fw-bold shadow-sm">
+            <i class="bi bi-arrow-right me-1"></i> عودة لتفاصيل البحث
+        </a>
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-4" style="max-width: 700px; margin: 0 auto;">
+        <div class="card-body p-4">
+
+            <div class="bg-light p-3 rounded mb-4 border">
+                <h6 class="text-muted small mb-1">عنوان البحث:</h6>
+                <h5 class="text-dark fw-bold mb-2">@Model.ResearchTitle</h5>
+                <h6 class="text-muted small mb-1">اسم المتدرب:</h6>
+                <h6 class="text-primary fw-bold mb-0">@Model.TraineeName</h6>
+            </div>
+
+            @using (Html.BeginForm())
+            {
+                @Html.AntiForgeryToken()
+                @Html.HiddenFor(model => model.ResearchId)
+                @Html.HiddenFor(model => model.CommitteeId)
+                @Html.ValidationSummary(true, "", new { @class = "text-danger mb-3 fw-bold" })
+
+                <div class="mb-4">
+                    @Html.LabelFor(model => model.Result, htmlAttributes: new { @class = "form-label fw-bold" }) <span class="text-danger">*</span>
+                    <select name="Result" class="form-select form-select-lg" required>
+                        <option value="">--- حدد قرار اللجنة النهائي ---</option>
+                        <option value="ناجح" class="text-success fw-bold">ناجح (مقبول)</option>
+                        <option value="راسب" class="text-danger fw-bold">راسب (مرفوض)</option>
+                        <option value="تعديلات جوهرية" class="text-warning fw-bold">يحتاج تعديلات جوهرية</option>
+                        <option value="تعديلات شكلية">يحتاج تعديلات شكلية</option>
+                    </select>
+                    @Html.ValidationMessageFor(model => model.Result, "", new { @class = "text-danger small" })
+                </div>
+
+                <div class="mb-4">
+                    @Html.LabelFor(model => model.DecisionDate, htmlAttributes: new { @class = "form-label fw-bold" }) <span class="text-danger">*</span>
+                    <input type="date" name="DecisionDate" class="form-control text-start font-monospace" value="@Model.DecisionDate.ToString("yyyy-MM-dd")" required />
+                </div>
+
+                <div class="mb-4">
+                    @Html.LabelFor(model => model.Notes, htmlAttributes: new { @class = "form-label fw-bold" })
+                    @Html.TextAreaFor(model => model.Notes, new { @class = "form-control", rows = "4", placeholder = "ملاحظات أو توصيات إضافية من اللجنة..." })
+                </div>
+
+                <hr class="my-4 text-muted" />
+                <div class="text-end">
+                    <button type="submit" class="btn btn-success fw-bold px-5 shadow-sm">
+                        <i class="bi bi-save me-1"></i> حفظ قرار اللجنة
+                    </button>
+                </div>
+            }
+        </div>
+    </div>
+</div>

@@ -1,0 +1,44 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.StampSale>
+@{
+    ViewBag.Title = "أرشيف التحويلات البنكية للطوابع";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="m-0 fw-bold text-success"><i class="bi bi-archive-fill me-2"></i> أرشيف الطوابع المسددة للبنك</h5>
+            <a href="@Url.Action("Index")" class="btn btn-outline-secondary btn-sm fw-bold">عودة للوحة التسويات</a>
+        </div>
+        <div class="card-body p-4">
+            @using (Html.BeginForm("History", "StampFinancials", new { area = "Admin" }, FormMethod.Get, new { @class = "row g-3 mb-4 p-3 bg-light rounded border" }))
+            {
+                <div class="col-md-4"><label class="fw-bold">من تاريخ تحويل (البنك)</label><input type="date" name="from" class="form-control" value="@ViewBag.FromDate" /></div>
+                <div class="col-md-4"><label class="fw-bold">إلى تاريخ تحويل (البنك)</label><input type="date" name="to" class="form-control" value="@ViewBag.ToDate" /></div>
+                <div class="col-md-4 d-flex align-items-end"><button type="submit" class="btn btn-success w-100 fw-bold">بحث في الأرشيف</button></div>
+            }
+
+            <div class="table-responsive">
+                <table class="table table-striped table-hover text-center align-middle">
+                    <thead class="table-light"><tr><th>تاريخ الإرسال للبنك</th><th>المحامي المستفيد</th><th>تاريخ البيع</th><th>رقم الطابع</th><th>المبلغ المحول</th></tr></thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="fw-bold text-success">@item.BankSendDate.Value.ToString("yyyy/MM/dd")</td>
+                                <td class="fw-bold">@item.Lawyer.ArabicName</td>
+                                <td>@item.SaleDate.ToString("yyyy/MM/dd")</td>
+                                <td>@item.Stamp.SerialNumber</td>
+                                <td class="text-success fw-bold">@item.AmountToLawyer.ToString("N2") ₪</td>
+                            </tr>
+                        }
+                        @if (!Model.Any())
+                        {
+                            <tr><td colspan="5" class="py-4 text-muted fw-bold">لا توجد سجلات في الأرشيف للفترة المحددة.</td></tr>
+}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

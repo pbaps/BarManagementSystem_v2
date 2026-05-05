@@ -1,0 +1,431 @@
+﻿@model BarManagementSystem_v2.Models.CouncilSession
+@{
+    ViewBag.Title = "إدارة الجلسة " + Model.SessionNumber;
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    bool isLocked = Model.IsFinalized;
+}
+
+@section Styles {
+    <style>
+        .select2-container--bootstrap-5 .select2-selection {
+            min-height: 38px;
+        }
+
+        .modal {
+            z-index: 1055;
+        }
+
+        .select2-container {
+            z-index: 1060;
+        }
+
+        .nav-tabs .nav-link.active {
+            font-weight: bold;
+            border-top: 3px solid #0d6efd;
+            color: #0d6efd;
+        }
+    </style>
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <div>
+            <h4 class="fw-bold mb-1"><i class="bi bi-bank text-primary me-2"></i> جلسة رقم (@Model.SessionNumber) لسنة @Model.Year</h4>
+            <p class="text-muted small mb-0"><i class="bi bi-geo-alt-fill me-1"></i> @Model.Location | <i class="bi bi-calendar-event me-1"></i> @Model.SessionDate.ToShortDateString()</p>
+        </div>
+        <div class="d-flex gap-2 mt-3 mt-sm-0">
+            <a href="@Url.Action("PrintAgenda", new { id = Model.Id })" target="_blank" class="btn btn-outline-secondary fw-bold shadow-sm">
+                <i class="bi bi-printer me-1"></i> طباعة المحضر
+            </a>
+
+            @if (!isLocked)
+            {
+                using (Html.BeginForm("CloseSession", "CouncilSessions", new { area = "Admin" }, FormMethod.Post, new { id = "closeSessionForm" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <button type="button" class="btn btn-warning text-dark fw-bold shadow-sm" onclick="confirmSweetDelete(event, 'closeSessionForm', 'الجلسة وإغلاقها نهائياً (مع ترحيل البنود المؤجلة)')">
+                        <i class="bi bi-lock-fill me-1"></i> إغلاق الجلسة
+                    </button>
+                }
+            }
+            else
+            {
+                <button class="btn btn-success fw-bold shadow-sm" disabled>
+                    <i class="bi bi-shield-lock-fill me-1"></i> الجلسة مغلقة ومحفوظة
+                </button>
+            }
+        </div>
+    </div>
+
+    @if (isLocked)
+    {
+        <div class="card shadow-sm border-0 rounded-4 mb-4 border-start border-4 border-success">
+            <div class="card-body">
+                <h6 class="fw-bold text-success mb-3"><i class="bi bi-patch-check-fill me-2"></i> المحضر المعتمد والموقع</h6>
+                @if (string.IsNullOrEmpty(Model.SignedMinutesPath))
+                {
+                    using (Html.BeginForm("UploadSignedMinutes", "CouncilSessions", new { area = "Admin" }, FormMethod.Post, new { enctype = "multipart/form-data", @class = "d-flex align-items-center gap-2" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="sessionId" value="@Model.Id" />
+                        <input type="file" name="file" class="form-control form-control-sm w-auto" accept=".pdf,.jpg,.jpeg,.png" required />
+                        <button type="submit" class="btn btn-success btn-sm fw-bold"><i class="bi bi-cloud-arrow-up-fill me-1"></i> رفع المحضر الموقع</button>
+                    }
+                    <small class="text-muted d-block mt-2">يرجى رفع النسخة الموقعة من جميع الحضور لأرشفتها نهائياً.</small>
+                }
+                else
+                {
+                    <a href="@Url.Content(Model.SignedMinutesPath)" target="_blank" class="btn btn-success fw-bold">
+                        <i class="bi bi-file-earmark-pdf-fill me-1"></i> عرض المحضر المؤرشف
+                    </a>
+                }
+            </div>
+        </div>
+    }
+
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-header bg-white pt-3 pb-0 border-bottom">
+            <ul class="nav nav-tabs border-0" id="sessionTab" role="tablist">
+                <li class="nav-item"><button class="nav-link active border-0" data-bs-toggle="tab" data-bs-target="#agenda">جدول الأعمال والقرارات</button></li>
+                <li class="nav-item"><button class="nav-link border-0" data-bs-toggle="tab" data-bs-target="#attendees">سجل الحضور</button></li>
+                @if (!isLocked)
+                {
+                    <li class="nav-item"><button class="nav-link border-0 text-success" data-bs-toggle="tab" data-bs-target="#add"><i class="bi bi-plus-circle me-1"></i> إضافة بند يدوي</button></li>
+                }
+            </ul>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="tab-content">
+                <div class="tab-pane fade show active p-4" id="agenda">
+                    @if (!Model.AgendaItems.Any())
+                    {
+                        <div class="text-center py-5 text-muted"><i class="bi bi-inbox fs-1 d-block mb-3"></i> لا يوجد بنود مدرجة في هذه الجلسة.</div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light text-secondary">
+                                    <tr>
+                                        <th>م</th>
+                                        <th width="30%">الموضوع والتفاصيل</th>
+                                        <th>القرار</th>
+                                        <th>حالة التنفيذ</th>
+                                        <th class="text-center">طباعة القرار</th>
+                                        <th class="text-center">إجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in Model.AgendaItems)
+                                    {
+                                        <tr>
+                                            <td class="fw-bold text-muted">@item.Id</td>
+                                            <td>
+                                                <h6 class="fw-bold text-dark mb-1">@item.Title</h6>
+                                                <p class="small text-muted mb-1">@item.Description</p>
+                                                @if (item.Attachments != null && item.Attachments.Any())
+                                                {
+                                                    <div class="mt-2">
+                                                        @foreach (var att in item.Attachments)
+                                                        {
+                                                            <a href="@Url.Content(att.FilePath)" target="_blank" class="badge bg-light text-primary border text-decoration-none me-1"><i class="bi bi-paperclip"></i> @att.FileName</a>
+                                                        }
+                                                    </div>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (item.CouncilDecisionType == "Approved")
+                                                {<span class="badge bg-success"><i class="bi bi-check-lg"></i> موافقة</span> }
+                                                else if (item.CouncilDecisionType == "Rejected")
+                                                { <span class="badge bg-danger"><i class="bi bi-x-lg"></i> رفض</span> }
+                                                else if (item.CouncilDecisionType == "Postponed")
+                                                { <span class="badge bg-warning text-dark"><i class="bi bi-clock"></i> مؤجل</span> }
+                                                else if (item.CouncilDecisionType == "Modified")
+                                                { <span class="badge bg-info text-dark"><i class="bi bi-pencil"></i> معدل</span> }
+                                                else if (item.CouncilDecisionType == "Study")
+                                                { <span class="badge bg-primary"><i class="bi bi-search"></i> للدراسة</span> }
+                                                else
+                                                { <span class="badge bg-secondary">لم يبت فيه</span>}
+
+                                                @if (!string.IsNullOrEmpty(item.DecisionText))
+                                                {
+                                                    <div class="small mt-1 text-dark bg-light p-1 rounded border border-light">@item.DecisionText</div>
+                                                }
+                                            </td>
+                                            <td><span class="badge bg-light text-dark border">@item.ExecutionStatus</span></td>
+                                            <td class="text-center">
+                                                @if (item.CouncilDecisionType != "Pending")
+                                                {
+                                                    <div class="btn-group shadow-sm">
+                                                        <button class="btn btn-sm btn-outline-dark fw-bold dropdown-toggle" data-bs-toggle="dropdown">
+                                                            <i class="bi bi-printer"></i> طباعة القرار
+                                                        </button>
+                                                        <ul class="dropdown-menu border-0 shadow">
+                                                            <li><a class="dropdown-item small" href="@Url.Action("PrintDecision", new { id = item.Id, mode = "Vice" })" target="_blank">نسخة نائب النقيب</a></li>
+                                                            <li><a class="dropdown-item small" href="@Url.Action("PrintDecision", new { id = item.Id, mode = "All" })" target="_blank">نسخة المجلس (توقيع جماعي)</a></li>
+                                                        </ul>
+                                                    </div>
+                                                }
+                                            </td>
+                                            <td class="text-center">
+                                                @if (!isLocked)
+                                                {
+                                                    if (item.CouncilDecisionType == "Pending")
+                                                    {
+                                                        <div class="btn-group shadow-sm">
+                                                            <button class="btn btn-primary btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#decisionModal-@item.Id">بت</button>
+                                                            <button class="btn btn-light btn-sm border" data-bs-toggle="modal" data-bs-target="#editModal-@item.Id" title="تعديل البند"><i class="bi bi-pencil"></i></button>
+                                                            @using (Html.BeginForm("DeleteAgendaItem", "CouncilSessions", new { area = "Admin" }, FormMethod.Post, new { id = "del_" + item.Id, style = "display:inline;" }))
+                                                            {
+                                                                @Html.AntiForgeryToken()
+                                                                <input type="hidden" name="itemId" value="@item.Id" />
+                                                                <button type="button" class="btn btn-danger btn-sm rounded-start-0" onclick="confirmSweetDelete(event, 'del_@item.Id', 'البند')" title="حذف"><i class="bi bi-trash"></i></button>
+                                                            }
+                                                        </div>
+                                                    }
+                                                    else
+                                                    {
+                                                        <button class="btn btn-outline-warning btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#decisionModal-@item.Id">
+                                                            <i class="bi bi-pencil-square"></i> تعديل القرار
+                                                        </button>
+                                                    }
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        if (!isLocked)
+                        {
+                            foreach (var item in Model.AgendaItems)
+                            {
+                <div class="modal fade text-start" id="decisionModal-@item.Id" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content border-0 rounded-4 shadow">
+                            @using (Html.BeginForm("SaveDecision", "CouncilSessions", new { area = "Admin" }, FormMethod.Post))
+                            {
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="itemId" value="@item.Id" />
+                                <div class="modal-header bg-light border-bottom-0">
+                                    <h5 class="modal-title fw-bold">اتخاذ قرار: @item.Title</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body p-4">
+                                    <div class="mb-3">
+                                        <label class="fw-bold mb-1 text-primary">نوع القرار</label>
+                                        <select name="decisionType" class="form-select fw-bold decision-selector" data-item-id="@item.Id">
+                                            <option value="Approved" @(item.CouncilDecisionType == "Approved" ? "selected" : "")>موافقة</option>
+                                            <option value="Rejected" @(item.CouncilDecisionType == "Rejected" ? "selected" : "")>رفض</option>
+                                            <option value="Modified" @(item.CouncilDecisionType == "Modified" ? "selected" : "")>موافقة مع التعديل</option>
+                                            <option value="Postponed" @(item.CouncilDecisionType == "Postponed" ? "selected" : "")>تأجيل للجلسة القادمة</option>
+                                            <option value="Study" @(item.CouncilDecisionType == "Study" ? "selected" : "")>تحويل للدراسة</option>
+                                        </select>
+                                    </div>
+
+                                    <div id="studyAssignment-@item.Id" class="study-fields mb-3 p-3 bg-warning bg-opacity-10 border border-warning rounded-3" style="display:none;">
+                                        <h6 class="fw-bold text-warning mb-3"><i class="bi bi-person-badge-fill me-1"></i> تعيين جهة الدراسة</h6>
+
+                                        <div class="mb-3">
+                                            <label class="small fw-bold">إحالة إلى عضو مجلس معين:</label>
+                                            @Html.DropDownList("assignedMember", ViewBag.CouncilMembersList as SelectList, "-- اختر العضو المسؤول --", new { @class = "form-select form-select-sm" })
+                                        </div>
+
+                                        <div class="text-center my-2 small text-muted">--- أو ---</div>
+
+                                        <div class="mb-2">
+                                            <label class="small fw-bold">إحالة إلى لجنة مختصة:</label>
+                                            @Html.DropDownList("assignedCommitteeId", ViewBag.CommitteesList as SelectList, "-- اختر اللجنة الفعالة --", new { @class = "form-select form-select-sm" })
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="fw-bold mb-1">نص القرار / الملاحظات</label>
+                                        <textarea name="decisionText" class="form-control" rows="4" placeholder="اكتب نص القرار هنا...">@item.DecisionText</textarea>
+                                    </div>
+
+                                    <div class="form-check form-switch mt-3">
+                                        <input type="checkbox" class="form-check-input" name="isVisibleToRequester" value="true" @(item.IsVisibleToRequester ? "checked" : "")>
+                                        <label class="form-check-label fw-bold small">نشر القرار في حساب المحامي</label>
+                                    </div>
+                                </div>
+                                <div class="modal-footer border-top-0 bg-light">
+                                    <button type="submit" class="btn btn-primary fw-bold px-4 shadow-sm">حفظ القرار والتعيين</button>
+                                    <button type="button" class="btn btn-secondary fw-bold" data-bs-dismiss="modal">إلغاء</button>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                                if (item.CouncilDecisionType == "Pending")
+                                {
+                                    <div class="modal fade text-start" id="editModal-@item.Id" tabindex="-1">
+                                        <div class="modal-dialog">
+                                            <div class="modal-content border-0 rounded-4 shadow">
+                                                @using (Html.BeginForm("EditAgendaItem", "CouncilSessions", new { area = "Admin" }, FormMethod.Post))
+                                                {
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="itemId" value="@item.Id" />
+
+                                                    <div class="modal-header bg-light border-bottom-0">
+                                                        <h5 class="modal-title fw-bold">تعديل تفاصيل البند</h5>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                    </div>
+
+                                                    <div class="modal-body p-4">
+                                                        <div class="mb-3">
+                                                            <label class="fw-bold mb-1">عنوان الموضوع <span class="text-danger">*</span></label>
+                                                            <input type="text" name="title" class="form-control" value="@item.Title" required>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="fw-bold mb-1">التصنيف</label>
+                                                            <select name="requestType" class="form-select">
+                                                                <option value="إداري" @(item.RequestType == "إداري" ? "selected" : "")>إداري</option>
+                                                                <option value="مالي" @(item.RequestType == "مالي" ? "selected" : "")>مالي</option>
+                                                                <option value="عام" @(item.RequestType == "عام" ? "selected" : "")>عام</option>
+                                                            </select>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="fw-bold mb-1">شرح وتفاصيل</label>
+                                                            <textarea name="description" class="form-control" rows="4">@item.Description</textarea>
+                                                        </div>
+                                                        <div class="mb-3 bg-light p-2 rounded small border">
+                                                            <strong class="text-primary">ارتباط المحامي الحالي:</strong>
+                                                            @(item.RequesterLawyerId.HasValue ? "رقم المحامي (ID: " + item.RequesterLawyerId + ")" : "لا يوجد ارتباط")
+                                                            <input type="hidden" name="RequesterLawyerId" value="@item.RequesterLawyerId" />
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="modal-footer border-top-0 bg-light">
+                                                        <button type="submit" class="btn btn-warning fw-bold px-4">حفظ التعديلات</button>
+                                                        <button type="button" class="btn btn-secondary fw-bold" data-bs-dismiss="modal">إلغاء</button>
+                                                    </div>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            }
+                        }
+                    }
+                </div>
+
+                <div class="tab-pane fade p-4" id="attendees">
+                    @if (!isLocked)
+                    {
+                        <div class="card bg-light border-0 mb-4 rounded-4">
+                            <div class="card-body">
+                                @using (Html.BeginForm("AddAttendee", "CouncilSessions", new { area = "Admin" }, FormMethod.Post, new { @class = "row g-3 align-items-end" }))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="sessionId" value="@Model.Id" />
+
+                                    <div class="col-md-4">
+                                        <label class="fw-bold small mb-1">عضو المجلس</label>
+                                        @Html.DropDownList("memberName", ViewBag.CouncilMembersList as SelectList, "-- اختر عضو --", new { @class = "form-select", required = "required" })
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="fw-bold small mb-1">الحالة</label>
+                                        <select name="isPresent" class="form-select"><option value="true">حاضر</option><option value="false">غائب</option></select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="fw-bold small mb-1">ملاحظات العذر</label>
+                                        <input type="text" name="notes" class="form-control" placeholder="اختياري...">
+                                    </div>
+                                    <div class="col-md-2">
+                                        <button type="submit" class="btn btn-success fw-bold w-100">إضافة لسجل الحضور</button>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+
+                    <table class="table table-bordered text-center align-middle">
+                        <thead class="table-light"><tr><th>اسم العضو</th><th>الحالة</th><th>ملاحظات</th></tr></thead>
+                        <tbody>
+                            @foreach (var att in Model.Attendees)
+                            {
+                                <tr>
+                                    <td class="fw-bold">@att.MemberName</td>
+                                    <td>@(att.IsPresent ? Html.Raw("<span class='badge bg-success'>حاضر</span>") : Html.Raw("<span class='badge bg-danger'>غائب</span>"))</td>
+                                    <td class="text-muted">@att.Notes</td>
+                                </tr>
+                            }
+                            @if (!Model.Attendees.Any())
+                            {
+                                <tr><td colspan="3" class="text-muted py-3">لم يتم تسجيل الحضور بعد.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                @if (!isLocked)
+                {
+                    <div class="tab-pane fade p-4" id="add">
+                        <div class="row justify-content-center">
+                            <div class="col-md-8">
+                                @using (Html.BeginForm("AddManualItem", "CouncilSessions", new { area = "Admin" }, FormMethod.Post, new { enctype = "multipart/form-data" }))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="sessionId" value="@Model.Id" />
+                                    <div class="mb-3"><label class="fw-bold mb-1">عنوان الموضوع <span class="text-danger">*</span></label><input type="text" name="title" class="form-control" required></div>
+                                    <div class="mb-3"><label class="fw-bold mb-1">التصنيف</label><select name="requestType" class="form-select"><option value="إداري">إداري</option><option value="مالي">مالي</option><option value="عام">عام</option></select></div>
+                                    <div class="mb-3"><label class="fw-bold mb-1">ارتباط بمحامي (اختياري)</label><select id="lawyerSearchSelect" name="RequesterLawyerId" class="form-select"></select></div>
+                                    <div class="mb-3"><label class="fw-bold mb-1">شرح وتفاصيل</label><textarea name="description" class="form-control" rows="4"></textarea></div>
+                                    <div class="mb-4"><label class="fw-bold mb-1">إرفاق مستندات (PDF, الصور)</label><input type="file" name="attachments" class="form-control" multiple /></div>
+                                    <button type="submit" class="btn btn-primary fw-bold px-5"><i class="bi bi-plus-lg me-1"></i> إدراج في الجدول</button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            $('#lawyerSearchSelect').select2({
+                theme: "bootstrap-5",
+                placeholder: "ابحث عن اسم المحامي أو رقم الهوية...",
+                allowClear: true,
+                dropdownParent: $('#add'),
+                ajax: {
+                    url: "@Url.Action("SearchLawyers", "CouncilSessions", new { area = "Admin" })",
+                    dataType: 'json',
+                    delay: 250,
+                    data: function (params) { return { term: params.term }; },
+                    processResults: function (data) { return { results: data.results }; }
+                }
+            });
+        });
+
+        $(document).ready(function () {
+            // وظيفة للتحقق من الحالة عند تغيير الاختيار في القائمة المنسدلة
+            $('.decision-selector').on('change', function () {
+                var itemId = $(this).data('item-id');
+                var selectedValue = $(this).val();
+
+                if (selectedValue === 'Study') {
+                    $('#studyAssignment-' + itemId).slideDown();
+                } else {
+                    $('#studyAssignment-' + itemId).slideUp();
+                }
+            });
+
+            // تشغيل التحقق عند فتح الـ Modal (في حالة كان القرار مخزناً مسبقاً كدراسة)
+            $('.modal').on('shown.bs.modal', function () {
+                var selector = $(this).find('.decision-selector');
+                if (selector.val() === 'Study') {
+                    $(this).find('.study-fields').show();
+                }
+            });
+        });
+    </script>
+}

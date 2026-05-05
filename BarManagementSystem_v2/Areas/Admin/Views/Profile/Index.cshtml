@@ -1,0 +1,109 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.ProfileViewModel
+
+@{
+    ViewBag.Title = "ملفي الشخصي";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom py-3">
+                <h5 class="fw-bold mb-0 text-primary"><i class="bi bi-person-circle me-2"></i> إعدادات الحساب</h5>
+            </div>
+            <div class="card-body p-4">
+                @using (Html.BeginForm("Update", "Profile", new { area = "Admin" }, FormMethod.Post, new { enctype = "multipart/form-data" }))
+                {
+                    @Html.AntiForgeryToken()
+
+                    if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="alert alert-danger">
+                            @Html.ValidationSummary(false, "", new { @class = "mb-0" })
+                        </div>
+                    }
+
+                    <div class="row mb-4 align-items-center text-center text-md-end">
+                        <div class="col-md-3 text-center">
+                            @{
+                                string imgSrc = !string.IsNullOrEmpty(Model.CurrentProfileImagePath)
+                                    ? Url.Content(Model.CurrentProfileImagePath)
+                                    : "https://placehold.co/150x150/e9ecef/6c757d?text=User";
+                            }
+                            <img id="previewImage" src="@imgSrc" class="rounded-circle border shadow-sm mb-3" width="120" height="120" style="object-fit: cover;">
+                        </div>
+                        <div class="col-md-9">
+                            <label for="ProfileImageFile" class="btn btn-outline-primary btn-sm">
+                                <i class="bi bi-camera me-1"></i> تغيير الصورة الشخصية
+                            </label>
+                            <input type="file" id="ProfileImageFile" name="ProfileImageFile" class="d-none" accept="image/*" onchange="previewFile(this)" />
+                            <div class="text-muted small mt-2">يسمح بـ JPG, PNG. الحد الأقصى 2MB</div>
+                        </div>
+                    </div>
+
+                    <hr class="text-muted opacity-25 my-4">
+
+                    <h6 class="fw-bold text-dark mb-3">البيانات الأساسية</h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            @Html.LabelFor(m => m.Username, new { @class = "form-label text-muted small" })
+                            <input type="text" class="form-control bg-light" value="@Model.Username" disabled readonly>
+                        </div>
+                        <div class="col-md-6">
+                            @Html.LabelFor(m => m.FullName, new { @class = "form-label fw-bold" })
+                            @Html.TextBoxFor(m => m.FullName, new { @class = "form-control" })
+                            @Html.ValidationMessageFor(m => m.FullName, "", new { @class = "text-danger small" })
+                        </div>
+                        <div class="col-md-12">
+                            @Html.LabelFor(m => m.Email, new { @class = "form-label fw-bold" })
+                            @Html.TextBoxFor(m => m.Email, new { @class = "form-control", dir = "ltr" })
+                            @Html.ValidationMessageFor(m => m.Email, "", new { @class = "text-danger small" })
+                        </div>
+                    </div>
+
+                    <hr class="text-muted opacity-25 my-4">
+
+                    <h6 class="fw-bold text-dark mb-3">تغيير كلمة المرور <span class="text-muted fw-normal small">(اتركها فارغة إذا لم ترد التغيير)</span></h6>
+                    <div class="row g-3 bg-light p-3 rounded border border-light">
+                        <div class="col-md-12">
+                            @Html.LabelFor(m => m.CurrentPassword, new { @class = "form-label fw-bold" })
+                            @Html.PasswordFor(m => m.CurrentPassword, new { @class = "form-control" })
+                            @Html.ValidationMessageFor(m => m.CurrentPassword, "", new { @class = "text-danger small" })
+                        </div>
+                        <div class="col-md-6">
+                            @Html.LabelFor(m => m.NewPassword, new { @class = "form-label fw-bold" })
+                            @Html.PasswordFor(m => m.NewPassword, new { @class = "form-control" })
+                            @Html.ValidationMessageFor(m => m.NewPassword, "", new { @class = "text-danger small" })
+                        </div>
+                        <div class="col-md-6">
+                            @Html.LabelFor(m => m.ConfirmPassword, new { @class = "form-label fw-bold" })
+                            @Html.PasswordFor(m => m.ConfirmPassword, new { @class = "form-control" })
+                            @Html.ValidationMessageFor(m => m.ConfirmPassword, "", new { @class = "text-danger small" })
+                        </div>
+                    </div>
+
+                    <div class="d-grid mt-4">
+                        <button type="submit" class="btn btn-primary py-2 fw-bold">
+                            <i class="bi bi-check-lg me-1"></i> حفظ التغييرات
+                        </button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function previewFile(input) {
+            var file = input.files[0];
+            if (file) {
+                var reader = new FileReader();
+                reader.onload = function () {
+                    $("#previewImage").attr("src", reader.result);
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+    </script>
+}

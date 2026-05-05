@@ -1,0 +1,234 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.SupervisorRequestViewModel
+@{
+    ViewBag.Title = "تقديم طلب (نقل / وقف / استكمال)";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    /* ضمان ظهور القائمة المنسدلة فوق عناصر Bootstrap */
+    .ui-autocomplete {
+        z-index: 9999 !important;
+        max-height: 300px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 5px;
+        border-radius: 8px;
+        box-shadow: 0 5px 25px rgba(0,0,0,0.2);
+        background-color: #fff !important;
+        border: 1px solid #ddd !important;
+    }
+
+    .ui-menu-item {
+        padding: 10px !important;
+        border-bottom: 1px solid #f8f9fa;
+        cursor: pointer;
+    }
+
+    .ui-state-active, .ui-widget-content .ui-state-active {
+        background: #0d6efd !important;
+        color: #fff !important;
+        border: none !important;
+        border-radius: 4px;
+    }
+</style>
+
+<link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
+
+<div class="container-fluid pt-4 px-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="mb-0 fw-bold text-primary"><i class="bi bi-file-earmark-text me-2"></i> @ViewBag.Title</h4>
+        <a href="@Url.Action("SelectTrainee")" class="btn btn-outline-secondary fw-bold shadow-sm">عودة للبحث</a>
+    </div>
+
+    @using (Html.BeginForm("Create", "SupervisorChangeRequests", FormMethod.Post, new { enctype = "multipart/form-data", id = "mainRequestForm" }))
+    {
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(m => m.TraineeId)
+
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="card shadow-sm border-0 border-start border-5 border-info mb-4 rounded-4">
+                    <div class="card-body p-4 bg-light">
+                        <div class="row">
+                            <div class="col-md-6 mb-3 mb-md-0">
+                                <label class="text-muted small mb-1">اسم المتدرب</label>
+                                <h5 class="fw-bold text-dark mb-0">@Model.TraineeName</h5>
+                                @Html.HiddenFor(m => m.TraineeName)
+                            </div>
+                            <div class="col-md-6 border-start">
+                                <label class="text-muted small mb-1">المشرف الحالي</label>
+                                <h5 class="fw-bold text-secondary mb-0">@Model.CurrentSupervisorName</h5>
+                                @Html.HiddenFor(m => m.CurrentSupervisorName)
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    @Html.ValidationSummary(false, "", new { @class = "alert alert-danger shadow-sm fw-bold border-0" })
+                }
+
+                <div class="card shadow-sm border-0 rounded-4">
+                    <div class="card-header bg-white py-3 border-bottom">
+                        <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-pencil-square me-2 text-primary"></i> بيانات الطلب الموجه للجنة التدريب</h6>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">نوع الطلب المراد تقديمه <span class="text-danger">*</span></label>
+                            @Html.DropDownListFor(m => m.RequestType, new SelectList(new[] { "نقل", "وقف", "استكمال" }), "--- اختر نوع الطلب ---", new { @class = "form-select form-select-lg fw-bold shadow-sm border-primary", id = "RequestTypeDropdown", required = "required" })
+                        </div>
+
+                        <div id="dynamicFields" style="display:none;">
+                            <div class="mb-4" id="newSupervisorDiv">
+                                <label class="form-label fw-bold text-success">البحث عن المشرف الجديد (المزاول) <span class="text-danger">*</span></label>
+                                <div class="input-group input-group-lg shadow-sm">
+                                    <span class="input-group-text bg-white"><i class="bi bi-search text-success"></i></span>
+                                    <input type="text" id="SupervisorSearchBox" class="form-control fw-bold border-success" placeholder="ابحث برقم العضوية أو الاسم..." />
+                                </div>
+                                <small class="text-muted mt-1 d-block"><i class="bi bi-info-circle me-1"></i> ابحث عن المحامي بالاسم أو رقم النقابة (يجب أن يكون مزاولاً > 5 سنوات).</small>
+                                @Html.HiddenFor(m => m.NewSupervisorId, new { id = "hfNewSupervisorId" })
+                                <div id="searchFeedback" class="mt-2 small fw-bold">  </div>
+
+                            </div>
+
+                            <div class="mb-4" id="newSupFileDiv">
+                                <label class="form-label fw-bold">إرفاق إقرار/موافقة المشرف الجديد (PDF/صورة) <span class="text-danger">*</span></label>
+                                <input type="file" name="NewSupervisorApprovalFile" id="NewSupervisorApprovalFile" class="form-control form-control-lg" accept=".pdf,image/*" />
+                            </div>
+
+                            <div class="mb-4" id="oldSupFileDiv">
+                                <label class="form-label fw-bold">إرفاق براءة ذمة من المشرف القديم (اختياري)</label>
+                                <input type="file" name="OldSupervisorApprovalFile" class="form-control form-control-lg" accept=".pdf,image/*" />
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">أسباب تقديم الطلب / ملاحظات للإدارة <span class="text-danger">*</span></label>
+                            @Html.TextAreaFor(m => m.Reason, new { @class = "form-control shadow-sm", rows = "4", placeholder = "اكتب الأسباب بالتفصيل...", required = "required" })
+                        </div>
+
+                        <div class="alert alert-warning border-0 shadow-sm d-flex align-items-center" id="deferPaymentDiv" style="display:none;">
+                            <div class="form-check form-switch fs-5 mb-0">
+                                @Html.CheckBoxFor(m => m.DeferPayment, new { @class = "form-check-input ms-0 me-3", style = "cursor:pointer;" })
+                                <label class="form-check-label fw-bold text-dark fs-6" for="DeferPayment">تأجيل إصدار القسيمة المالية وتسجيل الرسوم كـ (ذمة مالية)</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-light p-3 text-end rounded-bottom-4">
+                        <button type="submit" class="btn btn-primary btn-lg fw-bold px-5 shadow-sm"><i class="bi bi-send-fill me-2"></i> تقديم الطلب للمراجعة</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card shadow-sm border-0 bg-dark text-white rounded-4">
+                    <div class="card-body p-4">
+                        <h6 class="fw-bold mb-3 text-warning"><i class="bi bi-lightbulb me-2"></i> تنبيه للموظف:</h6>
+                        <ul class="small mb-0 list-unstyled">
+                            <li class="mb-2">● تأكد من اختيار المحامي من القائمة المنسدلة التي تظهر أثناء الكتابة.</li>
+                            <li class="mb-2">● لن يقبل النظام كتابة الاسم يدوياً دون اختيار المحامي المحدد.</li>
+                            <li>● في حال عدم ظهور اسم المحامي، فقد يكون غير مسجل كـ "مزاول" أو لم يكمل 5 سنوات.</li>
+                        </ul>
+                    </div>
+                </div>
+                <hr />
+                <div class="card shadow-sm border-0 bg-primary text-white rounded-4 sticky-top" style="top: 20px;">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold mb-3"><i class="bi bi-info-circle-fill me-2"></i> معلومات هامة</h5>
+                        <ul class="list-unstyled mb-0" style="line-height: 1.8;">
+                            <li class="mb-2"><i class="bi bi-check-circle me-2 text-warning"></i> <strong>طلب النقل:</strong> يتطلب موافقة المشرف الجديد، ويترتب عليه رسوم مالية فورية.</li>
+                            <li class="mb-2"><i class="bi bi-check-circle me-2 text-warning"></i> <strong>طلب الوقف:</strong> لا يترتب عليه رسوم، ويوقف عداد فترة التدريب.</li>
+                            <li><i class="bi bi-check-circle me-2 text-warning"></i> <strong>طلب الاستكمال:</strong> يترتب عليه رسوم استئناف وتحديد مشرف (في حال عدم وجود مشرف).</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    }
+</div>
+@section Scripts {
+    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
+
+    <script>
+        $(document).ready(function () {
+
+            var $searchBox = $("#SupervisorSearchBox");
+            var $feedback = $("#searchFeedback");
+            var $hiddenId = $("#hfNewSupervisorId");
+
+            if (typeof $.ui !== 'undefined' && typeof $.ui.autocomplete !== 'undefined') {
+
+                $searchBox.autocomplete({
+                    source: function (request, response) {
+                        // تصفير الحالة عند بدء بحث جديد
+                        $feedback.html('<span class="text-primary"><i class="bi bi-hourglass-split me-1"></i> جاري البحث في سجلات النقابة...</span>');
+                        $hiddenId.val('');
+                        $searchBox.removeClass('is-valid is-invalid');
+
+                        $.ajax({
+                            url: '/Admin/SupervisorChangeRequests/SearchSupervisors',
+                            type: "GET",
+                            dataType: "json",
+                            data: { term: request.term },
+                            success: function (data) {
+                                if (data.length === 0) {
+                                    $feedback.html('<span class="text-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i> لا يوجد محامين متاحين بهذا الاسم (مزاول > 5 سنوات ومع أقل من 2 متدربين).</span>');
+                                    $searchBox.addClass('is-invalid');
+                                    response([]);
+                                } else {
+                                    $feedback.html('<span class="text-info"><i class="bi bi-info-circle-fill me-1"></i> تم العثور على ' + data.length + ' محامين متاحين. يرجى الاختيار من القائمة.</span>');
+                                    response($.map(data, function (item) {
+                                        return { label: item.label, value: item.value, id: item.id };
+                                    }));
+                                }
+                            },
+                            error: function () {
+                                $feedback.html('<span class="text-danger">حدث خطأ أثناء الاتصال بالسيرفر.</span>');
+                            }
+                        });
+                    },
+                    minLength: 2,
+                    appendTo: "body",
+                    select: function (event, ui) {
+                        $hiddenId.val(ui.item.id);
+                        $searchBox.val(ui.item.label);
+                        $searchBox.addClass("is-valid").removeClass("is-invalid");
+                        $feedback.html('<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i> تم اختيار المشرف: ' + ui.item.label + '</span>');
+                        return false;
+                    }
+                }).data("ui-autocomplete")._renderItem = function (ul, item) {
+                    return $("<li>")
+                        .append("<div class='p-2'><i class='bi bi-person-check text-success me-2'></i>" + item.label + "</div>")
+                        .appendTo(ul);
+                };
+            }
+
+            // مسح التنبيهات عند إفراغ الحقل
+            $searchBox.on('input', function () {
+                if ($(this).val() === "") {
+                    $hiddenId.val("");
+                    $feedback.html("");
+                    $searchBox.removeClass("is-valid is-invalid");
+                }
+            });
+
+            // منطق إظهار الحقول الديناميكية (كما هو سابقاً)
+            $('#RequestTypeDropdown').on('change', function () {
+                var type = $(this).val();
+                if (type) {
+                    $('#dynamicFields').slideDown(300);
+                    if (type === "نقل" || type === "استكمال") {
+                        $('#newSupervisorDiv, #newSupFileDiv, #deferPaymentDiv').show();
+                        if (type === "نقل") $('#oldSupFileDiv').show(); else $('#oldSupFileDiv').hide();
+                    } else {
+                        $('#newSupervisorDiv, #newSupFileDiv, #oldSupFileDiv, #deferPaymentDiv').hide();
+                    }
+                } else {
+                    $('#dynamicFields').slideUp(200);
+                }
+            });
+        });
+    </script>
+}

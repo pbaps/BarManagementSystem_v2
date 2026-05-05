@@ -1,0 +1,73 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.AdvocateLedger>
+@{
+    ViewBag.Title = "كشف حسابي المالي";
+    Layout = "~/Areas/Members/Views/Shared/_Layout.cshtml";
+    decimal currentBalance = ViewBag.CurrentBalance ?? 0;
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold text-dark"><i class="bi bi-wallet2 text-success me-2"></i> كشف الحساب المالي</h4>
+        <a href="@Url.Action("Index")" class="btn btn-outline-secondary rounded-pill fw-bold"><i class="bi bi-arrow-right me-1"></i> العودة للوحة</a>
+    </div>
+
+    <!-- كروت الملخص -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card bg-white border-0 shadow-sm rounded-4 h-100 p-3 text-center border-bottom border-5 border-danger">
+                <h6 class="text-muted fw-bold">إجمالي المطالبات (علي)</h6>
+                <h3 class="fw-bold text-danger mb-0">@ViewBag.TotalDebit <small class="fs-6">₪</small></h3>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-white border-0 shadow-sm rounded-4 h-100 p-3 text-center border-bottom border-5 border-success">
+                <h6 class="text-muted fw-bold">إجمالي المسدد (لي)</h6>
+                <h3 class="fw-bold text-success mb-0">@ViewBag.TotalCredit <small class="fs-6">₪</small></h3>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card @(currentBalance < 0 ? "bg-danger" : "bg-primary") text-white border-0 shadow-sm rounded-4 h-100 p-3 text-center">
+                <h6 class="text-white-50 fw-bold">الرصيد الحالي</h6>
+                <h2 class="fw-bolder mb-0" dir="ltr">@(currentBalance < 0 ? currentBalance.ToString("0.00") : "+" + currentBalance.ToString("0.00")) <small class="fs-6">₪</small></h2>
+            </div>
+        </div>
+    </div>
+
+    <!-- جدول الحركات -->
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle text-center mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>التاريخ</th>
+                            <th>المرجع</th>
+                            <th class="text-start">البيان</th>
+                            <th class="text-danger">مدين (علي)</th>
+                            <th class="text-success">دائن (مسدد)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="font-monospace fw-bold text-muted">@item.TransactionDate.ToString("yyyy/MM/dd")</td>
+                                <td><span class="badge bg-light text-dark border font-monospace">@item.ReferenceNumber</span></td>
+                                <td class="text-start fw-bold">
+                                    <span class="badge bg-secondary me-2">@item.TransactionType</span>
+                                    @item.Description
+                                </td>
+                                <td class="text-danger fw-bold font-monospace">@(item.Debit > 0 ? item.Debit.ToString("0.00") : "-")</td>
+                                <td class="text-success fw-bold font-monospace">@(item.Credit > 0 ? item.Credit.ToString("0.00") : "-")</td>
+                            </tr>
+                        }
+                        @if (!Model.Any())
+                        {
+                            <tr><td colspan="5" class="py-5 text-muted fw-bold">سجلك المالي فارغ.</td></tr>
+}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

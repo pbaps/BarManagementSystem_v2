@@ -1,0 +1,101 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.AssignGraderViewModel
+
+@{
+    ViewBag.Title = "توزيع المصححين";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid py-4">
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0 fw-bold text-primary">
+                <i class="bi bi-person-check-fill me-2"></i> توزيع مهام التصحيح (الأسئلة المقالية)
+            </h5>
+            <p class="text-muted small mb-0">الامتحان: @Model.ExamTitle</p>
+        </div>
+
+        <div class="card-body">
+            @if (!Model.EssayQuestions.Any())
+            {
+                <div class="alert alert-warning text-center">
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    لا توجد أسئلة مقالية في هذا الامتحان تستدعي التصحيح اليدوي.
+                </div>
+                <div class="text-center">
+                    <a href="@Url.Action("Index")" class="btn btn-secondary">عودة</a>
+                </div>
+            }
+            else
+            {
+                using (Html.BeginForm())
+                {
+                    @Html.AntiForgeryToken()
+                    @Html.HiddenFor(m => m.ExamId)
+                    @Html.HiddenFor(m => m.ExamTitle)
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th style="width: 50%">نص السؤال</th>
+                                    <th style="width: 15%" class="text-center">الدرجة</th>
+                                    <th style="width: 35%">المصحح المسؤول</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @for (int i = 0; i < Model.EssayQuestions.Count; i++)
+                                {
+                                    @Html.HiddenFor(m => m.EssayQuestions[i].QuestionId)
+                                    @Html.HiddenFor(m => m.EssayQuestions[i].QuestionText)
+                                    @Html.HiddenFor(m => m.EssayQuestions[i].Points)
+
+                                    <tr>
+                                        <td>
+                                            <p class="mb-0 fw-bold text-dark small" title="@Model.EssayQuestions[i].QuestionText">
+                                                @(Model.EssayQuestions[i].QuestionText.Length > 100 ? Model.EssayQuestions[i].QuestionText.Substring(0, 100) + "..." : Model.EssayQuestions[i].QuestionText)
+                                            </p>
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="badge bg-secondary">@Model.EssayQuestions[i].Points</span>
+                                        </td>
+                                        <td>
+                                            @Html.DropDownListFor(m => m.EssayQuestions[i].AssignedGraderId,
+                                                (SelectList)ViewBag.Graders, "--- اختر المصحح ---",
+                                                new { @class = "form-select" })
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="card-footer bg-white border-top-0 d-flex justify-content-end gap-2 pt-3">
+                        <a href="@Url.Action("Index")" class="btn btn-outline-secondary">إلغاء</a>
+                        <button type="submit" class="btn btn-primary fw-bold px-4">
+                            <i class="bi bi-save me-2"></i> حفظ التوزيع
+                        </button>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+    <script>
+        $(document).ready(function () {
+            // تفعيل ميزة البحث على قائمة المصححين
+            $('.form-select').select2({
+                placeholder: "--- ابحث باسم المصحح ---",
+                allowClear: true,
+                language: {
+                    noResults: function () {
+                        return "لم يتم العثور على مصحح بهذا الاسم";
+                    }
+                }
+            });
+        });
+    </script>
+    }

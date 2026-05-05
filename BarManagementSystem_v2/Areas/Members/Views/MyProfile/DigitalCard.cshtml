@@ -1,0 +1,174 @@
+﻿@model BarManagementSystem_v2.Models.GraduateApplication
+@{
+    ViewBag.Title = "البطاقة الرقمية الذكية";
+    Layout = "~/Areas/Members/Views/Shared/_Layout.cshtml";
+
+    // توليد الـ QR Code باستخدام الـ API المجاني
+    string qrCodeUrl = $"https://api.qrserver.com/v1/create-qr-code/?size=120x120&data={HttpUtility.UrlEncode(ViewBag.VerificationUrl)}";
+    string currentStatus = Model.ApplicationStatus?.Name ?? "غير محدد";
+    string cardColor = currentStatus == "محامي مزاول" ? "#198754" : (currentStatus.Contains("متدرب") ? "#0dcaf0" : "#dc3545");
+}
+
+<style>
+    /* تصميم بطاقة الهوية الذكية */
+    .id-card-wrapper {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+    }
+
+    .id-card {
+        width: 340px;
+        background-color: #fff;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        position: relative;
+        border: 1px solid #e0e0e0;
+    }
+
+    .id-card-header {
+        background-color: @cardColor;
+        color: white;
+        text-align: center;
+        padding: 20px 15px 50px 15px;
+        border-bottom-left-radius: 50% 20px;
+        border-bottom-right-radius: 50% 20px;
+    }
+
+    .id-card-header h5 {
+        margin: 0;
+        font-weight: 800;
+        letter-spacing: 1px;
+    }
+
+    .id-card-header small {
+        opacity: 0.8;
+        font-size: 0.8rem;
+    }
+
+    .id-photo-container {
+        text-align: center;
+        margin-top: -45px;
+        position: relative;
+        z-index: 2;
+    }
+
+    .id-photo {
+        width: 110px;
+        height: 110px;
+        border-radius: 50%;
+        border: 4px solid #fff;
+        object-fit: cover;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        background-color: #f8f9fa;
+    }
+
+    .id-card-body {
+        padding: 15px 25px 25px 25px;
+        text-align: center;
+    }
+
+    .id-name {
+        font-weight: 800;
+        color: #333;
+        margin-bottom: 5px;
+        font-size: 1.3rem;
+    }
+
+    .id-title {
+        color: @cardColor;
+        font-weight: bold;
+        margin-bottom: 15px;
+        font-size: 0.95rem;
+    }
+
+    .id-details {
+        text-align: right;
+        font-size: 0.85rem;
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+    }
+
+    .detail-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 8px;
+        border-bottom: 1px dashed #dee2e6;
+        padding-bottom: 4px;
+    }
+    .detail-row:last-child {
+        border-bottom: none;
+        margin-bottom: 0;
+        padding-bottom: 0;
+    }
+
+    .id-qr {
+        text-align: center;
+        margin-top: 15px;
+    }
+
+    .id-qr img {
+        border: 1px solid #ddd;
+        padding: 3px;
+        border-radius: 8px;
+    }
+</style>
+
+<div class="container-fluid py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold text-dark"><i class="bi bi-person-vcard text-primary me-2"></i> البطاقة الرقمية</h4>
+        <a href="@Url.Action("Index", "Dashboard")" class="btn btn-outline-secondary rounded-pill fw-bold"><i class="bi bi-arrow-right me-1"></i> العودة للوحة</a>
+    </div>
+
+    <div class="alert alert-info border-0 shadow-sm rounded-4 text-center mb-4">
+        <i class="bi bi-info-circle-fill me-2"></i> هذه البطاقة تعتبر هوية إلكترونية رسمية. يمكن للجهات المختصة مسح رمز <strong>QR</strong> للتأكد من صلاحية مزاولتك للمهنة.
+    </div>
+
+    <div class="id-card-wrapper">
+        <!-- بداية تصميم البطاقة -->
+        <div class="id-card">
+            <div class="id-card-header">
+                <h5>نقابة المحامين الفلسطينيين</h5>
+                <small>Palestinian Bar Association</small>
+            </div>
+
+            <div class="id-photo-container">
+                <img src="@(!string.IsNullOrEmpty(Model.PersonalPhotoPath) ? Url.Content(Model.PersonalPhotoPath) : "/Content/Images/default-avatar.png")" class="id-photo" alt="صورة المحامي" onerror="this.src='/Content/Images/default-avatar.png'">
+            </div>
+
+            <div class="id-card-body">
+                <div class="id-name">@Model.ArabicName</div>
+                <div class="id-title">@currentStatus</div>
+
+                <div class="id-details">
+                    <div class="detail-row">
+                        <span class="text-muted fw-bold">رقم القيد:</span>
+                        <span class="fw-bolder font-monospace text-dark">@(string.IsNullOrEmpty(Model.MembershipId) ? "قيد الإصدار" : Model.MembershipId)</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="text-muted fw-bold">رقم الهوية:</span>
+                        <span class="fw-bolder font-monospace text-dark">@Model.NationalIdNumber</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="text-muted fw-bold">بدء المزاولة:</span>
+                        <span class="fw-bolder font-monospace text-dark">@(Model.PracticeStartDate?.ToString("yyyy/MM/dd") ?? "---")</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="text-muted fw-bold">فصيلة الدم:</span>
+                        <span class="fw-bolder font-monospace text-danger">O+</span> <!-- يمكن ربطها بقاعدة البيانات لاحقاً -->
+                    </div>
+                </div>
+
+                <div class="id-qr">
+                    <img src="@qrCodeUrl" alt="QR Code" width="100" height="100">
+                    <div class="small text-muted mt-2 fw-bold" style="font-size: 0.7rem;">امسح الرمز للتحقق</div>
+                </div>
+            </div>
+        </div>
+        <!-- نهاية تصميم البطاقة -->
+    </div>
+</div>

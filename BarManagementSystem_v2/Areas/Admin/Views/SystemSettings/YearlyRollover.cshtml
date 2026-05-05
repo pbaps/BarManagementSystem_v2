@@ -1,0 +1,71 @@
+﻿@{
+    ViewBag.Title = "الإغلاق السنوي للنظام";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-5 px-4 d-flex justify-content-center">
+    <div class="card shadow-lg border-danger" style="max-width: 600px; width: 100%;">
+        <div class="card-header bg-danger text-white py-3 text-center">
+            <h4 class="mb-0 fw-bold"><i class="bi bi-exclamation-triangle-fill me-2"></i> النظام مقفل - مطلوب إجراء سنوي</h4>
+        </div>
+
+        <div class="card-body text-center p-5">
+            <i class="bi bi-calendar-x text-danger opacity-50" style="font-size: 6rem;"></i>
+
+            <h5 class="mt-4 fw-bold text-dark">لقد دخلنا في عام جديد (@ViewBag.CurrentYear)</h5>
+            <p class="text-muted mt-3 mb-4 fs-6">
+                النظام حالياً <strong>مغلق بالكامل</strong> أمام جميع الموظفين والمحامين.<br />
+                لفتح النظام وبدء العمل في العام الجديد، يجب عليك تنفيذ عملية "الإغلاق السنوي". هذه العملية ستقوم آلياً بـ:
+            </p>
+
+            <ul class="text-start text-muted bg-light p-3 rounded-3 mb-4 mx-auto" style="max-width: 400px;">
+                <li>تحويل جميع المحامين (المزاولين) إلى (غير مزاول).</li>
+                <li>تفعيل فترة السماح للسداد للعام الجديد.</li>
+                <li>إعادة فتح أبواب النظام للموظفين.</li>
+            </ul>
+
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger shadow-sm">@TempData["ErrorMessage"]</div>
+            }
+
+            @using (Html.BeginForm("ExecuteYearlyRollover", "SystemSettings", FormMethod.Post, new { id = "rolloverForm" }))
+            {
+                @Html.AntiForgeryToken()
+                <button type="button" class="btn btn-danger btn-lg fw-bold px-5 py-3 shadow" onclick="confirmRollover()">
+                    <i class="bi bi-power me-2"></i> تنفيذ الإغلاق وفتح النظام
+                </button>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function confirmRollover() {
+            Swal.fire({
+                title: 'هل أنت متأكد؟',
+                text: "هذا الإجراء سيقوم بتغيير حالات مئات المحامين ولا يمكن التراجع عنه برمجياً بسهولة!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'نعم، نفذ الإغلاق السنوي!',
+                cancelButtonText: 'إلغاء'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    // إظهار شاشة تحميل (Loader) لأن العملية قد تستغرق ثواني
+                    Swal.fire({
+                        title: 'جاري التنفيذ...',
+                        html: 'الرجاء عدم إغلاق الصفحة.',
+                        allowOutsideClick: false,
+                        didOpen: () => { Swal.showLoading() }
+                    });
+
+                    document.getElementById('rolloverForm').submit();
+                }
+            })
+        }
+    </script>
+}

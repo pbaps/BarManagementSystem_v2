@@ -1,0 +1,334 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.TraineeIDCardViewModel
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بطاقة محامي متدرب - @Model.TraineeName</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Cairo', sans-serif !important;
+        }
+
+        body {
+            background-color: #525659;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        /* 💡 مقاس بطاقة الـ PVC القياسية 8.6cm x 5.4cm 💡 */
+        .id-card {
+            width: 8.6cm;
+            height: 5.4cm;
+            background-color: #ffffff;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            border-radius: 2mm; /* زوايا دائرية خفيفة للمحاكاة */
+        }
+
+        .watermark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            height: 75%;
+            opacity: 0.1;
+            z-index: 1;
+        }
+
+        .content-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            padding: 5px;
+        }
+
+        /* --- الترويسة (Header) --- */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 3px;
+        }
+
+        .logo-box img {
+            height: 32px;
+        }
+
+        .title-box {
+            text-align: center;
+            flex-grow: 1;
+        }
+
+        .title-ar {
+            color: #d32f2f;
+            font-size: 10pt; /* تم تصغير العنوان */
+            font-weight: 800;
+            line-height: 1.2;
+            margin: 0;
+        }
+
+        .title-en {
+            color: #444;
+            font-size: 5pt;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .year-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            line-height: 1;
+        }
+
+        .year-text {
+            font-size: 16pt;
+            font-weight: 900;
+            color: #000;
+        }
+
+        .red-tag {
+            background-color: #d32f2f;
+            color: #fff;
+            text-align: center;
+            font-weight: 700;
+            font-size: 6pt;
+            padding: 2px 4px;
+            border-radius: 2px;
+        }
+
+        /* --- جسم البطاقة (Body) --- */
+        .body-section {
+            display: flex;
+            flex-grow: 1;
+        }
+
+        .info-col {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        /* 💡 جعل العنوان والبيان على نفس السطر 💡 */
+        .info-row {
+            display: flex;
+            align-items: center;
+            font-size: 7.2pt; /* حجم خط متناسق وصغير */
+            margin-bottom: 1px;
+            white-space: nowrap;
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: #555;
+            min-width: 55px; /* تثبيت العرض لضمان المحاذاة */
+        }
+
+        .info-value {
+            color: #000;
+            font-weight: 800;
+            margin-right: 3px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .photo-col {
+            width: 2.1cm;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .personal-photo {
+            width: 1.8cm;
+            height: 2.2cm;
+            object-fit: cover;
+            border: 0.5pt solid #ddd;
+            background-color: #fff;
+            padding: 1px;
+        }
+
+        .trainee-name-small {
+            font-size: 6.5pt;
+            font-weight: 800;
+            color: #000;
+            text-align: center;
+            margin-top: 3px;
+            line-height: 1;
+            max-width: 2cm;
+        }
+
+        /* --- التذييل (Footer) --- */
+        .footer {
+            margin-top: auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            border-top: 1px solid #eee;
+            padding-top: 2px;
+        }
+
+        .immunity-text {
+            font-size: 7pt;
+            font-weight: 800;
+            color: #d32f2f;
+        }
+
+        .signature-box {
+            text-align: center;
+            line-height: 1;
+            min-width: 2.2cm;
+        }
+
+        .sig-title {
+            font-size: 5.5pt;
+            font-weight: 600;
+            color: #444;
+        }
+
+        .sig-name {
+            font-size: 6.5pt;
+            font-weight: 800;
+            color: #000;
+            margin-top: 1px;
+        }
+
+        .print-controls {
+            position: absolute;
+            top: 20px;
+            text-align: center;
+            width: 100%;
+        }
+
+        .btn {
+            background-color: #0d6efd;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 0 5px;
+        }
+
+        @@media print {
+            body {
+                background: transparent;
+                margin: 0;
+            }
+
+            .print-controls {
+                display: none;
+            }
+
+            .id-card {
+                box-shadow: none;
+                border: none;
+            }
+
+            @@page {
+                size: 8.6cm 5.4cm landscape;
+                margin: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="print-controls">
+        <button class="btn" onclick="window.print()">🖨️ طباعة البطاقة</button>
+        <button class="btn" style="background:#6c757d" onclick="window.close()">❌ إغلاق</button>
+    </div>
+
+    <div class="id-card">
+        <img src="~/Content/Images/logo.png" class="watermark" onerror="this.style.display='none'">
+
+        <div class="content-layer">
+
+            <div class="header">
+                <div class="logo-box">
+                    <img src="~/Content/Images/logo.png" onerror="this.style.display='none'">
+                </div>
+                <div class="title-box">
+                    <h1 class="title-ar">نقابة المحامين الفلسطينيين</h1>
+                    <p class="title-en">PALESTINIAN BAR ASSOCIATION</p>
+                </div>
+                <div class="year-box">
+                    <span class="year-text">@Model.CurrentYear</span>
+                    <div class="red-tag">محامي متدرب</div>
+                </div>
+            </div>
+
+            <div class="body-section">
+                <div class="info-col">
+                    <div class="info-row">
+                        <span class="info-label">هوية رقم:</span>
+                        <span class="info-value">@Model.NationalId</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">بداية التدريب:</span>
+                        <span class="info-value">@(Model.TrainingStartDate?.ToString("yyyy/MM/dd") ?? "---")</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">الأستاذ المدرب:</span>
+                        <span class="info-value">@Model.SupervisorName</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">الجامعة:</span>
+                        <span class="info-value" >@Model.University</span>
+ 
+                        <span class="info-label " style="margin-right: 3px;" >المحافظة:</span>
+                        <span class="info-value">@Model.Governorate</span>
+                    </div>
+ 
+                    <div class="info-row">
+                        <span class="info-label">سارية حتى:</span>
+                        <span class="info-value" style="color:#d32f2f">@Model.ValidUntil.ToString("yyyy/MM/dd")</span>
+                    </div>
+                </div>
+
+                <div class="photo-col">
+                    <img src="@(!string.IsNullOrEmpty(Model.PersonalPhotoPath) ? Url.Content(Model.PersonalPhotoPath) : "/Content/Images/default-avatar.png")" class="personal-photo" onerror="this.src='/Content/Images/default-avatar.png'">
+                    <div class="trainee-name-small">@Model.TraineeName</div>
+                </div>
+            </div>
+
+            <div class="footer">
+                <div class="signature-box">
+                    <div class="sig-title">@Model.BoardMemberTitle</div>
+                    <div class="sig-name">@Model.BoardMemberName</div>
+                </div>
+                <div class="immunity-text">
+                    محام له حصانة وفقاً للقانون
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</body>
+</html>

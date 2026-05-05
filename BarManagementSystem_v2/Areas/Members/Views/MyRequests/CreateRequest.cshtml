@@ -1,0 +1,165 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.SupervisorRequestViewModel
+@{
+    ViewBag.Title = "تقديم طلب " + Model.RequestType;
+    Layout = "~/Areas/Members/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="mb-0 fw-bold text-primary"><i class="bi bi-file-earmark-text me-2"></i> @ViewBag.Title</h4>
+        <a href="@Url.Action("Index", "Dashboard")" class="btn btn-outline-secondary fw-bold shadow-sm">عودة للرئيسية</a>
+    </div>
+
+    @using (Html.BeginForm("CreateRequest", "MyRequests", FormMethod.Post, new { enctype = "multipart/form-data", id = "requestForm" }))
+    {
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(m => m.TraineeId)
+        @Html.HiddenFor(m => m.RequestType)
+        @Html.HiddenFor(m => m.NewSupervisorId, new { id = "NewSupervisorId" })
+
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="card shadow-sm border-0 border-start border-5 border-info mb-4 rounded-4">
+                    <div class="card-body p-4 bg-light">
+                        <div class="row">
+                            <div class="col-md-6 mb-3 mb-md-0">
+                                <label class="text-muted small mb-1">اسم المتدرب</label>
+                                <h5 class="fw-bold text-dark mb-0">@Model.TraineeName</h5>
+                                @Html.HiddenFor(m => m.TraineeName)
+                            </div>
+                            <div class="col-md-6 border-start">
+                                <label class="text-muted small mb-1">المشرف الحالي</label>
+                                <h5 class="fw-bold text-secondary mb-0">@Model.CurrentSupervisorName</h5>
+                                @Html.HiddenFor(m => m.CurrentSupervisorName)
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    @Html.ValidationSummary(false, "", new { @class = "alert alert-danger shadow-sm fw-bold border-0 border-start border-5 border-danger" })
+                }
+
+                <div class="card shadow-sm border-0 rounded-4">
+                    <div class="card-header bg-white py-3 border-bottom">
+                        <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-pencil-square me-2 text-primary"></i> بيانات الطلب والمرفقات</h6>
+                    </div>
+                    <div class="card-body p-4">
+
+                        @if (Model.RequestType == "نقل" || Model.RequestType == "استكمال")
+                        {
+                            <div class="mb-4 p-3 bg-light rounded border">
+                                <label class="form-label fw-bold">التحقق من أهلية المشرف الجديد (المزاول) <span class="text-danger">*</span></label>
+                                <div class="input-group input-group-lg shadow-sm mb-2">
+                                    <input type="text" id="SupervisorIdentifier" class="form-control fw-bold" placeholder="أدخل رقم هوية أو رقم عضوية المحامي..." />
+                                    <button type="button" id="btnVerifySupervisor" class="btn btn-dark fw-bold px-4">فحص واعتماد</button>
+                                </div>
+                                <div id="verificationResult" class="fw-bold mt-2 small"></div>
+                                <small class="text-muted d-block mt-2"><i class="bi bi-info-circle me-1"></i> أدخل رقم هوية المحامي الذي اتفقت معه ليقوم النظام بالتحقق من أهليته للإشراف عليك.</small>
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">إرفاق إقرار/موافقة المشرف الجديد (PDF/صورة) <span class="text-danger">*</span></label>
+                                <input type="file" name="NewSupervisorApprovalFile" class="form-control form-control-lg" accept=".pdf,image/*" required />
+                            </div>
+
+                            if (Model.RequestType == "نقل")
+                            {
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">إرفاق براءة ذمة من المشرف القديم (اختياري)</label>
+                                    <input type="file" name="OldSupervisorApprovalFile" class="form-control form-control-lg" accept=".pdf,image/*" />
+                                </div>
+                            }
+                        }
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">أسباب تقديم الطلب <span class="text-danger">*</span></label>
+                            @Html.TextAreaFor(m => m.Reason, new { @class = "form-control shadow-sm", rows = "4", placeholder = "اكتب الأسباب بالتفصيل لتعرض على الإدارة...", required = "required" })
+                        </div>
+
+                    </div>
+                    <div class="card-footer bg-light p-3 text-end rounded-bottom-4 border-top-0">
+                        <button type="submit" class="btn btn-primary btn-lg fw-bold px-5 shadow-sm"><i class="bi bi-send-fill me-2"></i> إرسال الطلب للإدارة</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card shadow-sm border-0 bg-primary text-white rounded-4 sticky-top" style="top: 20px;">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold mb-3"><i class="bi bi-shield-lock-fill me-2"></i> خصوصية واعتماد المشرفين</h5>
+                        <p style="line-height: 1.8; margin-bottom: 0;">
+                            لا يتيح النظام استعراض أسماء المحامين المزاولين. يجب عليك الاتفاق مسبقاً مع المحامي المزاول الذي ترغب بالتدرب لديه، ثم إدخال رقم هويته أو قيده في الحقل المخصص.
+                            سيقوم النظام بالتحقق مما إذا كان المحامي يحق له التدريب (مضى على مزاولته 5 سنوات) لكي تتمكن من إرسال الطلب.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+
+            // 💡 منطق التحقق (Verification) عند ضغط الزر
+            $('#btnVerifySupervisor').click(function () {
+                var identifier = $('#SupervisorIdentifier').val().trim();
+                var resultDiv = $('#verificationResult');
+                var hiddenInput = $('#NewSupervisorId');
+
+                if (!identifier) {
+                    resultDiv.html('<span class="text-danger"><i class="bi bi-exclamation-circle me-1"></i> يرجى إدخال رقم محامي أولاً.</span>');
+                    return;
+                }
+
+                // إظهار حالة التحميل
+                resultDiv.html('<span class="text-primary"><i class="bi bi-hourglass-split me-1"></i> جاري فحص سجل المحامي...</span>');
+                hiddenInput.val(''); // تصفير الـ ID لتجنب الحفظ الخاطئ
+                $('#SupervisorIdentifier').removeClass('is-valid is-invalid');
+
+                $.ajax({
+                    url: '@Url.Action("CheckSupervisorEligibility", "MyRequests", new { area = "Members" })',
+                    type: "GET",
+                    dataType: "json",
+                    data: { identifier: identifier },
+                    success: function (response) {
+                        if (response.success) {
+                            // نجاح: المحامي معتمد
+                            resultDiv.html('<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i> ' + response.message + '</span>');
+                            $('#SupervisorIdentifier').addClass('is-valid');
+                            hiddenInput.val(response.id); // حفظ رقم المحامي لإرساله للإدارة
+                        } else {
+                            // فشل: المحامي غير معتمد أو غير موجود
+                            resultDiv.html('<span class="text-danger"><i class="bi bi-x-circle-fill me-1"></i> ' + response.message + '</span>');
+                            $('#SupervisorIdentifier').addClass('is-invalid');
+                        }
+                    },
+                    error: function () {
+                        resultDiv.html('<span class="text-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i> حدث خطأ في الاتصال بالخادم. يرجى المحاولة لاحقاً.</span>');
+                    }
+                });
+            });
+
+            // حماية قبل الإرسال (التأكد من إجراء الفحص بنجاح)
+            $("#requestForm").submit(function(e) {
+                var type = $("#RequestType").val();
+                if ((type === "نقل" || type === "استكمال") && !$("#NewSupervisorId").val()) {
+                    e.preventDefault();
+                    $('#SupervisorIdentifier').addClass('is-invalid');
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'تنبيه',
+                        text: 'يجب عليك إدخال رقم المحامي والضغط على زر "فحص واعتماد" والحصول على موافقة النظام قبل إرسال الطلب.',
+                        confirmButtonText: 'حسناً',
+                        confirmButtonColor: '#0d6efd'
+                    });
+                }
+            });
+        });
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+}

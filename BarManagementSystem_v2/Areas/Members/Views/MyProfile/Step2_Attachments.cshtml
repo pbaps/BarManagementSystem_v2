@@ -1,0 +1,216 @@
+﻿@model BarManagementSystem_v2.Areas.Members.ViewModels.CompleteProfileViewModel
+
+@{
+    string currentStatus = ViewBag.CurrentStatus as string ?? "";
+    bool isNewApplicant = currentStatus.Contains("غير مستكمل") || currentStatus.Contains("جديد") || currentStatus.Contains("نواقص");
+
+    ViewBag.Title = isNewApplicant ? "المرحلة (2): المؤهلات والمرفقات" : "تحديث المؤهلات والمرفقات";
+    Layout = "~/Areas/Members/Views/Shared/_Layout.cshtml";
+
+    bool hasNonCriminal = Model.Attachments != null && Model.Attachments.Any(a => a.AttachmentType.Name.Contains("محكومية"));
+    bool hasNonMilitary = Model.Attachments != null && Model.Attachments.Any(a => a.AttachmentType.Name.Contains("عسكري"));
+    bool hasNonCivil = Model.Attachments != null && Model.Attachments.Any(a => a.AttachmentType.Name.Contains("مدني"));
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+
+            <div class="text-center mb-5 animate__animated animate__fadeInDown">
+                <div class="display-4 text-success mb-3"><i class="bi @(isNewApplicant ? "bi-2-circle-fill" : "bi-files")"></i></div>
+                <h2 class="fw-bold text-dark">@ViewBag.Title</h2>
+                <p class="text-muted fs-5">
+                    @(isNewApplicant ? "يرجى مراجعة مؤهلاتك العلمية ورفع الوثائق المطلوبة لاعتماد الملف." : "يمكنك إضافة مؤهلات جديدة أو رفع وثائق ومرفقات إضافية لملفك.")
+                </p>
+            </div>
+
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show shadow-sm mb-4"><i class="bi bi-check-circle me-2"></i> @TempData["SuccessMessage"] <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+            }
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show shadow-sm mb-4"><i class="bi bi-exclamation-triangle me-2"></i> @TempData["ErrorMessage"] <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+            }
+
+            <div class="row g-4 mb-5">
+                <div class="col-lg-6">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0"><i class="bi bi-mortarboard me-2 text-primary"></i> المؤهلات العلمية</h5>
+                        <button type="button" class="btn btn-sm btn-dark rounded-pill px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#addQualificationModal">
+                            إضافة مؤهل <i class="bi bi-plus-lg ms-1"></i>
+                        </button>
+                    </div>
+                    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                        @{ Html.RenderPartial("_QualificationList", Model.Qualifications); }
+                    </div>
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0"><i class="bi bi-folder2-open me-2 text-success"></i> قائمة المرفقات</h5>
+                        <button type="button" class="btn btn-sm btn-dark rounded-pill px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#addAttachmentModal">
+                            رفع مرفق جديد <i class="bi bi-plus-lg ms-1"></i>
+                        </button>
+                    </div>
+                    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                        @{ Html.RenderPartial("_AttachmentList", Model.Attachments); }
+                    </div>
+                </div>
+            </div>
+
+            @* 💡 عرض قسم المرفقات الإجبارية والاعتماد فقط للطلاب الجدد *@
+
+            @* 💡 القسم الديناميكي للمرفقات الإجبارية 💡 *@
+            @if (isNewApplicant)
+            {
+                // استلام الأنواع الإجبارية من الكنترولر
+                var requiredTypes = ViewBag.RequiredTypes as List<BarManagementSystem_v2.Models.AttachmentType> ?? new List<BarManagementSystem_v2.Models.AttachmentType>();
+
+                using (Html.BeginForm("FinalizeProfile", "MyProfile", FormMethod.Post, new { enctype = "multipart/form-data", onsubmit = "showLoadingPopup('جاري الحفظ وإرسال الطلب...')" }))
+                {
+                    @Html.AntiForgeryToken()
+
+                    <div class="card border-0 shadow-sm mb-5 rounded-4 border-top border-4 border-success">
+                        <div class="card-body p-4">
+                            <h5 class="fw-bold mb-4 text-success"><i class="bi bi-file-earmark-check me-2"></i> وثائق التدريب الإجبارية</h5>
+
+                            <div class="alert alert-info small border-0 bg-info bg-opacity-10 text-dark mb-4">
+                                <i class="bi bi-info-circle-fill me-1"></i> ملاحظة: <strong>كتاب موافقة المشرف (نموذج 7 ورقات)</strong> سيتاح لك طباعته من لوحة التحكم بعد أن يتم مراجعة بياناتك هذه من قبل الإدارة.
+                            </div>
+
+                            <div class="row g-4">
+                                @foreach (var reqType in requiredTypes)
+                                {
+                                    // 💡 الفحص الآمن: هل يمتلك المتدرب مرفقاً يحمل نفس الـ ID الخاص بهذا النوع الإجباري؟
+                                    bool isUploaded = Model.Attachments != null && Model.Attachments.Any(a => a.AttachmentTypeId == reqType.Id);
+
+                                    <div class="col-md-6 border-bottom pb-3">
+                                        <label class="fw-bold mb-2">
+                                            @reqType.Name
+                                            @if (!isUploaded)
+                                            {
+                                                <span class="text-danger fw-bold fs-5">*</span>
+                                            }
+                                        </label>
+
+                                        <input type="file" name="file_@(reqType.Id)" class="form-control form-control-sm" accept=".pdf,image/*" @(!isUploaded ? "required" : "")>
+
+                                        @if (isUploaded)
+                                        {
+                                            <small class="text-success fw-bold mt-2 d-block"><i class="bi bi-check-circle-fill me-1"></i> تم رفعه مسبقاً بنجاح</small>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-between">
+                        <a href="@Url.Action("CompleteProfile")" class="btn btn-light btn-lg fw-bold rounded-pill shadow-sm border px-5">
+                            <i class="bi bi-arrow-right me-2"></i> رجوع للبيانات الأساسية
+                        </a>
+                        <button type="submit" class="btn btn-success btn-lg fw-bold rounded-pill shadow px-5">
+                            اعتماد وإرسال الطلب النهائي <i class="bi bi-check2-circle ms-2"></i>
+                        </button>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                    <a href="@Url.Action("Index", "Dashboard")" class="btn btn-outline-dark btn-lg fw-bold rounded-pill shadow-sm border px-5">
+                        العودة للوحة التحكم <i class="bi bi-house-door ms-2"></i>
+                    </a>
+                </div>
+            }
+
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addQualificationModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4">
+            @using (Html.BeginForm("AddQualification", "MyProfile", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <div class="modal-header bg-primary text-white border-0 rounded-top-4">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-plus-circle me-2"></i> إضافة مؤهل علمي</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">الدرجة العلمية</label>
+                        @Html.DropDownList("NewQualification.QualificationTypeId", (IEnumerable<SelectListItem>)Model.QualificationTypes, "--- اختر ---", new { @class = "form-select", required = "required" })
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">اسم الجامعة / المؤسسة</label>
+                        <input type="text" name="NewQualification.UniversityName" class="form-control" required="required" />
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <label class="form-label fw-bold">سنة التخرج</label>
+                            <input type="number" name="NewQualification.GraduationYear" class="form-control" required="required" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-bold">المعدل (%)</label>
+                            <input type="number" name="NewQualification.GradePercentage" class="form-control" step="0.01" />
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-0 rounded-bottom-4">
+                    <button type="button" class="btn btn-secondary fw-bold" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-primary fw-bold px-4">حفظ المؤهل</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addAttachmentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4">
+            @using (Html.BeginForm("UploadAttachment", "MyProfile", FormMethod.Post, new { enctype = "multipart/form-data" }))
+            {
+                @Html.AntiForgeryToken()
+                <div class="modal-header bg-success text-white border-0 rounded-top-4">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-upload me-2"></i> رفع وثيقة أو مرفق إضافي</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">نوع المرفق</label>
+                        @Html.DropDownList("NewAttachment.AttachmentTypeId", (IEnumerable<SelectListItem>)Model.AttachmentTypes, "--- اختر ---", new { @class = "form-select", required = "required" })
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">اختر الملف من جهازك</label>
+                        <input type="file" name="NewAttachment.File" class="form-control" required />
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-0 rounded-bottom-4">
+                    <button type="button" class="btn btn-secondary fw-bold" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-success fw-bold px-4">رفع وحفظ المرفق</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function showLoadingPopup(message) {
+            Swal.fire({
+                title: message,
+                text: 'الرجاء الانتظار...',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                showConfirmButton: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+        }
+    </script>
+}

@@ -1,0 +1,164 @@
+﻿@model BarManagementSystem_v2.Models.OathCeremony
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>كشف حضور جلسة اليمين - @Model.Title</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: #525659;
+            font-size: 0.95rem;
+        }
+
+        .page {
+            width: 21cm;
+            min-height: 29.7cm;
+            padding: 1.5cm;
+            margin: 1cm auto;
+            background: white;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        .header-logo {
+            height: 75px;
+        }
+
+        .report-header {
+            border-bottom: 3px double #000;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+        }
+
+        .table th {
+            background-color: #f1f5f9 !important;
+            font-weight: bold;
+            border-bottom: 2px solid #000;
+        }
+
+        .table td, .table th {
+            padding: 10px;
+            border: 1px solid #ccc;
+            vertical-align: middle;
+        }
+
+        .signature-box {
+            margin-top: 50px;
+            text-align: center;
+        }
+
+        @@media print {
+            body {
+                background: transparent;
+                margin: 0;
+            }
+
+            .page {
+                margin: 0;
+                box-shadow: none;
+                width: 100%;
+                padding: 1cm;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .table th {
+                background-color: #f1f5f9 !important;
+                -webkit-print-color-adjust: exact;
+            }
+
+            @@page {
+                margin: 0.5cm;
+                size: A4 portrait;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="text-center no-print my-3">
+        <button onclick="window.print()" class="btn btn-primary fw-bold px-4 shadow-sm"><i class="bi bi-printer me-1"></i> طباعة الكشف</button>
+        <button onclick="window.close()" class="btn btn-secondary fw-bold px-4 shadow-sm"><i class="bi bi-x-circle me-1"></i> إغلاق</button>
+    </div>
+
+    <div class="page">
+        <div class="report-header">
+            <div class="row align-items-center">
+                <div class="col-3 text-start">
+                    <div class="fw-bold text-muted small">التاريخ: @DateTime.Now.ToString("yyyy/MM/dd")</div>
+                </div>
+                <div class="col-6 text-center">
+                    <img src="~/Content/Images/logo.png" class="header-logo mb-2" onerror="this.style.display='none'">
+                    <h5 class="fw-bold mb-1">نقابة المحامين الفلسطينيين</h5>
+                    <h6 class="fw-bold text-decoration-underline mt-2">كشف حضور جلسة أداء اليمين القانونية</h6>
+                </div>
+                <div class="col-3 text-end">
+                    <div class="fw-bold text-muted small font-monospace">@Model.CeremonyDate.ToString("yyyy-MM-dd")</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-4">
+            <div class="row fw-bold">
+                <div class="col-6">عنوان الجلسة: <span class="text-primary">@Model.Title</span></div>
+                <div class="col-6 text-end">مكان الانعقاد: <span class="text-dark">@Model.Location</span></div>
+            </div>
+            <div class="row mt-2">
+                <div class="col-12 fw-bold text-muted small">إجمالي عدد المحامين المنسبين: (@Model.OathRequests.Count) محامي/ة.</div>
+            </div>
+        </div>
+
+        <table class="table text-center table-bordered">
+            <thead>
+                <tr>
+                    <th style="width: 5%;">#</th>
+                    <th style="width: 35%;">الاسم الرباعي</th>
+                    <th style="width: 20%;">رقم الهوية</th>
+                    <th style="width: 20%;">توقيع الحضور</th>
+                    <th style="width: 20%;">ملاحظات</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ int counter = 1; }
+                @foreach (var req in Model.OathRequests.OrderBy(r => r.Trainee.ArabicName))
+                {
+                    <tr>
+                        <td class="fw-bold">@counter</td>
+                        <td class="fw-bold text-start ps-3">@req.Trainee.ArabicName</td>
+                        <td class="font-monospace">@req.Trainee.NationalIdNumber</td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                    counter++;
+                }
+            </tbody>
+        </table>
+
+        <div class="row signature-box">
+            <div class="col-4">
+                <div class="fw-bold">مقرر لجنة التدريب</div>
+                <div class="mt-4 border-bottom w-75 mx-auto"></div>
+            </div>
+            <div class="col-4">
+                <div class="fw-bold">أمين السر</div>
+                <div class="mt-4 border-bottom w-75 mx-auto"></div>
+            </div>
+            <div class="col-4">
+                <div class="fw-bold">نقيب المحامين</div>
+                <div class="mt-4 border-bottom w-75 mx-auto"></div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

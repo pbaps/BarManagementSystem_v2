@@ -1,0 +1,214 @@
+﻿@model BarManagementSystem_v2.Models.OathCeremony
+@{
+    ViewBag.Title = "إدارة جلسة أداء اليمين";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    var eligibleRequests = ViewBag.EligibleRequests as List<BarManagementSystem_v2.Models.OathRequest>;
+    bool isClosed = Model.Status == "مكتملة";
+}
+
+<div class="container-fluid pt-4 px-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="mb-1 text-primary fw-bold"><i class="bi bi-mic-fill me-2"></i> @Model.Title</h4>
+            <p class="text-muted small mb-0">الموعد: <span class="font-monospace fw-bold text-dark">@Model.CeremonyDate.ToString("yyyy-MM-dd hh:mm tt")</span> | المكان: <span class="fw-bold text-dark">@Model.Location</span></p>
+        </div>
+        <div>
+            <a href="@Url.Action("Index")" class="btn btn-outline-secondary fw-bold shadow-sm me-2">العودة للقائمة</a>
+            @if (!isClosed)
+            {
+                using (Html.BeginForm("CloseCeremony", "OathCeremonies", new { ceremonyId = Model.Id }, FormMethod.Post, new { id = "closeCeremonyForm", @class = "d-inline" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <button type="button" class="btn btn-success fw-bold shadow-sm" onclick="confirmCloseCeremony()">
+                        <i class="bi bi-award-fill me-1"></i> اعتماد الجلسة وتخريج المحامين
+                    </button>
+                }
+            }
+            else
+            {
+                <span class="badge bg-success px-4 py-2 fs-6 rounded-pill shadow-sm"><i class="bi bi-check-all me-1"></i> الجلسة مكتملة ومغلقة</span>
+            }
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0 rounded-4 h-100 border-top border-5 border-primary">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 fw-bold text-primary"><i class="bi bi-people-fill me-2"></i> الخريجون المنسبون لهذه الجلسة (@Model.OathRequests.Count)</h6>
+                    @if (Model.OathRequests.Any())
+                    {
+                <div class="btn-group btn-group-sm shadow-sm">
+                    <a href="@Url.Action("PrintAttendanceSheet", new { id = Model.Id })" target="_blank" class="btn btn-outline-dark fw-bold"><i class="bi bi-printer me-1"></i> كشف الحضور</a>
+                    <a href="@Url.Action("PrintOathText", new { id = Model.Id })" target="_blank" class="btn btn-outline-dark fw-bold"><i class="bi bi-file-text me-1"></i> نصوص القسم</a>
+                </div>
+                    }
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive" style="max-height: 500px;">
+                        <table class="table table-hover align-middle mb-0 text-center">
+                            <thead class="table-light sticky-top">
+                                <tr>
+                                    <th class="text-start ps-3">اسم الخريج / الهوية</th>
+                                    <th>رقم المزاولة الجديد</th>
+                                    @if (!isClosed)
+                                    {
+                                        <th class="text-end pe-3">إزالة</th>
+}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var req in Model.OathRequests)
+                                {
+                                    <tr>
+                                        <td class="text-start ps-3 fw-bold text-dark">
+                                            @req.Trainee.ArabicName
+                                            <div class="small text-muted font-monospace">@req.Trainee.NationalIdNumber</div>
+                                        </td>
+                                        <td>
+                                            @if (isClosed)
+                                            {
+                                                <span class="badge bg-warning text-dark px-3 py-1 fs-6 shadow-sm">@req.Trainee.TraineeSerialNo</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted small">سيُمنح بعد الاعتماد</span>
+                                            }
+                                        </td>
+                                        @if (!isClosed)
+                                        {
+                                            <td class="text-end pe-3">
+                                                @using (Html.BeginForm("RemoveTrainee", "OathCeremonies", FormMethod.Post, new { @class = "d-inline" }))
+                                                {
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="requestId" value="@req.Id" />
+                                                    <input type="hidden" name="ceremonyId" value="@Model.Id" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-circle"><i class="bi bi-x-lg"></i></button>
+                                                }
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                                @if (!Model.OathRequests.Any())
+                                {
+                                    <tr><td colspan="3" class="text-center py-5 text-muted small">لم يتم تنسيب أي خريج لهذه الجلسة بعد.</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-0 rounded-4 h-100 border-top border-5 border-success">
+                <div class="card-header bg-white py-3">
+                    <h6 class="mb-0 fw-bold text-success"><i class="bi bi-check-circle-fill me-2"></i> خريجون مؤهلون وقاموا بالدفع (@eligibleRequests.Count)</h6>
+                </div>
+                <div class="card-body p-0 bg-light">
+                    @if (!isClosed)
+                    {
+                        if (eligibleRequests.Any())
+                        {
+                            using (Html.BeginForm("AssignTrainees", "OathCeremonies", FormMethod.Post, new { id = "assignForm" }))
+                            {
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="ceremonyId" value="@Model.Id" />
+                                <div class="table-responsive" style="max-height: 400px;">
+                                    <table class="table table-sm table-hover align-middle mb-0 bg-white">
+                                        <thead class="table-light sticky-top">
+                                            <tr>
+                                                <th class="ps-3" style="width: 40px;">
+                                                    <input class="form-check-input" type="checkbox" id="selectAll" style="transform: scale(1.2); cursor:pointer;">
+                                                </th>
+                                                <th>الاسم</th>
+                                                <th class="text-center">تاريخ الدفع</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var req in eligibleRequests)
+                                            {
+                                                <tr>
+                                                    <td class="ps-3">
+                                                        <input class="form-check-input trainee-checkbox" type="checkbox" name="selectedRequests" value="@req.Id" style="transform: scale(1.2); cursor:pointer;">
+                                                    </td>
+                                                    <td class="fw-bold small text-dark">
+                                                        @req.Trainee.ArabicName
+                                                    </td>
+                                                    <td class="text-center small font-monospace text-success">
+                                                        @req.PaymentVoucher.IssueDate.ToString("yyyy-MM-dd")
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="p-3 bg-white border-top text-end">
+                                    <button type="submit" class="btn btn-primary fw-bold shadow-sm w-100"><i class="bi bi-arrow-right-circle me-1"></i> نقل المحددين لجلسة اليمين</button>
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="text-center py-5 text-muted small"><i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i> لا يوجد خريجين مؤهلين في قائمة الانتظار حالياً.</div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="text-center py-5 text-muted small"><i class="bi bi-lock-fill fs-1 d-block mb-2 opacity-50"></i> الجلسة مغلقة. لا يمكن إضافة خريجين جدد.</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // تفعيل خيار تحديد الكل
+            $('#selectAll').on('change', function () {
+                $('.trainee-checkbox').prop('checked', $(this).prop('checked'));
+            });
+
+            // التأكد من اختيار محامي واحد على الأقل قبل الإرسال
+            $('#assignForm').on('submit', function (e) {
+                if ($('.trainee-checkbox:checked').length === 0) {
+                    e.preventDefault();
+                    Swal.fire('تنبيه', 'يرجى تحديد خريج واحد على الأقل لنقله للجلسة.', 'warning');
+                }
+            });
+        });
+
+        // 💡 السحر الأخير: دالة تأكيد التخريج وإغلاق الجلسة
+        function confirmCloseCeremony() {
+            var count = @Model.OathRequests.Count;
+            if (count === 0) {
+                Swal.fire('خطأ', 'لا يمكن إغلاق جلسة فارغة. يرجى تنسيب خريجين أولاً.', 'error');
+                return;
+            }
+
+            Swal.fire({
+                title: 'تخريج المحامين وإغلاق الجلسة؟',
+                html: "أنت على وشك تحويل <strong>(" + count + ")</strong> متدرب إلى <strong>سجل المحامين المزاولين</strong> بشكل نهائي ومنحهم أرقام مزاولة دائمة.<br><br><span class='text-danger'>لا يمكن التراجع عن هذا الإجراء!</span>",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#198754',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'نعم، توكل على الله وخرّجهم!',
+                cancelButtonText: 'إلغاء الأمر',
+                reverseButtons: true
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    Swal.fire({
+                        title: 'جاري التخريج وتوليد الأرقام...',
+                        allowOutsideClick: false,
+                        showConfirmButton: false,
+                        didOpen: () => { Swal.showLoading(); }
+                    });
+                    document.getElementById('closeCeremonyForm').submit();
+                }
+            });
+        }
+    </script>
+}

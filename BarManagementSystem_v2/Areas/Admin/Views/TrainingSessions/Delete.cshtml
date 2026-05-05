@@ -1,0 +1,28 @@
+﻿@model BarManagementSystem_v2.Models.TrainingSession
+@{
+    ViewBag.Title = "حذف الجلسة التدريبية";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4">
+    <div class="card shadow-sm border-danger border-2 rounded-4" style="max-width: 600px; margin: 0 auto;">
+        <div class="card-body p-5 text-center">
+            <i class="bi bi-exclamation-triangle-fill text-danger mb-3" style="font-size: 4rem;"></i>
+            <h4 class="fw-bold mb-2">هل أنت متأكد من الحذف؟</h4>
+            <p class="text-muted fs-5 mb-4">جلسة: <strong class="text-dark">@Model.SessionTitle</strong></p>
+
+            <div class="alert alert-warning text-dark text-start small fw-bold">
+                <i class="bi bi-info-circle-fill text-danger me-1"></i> سيؤدي حذف هذه الجلسة إلى حذف <strong>جميع سجلات حضور المتدربين</strong> المرتبطة بها نهائياً!
+            </div>
+
+            @using (Html.BeginForm())
+            {
+                @Html.AntiForgeryToken()
+                <div class="d-flex justify-content-center gap-3 mt-4">
+                    <button type="submit" class="btn btn-danger fw-bold px-5"><i class="bi bi-trash me-1"></i> نعم، احذف</button>
+                    <a href="@Url.Action("Index", new { courseId = Model.TrainingCourseId })" class="btn btn-secondary fw-bold px-4">تراجع</a>
+                </div>
+            }
+        </div>
+    </div>
+</div>

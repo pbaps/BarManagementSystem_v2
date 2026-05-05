@@ -1,0 +1,139 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.CreateManualEntryViewModel
+@{
+    ViewBag.Title = "إدخال قيد يومية يدوي";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="m-0 fw-bold text-primary"><i class="bi bi-pencil-square me-2"></i> إدخال قيد يومية محاسبي يدوي</h5>
+        </div>
+
+        @using (Html.BeginForm("CreateManual", "JournalEntries", FormMethod.Post, new { id = "manualEntryForm" }))
+        {
+            @Html.AntiForgeryToken()
+            <div class="card-body p-4">
+
+                <div class="row g-3 mb-4 bg-light p-3 rounded">
+                    <div class="col-md-3">
+                        @Html.LabelFor(m => m.EntryDate, new { @class = "form-label fw-bold" }) <span class="text-danger">*</span>
+                        @Html.TextBoxFor(m => m.EntryDate, "{0:yyyy-MM-dd}", new { @class = "form-control", type = "date", required = "required" })
+                    </div>
+                    <div class="col-md-3">
+                        @Html.LabelFor(m => m.ReferenceNumber, new { @class = "form-label fw-bold" })
+                        @Html.TextBoxFor(m => m.ReferenceNumber, new { @class = "form-control", placeholder = "رقم مستند أو فاتورة" })
+                    </div>
+                    <div class="col-md-6">
+                        @Html.LabelFor(m => m.Description, new { @class = "form-label fw-bold" }) <span class="text-danger">*</span>
+                        @Html.TextBoxFor(m => m.Description, new { @class = "form-control", required = "required", placeholder = "البيان العام للقيد" })
+                    </div>
+                </div>
+
+                <h6 class="fw-bold mb-3 border-bottom pb-2">تفاصيل أطراف القيد (المدين والدائن)</h6>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered align-middle text-center" id="entryTable">
+                        <thead class="table-secondary">
+                            <tr>
+                                <th style="width: 35%">الحساب المحاسبي <span class="text-danger">*</span></th>
+                                <th style="width: 25%">البيان التفصيلي (اختياري)</th>
+                                <th style="width: 15%">مدين (Debit)</th>
+                                <th style="width: 15%">دائن (Credit)</th>
+                                <th style="width: 10%">إجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody id="entryRows">
+                            <!-- سيتم حقن الصفوف هنا عبر الجافاسكربت -->
+                        </tbody>
+                        <tfoot class="table-light fw-bold fs-6 border-top border-dark border-2">
+                            <tr>
+                                <td colspan="2" class="text-start pe-3">إجمالي القيد المزدوج:</td>
+                                <td id="totalDebit" class="text-success font-monospace">0.00</td>
+                                <td id="totalCredit" class="text-danger font-monospace">0.00</td>
+                                <td><button type="button" class="btn btn-sm btn-outline-success w-100" onclick="addRow()"><i class="bi bi-plus-lg"></i> سطر جديد</button></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <div id="balanceAlert" class="alert alert-danger mt-2 text-center fw-bold d-none">
+                    <i class="bi bi-exclamation-triangle-fill"></i> القيد غير متزن! إجمالي المدين لا يساوي إجمالي الدائن.
+                </div>
+            </div>
+
+            <div class="card-footer bg-light border-0 p-3 text-center rounded-bottom-4">
+                <button type="submit" id="submitBtn" class="btn btn-primary btn-lg fw-bold px-5" disabled><i class="bi bi-save me-1"></i> ترحيل القيد</button>
+                <a href="@Url.Action("Index")" class="btn btn-secondary btn-lg fw-bold px-4 ms-2">إلغاء</a>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let rowIdx = 0;
+        const accountsOptions = `@Html.Raw(string.Join("", ((SelectList)ViewBag.AccountsList).Select(i => $"<option value='{i.Value}'>{i.Text}</option>")))`;
+
+        function addRow() {
+            const html = `
+                <tr id="row_${rowIdx}">
+                    <td>
+                        <select name="Details[${rowIdx}].AccountId" class="form-select account-select" required>
+                            <option value="">-- اختر الحساب --</option>
+                            ${accountsOptions}
+                        </select>
+                    </td>
+                    <td><input type="text" name="Details[${rowIdx}].Description" class="form-control form-control-sm" placeholder="بيان السطر" /></td>
+                    <td><input type="number" name="Details[${rowIdx}].Debit" class="form-control form-control-sm text-center debit-input font-monospace" step="0.01" value="0" min="0" onchange="calculateTotals()" onkeyup="calculateTotals()" /></td>
+                    <td><input type="number" name="Details[${rowIdx}].Credit" class="form-control form-control-sm text-center credit-input font-monospace" step="0.01" value="0" min="0" onchange="calculateTotals()" onkeyup="calculateTotals()" /></td>
+                    <td>
+                        <button type="button" class="btn btn-sm btn-danger" onclick="removeRow(${rowIdx})"><i class="bi bi-trash"></i></button>
+                    </td>
+                </tr>
+            `;
+            $('#entryRows').append(html);
+            $(`#row_${rowIdx} .account-select`).select2({ theme: "bootstrap-5", dir: "rtl", width: '100%' });
+            rowIdx++;
+            calculateTotals();
+        }
+
+        function removeRow(id) {
+            $(`#row_${id}`).remove();
+            calculateTotals();
+        }
+
+        function calculateTotals() {
+            let tDebit = 0;
+            let tCredit = 0;
+
+            $('.debit-input').each(function() {
+                tDebit += parseFloat($(this).val()) || 0;
+            });
+
+            $('.credit-input').each(function() {
+                tCredit += parseFloat($(this).val()) || 0;
+            });
+
+            $('#totalDebit').text(tDebit.toFixed(2));
+            $('#totalCredit').text(tCredit.toFixed(2));
+
+            const isBalanced = (tDebit === tCredit) && (tDebit > 0);
+            const isValidCount = $('.debit-input').length >= 2;
+
+            if (!isBalanced || !isValidCount) {
+                $('#balanceAlert').removeClass('d-none');
+                $('#submitBtn').prop('disabled', true);
+            } else {
+                $('#balanceAlert').addClass('d-none');
+                $('#submitBtn').prop('disabled', false);
+            }
+        }
+
+        $(document).ready(function() {
+            // إضافة سطرين افتراضيين عند فتح الشاشة
+            addRow();
+            addRow();
+        });
+    </script>
+}

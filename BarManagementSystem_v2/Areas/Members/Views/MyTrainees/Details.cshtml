@@ -1,0 +1,176 @@
+﻿@model BarManagementSystem_v2.Models.GraduateApplication
+@{
+    ViewBag.Title = "متابعة ملف المتدرب";
+    Layout = "~/Areas/Members/Views/Shared/_Layout.cshtml";
+
+    double attendedHours = ViewBag.AttendedHours ?? 0;
+    var researches = ViewBag.Researches as List<BarManagementSystem_v2.Models.LegalResearch> ?? new List<BarManagementSystem_v2.Models.LegalResearch>();
+    var writtenExams = ViewBag.WrittenExams as List<BarManagementSystem_v2.Models.ExamEnrollment> ?? new List<BarManagementSystem_v2.Models.ExamEnrollment>();
+    var oralExams = ViewBag.OralExams as List<BarManagementSystem_v2.Models.OralExamEnrollment> ?? new List<BarManagementSystem_v2.Models.OralExamEnrollment>();
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold text-dark"><i class="bi bi-person-bounding-box text-primary me-2"></i> ملف المتدرب: @Model.ArabicName</h4>
+        <a href="@Url.Action("Index", "Dashboard")" class="btn btn-outline-secondary rounded-pill fw-bold px-4">
+            <i class="bi bi-arrow-right me-1"></i> عودة للمكتب
+        </a>
+    </div>
+
+    <!-- 1. البطاقة التعريفية للمتدرب -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4 bg-light border-start border-5 border-info">
+        <div class="card-body p-4">
+            <div class="row align-items-center">
+                <div class="col-md-auto text-center mb-3 mb-md-0">
+                    <img src="@(!string.IsNullOrEmpty(Model.PersonalPhotoPath) ? Url.Content(Model.PersonalPhotoPath) : "/Content/Images/default-avatar.png")"
+                         class="rounded-circle border border-3 border-white shadow-sm" style="width: 90px; height: 90px; object-fit: cover;">
+                </div>
+                <div class="col-md">
+                    <h5 class="fw-bold text-dark mb-1">@Model.ArabicName</h5>
+                    <p class="text-muted small mb-2">رقم القيد: <span class="font-monospace fw-bold text-dark">@(string.IsNullOrEmpty(Model.TraineeSerialNo) ? "---" : Model.TraineeSerialNo)</span> | رقم الهوية: <span class="font-monospace">@Model.NationalIdNumber</span></p>
+                    <span class="badge bg-info text-dark rounded-pill px-3">@Model.ApplicationStatus.Name</span>
+                    @if (Model.TrainingStartDate.HasValue)
+                    {
+                        <span class="badge bg-secondary rounded-pill px-3 ms-1"><i class="bi bi-calendar-event me-1"></i> تاريخ بدء التدريب: @Model.TrainingStartDate.Value.ToString("yyyy/MM/dd")</span>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- 2. بطاقة إنجاز الساعات (الحضور) -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100 text-center p-4">
+                <h6 class="fw-bold text-muted mb-4"><i class="bi bi-clock-history me-2"></i> المحاضرات המنجزة</h6>
+                <div class="display-3 fw-bold text-primary mb-2">@attendedHours</div>
+                <div class="progress rounded-pill mb-3" style="height: 15px;">
+                    <div class="progress-bar bg-primary progress-bar-striped progress-bar-animated" style="width: @(attendedHours > 100 ? 100 : attendedHours)%"></div>
+                </div>
+                <p class="small text-muted mb-0 fw-bold">الهدف المطلوب: 100 ساعة</p>
+                @if (attendedHours >= 100)
+                {
+                    <div class="mt-3 badge bg-success fs-6 rounded-pill w-100 py-2"><i class="bi bi-check-circle-fill me-1"></i> أتم الساعات بنجاح</div>
+                }
+            </div>
+        </div>
+
+        <!-- 3. الأبحاث القانونية -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 h-100 border-top border-5 border-success">
+                <div class="card-header bg-white py-3 border-bottom-0">
+                    <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-journal-bookmark-fill text-success me-2"></i> سجل الأبحاث القانونية</h6>
+                </div>
+                <div class="card-body p-0">
+                    @if (researches.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light small text-muted">
+                                    <tr>
+                                        <th class="ps-4">عنوان البحث</th>
+                                        <th>تاريخ التقديم</th>
+                                        <th>الحالة</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var res in researches)
+                                    {
+                                        <tr>
+                                            <td class="ps-4 fw-bold text-dark w-50">@res.Title</td>
+                                            <td class="font-monospace small">@res.SubmissionDate.ToString("yyyy/MM/dd")</td>
+                                            <td>
+                                                @{
+                                                    string badge = "bg-secondary";
+                                                    if (res.Status == "مقبول" || res.Status == "مكتمل") { badge = "bg-success"; }
+                                                    else if (res.Status == "تعديلات مطلوبة") { badge = "bg-warning text-dark"; }
+                                                    else if (res.Status == "مرفوض") { badge = "bg-danger"; }
+                                                    else { badge = "bg-info text-dark"; }
+                                                }
+                                                <span class="badge @badge rounded-pill px-3">@res.Status</span>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5 text-muted small"><i class="bi bi-journal-x fs-3 d-block mb-2 opacity-50"></i> لم يقم المتدرب بتقديم أي بحث قانوني بعد.</div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. الامتحانات (التحريرية والشفوية) -->
+        <div class="col-12">
+            <div class="card border-0 shadow-sm rounded-4 border-top border-5 border-danger">
+                <div class="card-header bg-white py-3 border-bottom-0">
+                    <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-pencil-square text-danger me-2"></i> سجل الامتحانات والنتائج</h6>
+                </div>
+                <div class="card-body p-0">
+                    @if (writtenExams.Any() || oralExams.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0 text-center">
+                                <thead class="table-light small text-muted">
+                                    <tr>
+                                        <th class="text-start ps-4">اسم الامتحان</th>
+                                        <th>النوع</th>
+                                        <th>التاريخ</th>
+                                        <th>النتيجة</th>
+                                        <th>الدرجة</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- الامتحانات التحريرية -->
+                                    @foreach (var ex in writtenExams)
+                                    {
+                                        <tr>
+                                            <td class="text-start ps-4 fw-bold">@ex.Exam.Title</td>
+                                            <td><span class="badge bg-light text-dark border"><i class="bi bi-pen me-1"></i> تحريري</span></td>
+                                            <td class="font-monospace small">@ex.Exam.StartTime.ToString("yyyy/MM/dd")</td>
+                                            <td>
+                                                @if (ex.Result == "ناجح")
+                                                {<span class="text-success fw-bold"><i class="bi bi-check-lg"></i> ناجح</span> }
+                                                else if (ex.Result == "راسب")
+                                                { <span class="text-danger fw-bold"><i class="bi bi-x-lg"></i> راسب</span> }
+                                                else
+                                                { <span class="text-muted small">بانتظار النتيجة</span>}
+                                            </td>
+                                            <td class="font-monospace fw-bold">@(ex.Score?.ToString() ?? "-")</td>
+                                        </tr>
+                                    }
+
+                                    <!-- الامتحانات الشفوية -->
+                                    @foreach (var oral in oralExams)
+                                    {
+                                        <tr>
+                                            <td class="text-start ps-4 fw-bold">لجنة الشفوي - @oral.OralExamCommittee.CommitteeName</td>
+                                            <td><span class="badge bg-warning text-dark border"><i class="bi bi-mic me-1"></i> شفوي</span></td>
+                                            <td class="font-monospace small">@oral.ExamDate.ToString("yyyy/MM/dd")</td>
+                                            <td>
+                                                @if (oral.Result == "ناجح")
+                                                {<span class="text-success fw-bold"><i class="bi bi-check-lg"></i> ناجح</span> }
+                                                else if (oral.Result == "راسب")
+                                                { <span class="text-danger fw-bold"><i class="bi bi-x-lg"></i> راسب</span> }
+                                                else
+                                                { <span class="text-muted small">بانتظار النتيجة</span>}
+                                            </td>
+                                            <td class="font-monospace fw-bold">@(oral.Score?.ToString() ?? "-")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5 text-muted small"><i class="bi bi-clipboard-x fs-3 d-block mb-2 opacity-50"></i> لا يوجد سجل امتحانات للمتدرب حتى الآن.</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

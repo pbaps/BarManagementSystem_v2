@@ -1,0 +1,145 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.LedgerReportViewModel
+@{
+    Layout = null; // إزالة القوائم الجانبية ليصبح التقرير بكامل الشاشة
+}
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>طباعة كشف حساب - @Model.AccountName</title>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root { --pba-red: #d32f2f; --pba-black: #000000; }
+        body { font-family: 'Cairo', sans-serif; background-color: #525659; font-size: 13px; color: var(--pba-black); margin: 0; padding: 0; }
+
+        .print-toolbar { background-color: #f8f9fa; padding: 15px; border-bottom: 2px solid #dee2e6; position: sticky; top: 0; z-index: 1000; box-shadow: 0 4px 6px rgba(0,0,0,0.1); text-align: center; }
+        .a4-page { width: 210mm; min-height: 297mm; background: white; margin: 20mm auto; padding: 15mm; box-shadow: 0 0 10px rgba(0,0,0,0.3); position: relative; box-sizing: border-box; }
+
+        .watermark { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-30deg); font-size: 80px; color: rgba(0, 0, 0, 0.03); font-weight: 900; z-index: 0; white-space: nowrap; pointer-events: none; }
+        .content-wrapper { position: relative; z-index: 1; }
+
+        .pba-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--pba-red); padding-bottom: 10px; margin-bottom: 20px; }
+        .header-logo img { width: 80px; }
+        .header-text { text-align: center; flex-grow: 1; }
+        .header-text h3 { font-weight: 800; margin: 0; font-size: 22px; }
+        .header-text h5 { font-weight: 700; margin: 0; font-size: 16px; letter-spacing: 1px; }
+
+        .table-custom th { background-color: #f0f0f0 !important; font-weight: 700; }
+        .signatures { margin-top: 50px; display: flex; justify-content: space-between; text-align: center; font-weight: bold; }
+        .signature-box { width: 30%; border-top: 1px dotted #000; padding-top: 10px; }
+
+        @@media print {
+            body { background-color: white; margin: 0; padding: 0; }
+            .a4-page { margin: 0; box-shadow: none; border: none; min-height: auto; width: 100%; padding: 0; }
+            .print-toolbar { display: none !important; }
+            * { -webkit-print-color-adjust: exact !important; color-adjust: exact !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="print-toolbar">
+        <button onclick="window.print()" class="btn btn-primary fw-bold px-5"><i class="bi bi-printer"></i> بدء الطباعة</button>
+        <button onclick="window.close()" class="btn btn-secondary fw-bold ms-2">إغلاق النافذة</button>
+    </div>
+
+    <div class="a4-page">
+        <div class="watermark">PALESTINIAN BAR ASSOCIATION</div>
+        <div class="content-wrapper">
+
+            <div class="pba-header">
+                <div style="font-weight: bold; color: var(--pba-red); font-size: 14px;">تاريخ الطباعة: @DateTime.Now.ToString("yyyy/MM/dd")</div>
+                <div class="header-text">
+                    <h3>نقابة المحامين الفلسطينيين</h3>
+                    <h5>PALESTINIAN BAR ASSOCIATION</h5>
+                </div>
+                <div class="header-logo">
+                    <img src="~/Content/images/logo.png" alt="Logo">
+                </div>
+            </div>
+
+            <h4 class="text-center fw-bold text-decoration-underline mb-4">كشف حساب مالي (دفتر الأستاذ)</h4>
+
+            <div class="row mb-4 fw-bold fs-6">
+                <div class="col-6">اسم الحساب: <span class="text-primary border-bottom border-dark px-2">@Model.AccountName</span></div>
+                <div class="col-6 text-start">رقم الدليل: <span class="text-primary border-bottom border-dark px-2">@Model.AccountCode</span></div>
+                <div class="col-12 mt-3">الفترة: من <span class="text-danger mx-1">@(Model.FromDate?.ToString("yyyy/MM/dd"))</span> إلى <span class="text-danger mx-1">@(Model.ToDate?.ToString("yyyy/MM/dd"))</span></div>
+            </div>
+
+            <table class="table table-bordered border-dark text-center align-middle table-custom">
+                <thead>
+                    <tr>
+                        <th style="width: 12%">التاريخ</th>
+                        <th style="width: 13%">رقم القيد</th>
+                        <th style="width: 35%">البيان</th>
+                        <th style="width: 13%">مدين (₪)</th>
+                        <th style="width: 13%">دائن (₪)</th>
+                        <th style="width: 14%">الرصيد</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- الرصيد الافتتاحي -->
+                    <tr class="fw-bold">
+                        <td colspan="3" class="text-start pe-4">الرصيد الافتتاحي قبل فترة التقرير</td>
+                        <td></td>
+                        <td></td>
+                        <td dir="ltr" class="fs-6">@Model.OpeningBalance.ToString("N2")</td>
+                    </tr>
+
+                    <!-- الحركات -->
+                    @if (!Model.Transactions.Any())
+                    {
+                        <tr><td colspan="6" class="py-4 text-muted">لا توجد حركات مالية على هذا الحساب خلال الفترة المحددة.</td></tr>
+                    }
+                    else
+                    {
+                        foreach (var t in Model.Transactions)
+                        {
+                            <tr>
+                                <td>@t.Date.ToString("yyyy/MM/dd")</td>
+                                <td>@t.EntryNumber</td>
+                                <td class="text-start px-3">@t.Description</td>
+                                <td class="fw-bold font-monospace">@(t.Debit > 0 ? t.Debit.ToString("N2") : "-")</td>
+                                <td class="fw-bold font-monospace">@(t.Credit > 0 ? t.Credit.ToString("N2") : "-")</td>
+                                <td dir="ltr" class="fw-bold font-monospace @(t.Balance < 0 ? "text-danger" : "")">@t.Balance.ToString("N2")</td>
+                            </tr>
+                        }
+                    }
+
+                    <!-- إجماليات الفترة -->
+                    <tr class="fw-bold" style="background-color: #f8f9fa;">
+                        <td colspan="3" class="text-start pe-4">إجمالي حركات الفترة المحددة</td>
+                        <td class="font-monospace">@Model.TotalDebit.ToString("N2")</td>
+                        <td class="font-monospace">@Model.TotalCredit.ToString("N2")</td>
+                        <td></td>
+                    </tr>
+
+                    <!-- الرصيد الختامي -->
+                    <tr class="fw-bold fs-5">
+                        <td colspan="5" class="text-start pe-4">الرصيد الختامي للحساب حتى تاريخه</td>
+                        <td dir="ltr" class="font-monospace">@Model.ClosingBalance.ToString("N2")</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="signatures">
+                <div class="signature-box">المحاسب المختص</div>
+                <div class="signature-box">المدقق المالي</div>
+                <div class="signature-box">المدير المالي</div>
+            </div>
+
+            <div class="text-start text-muted mt-4" style="font-size: 10px;">
+                طُبع بواسطة: @(Session["FullName"] ?? "System") | وقت الطباعة: @DateTime.Now.ToString("hh:mm tt")
+            </div>
+
+        </div>
+    </div>
+
+</body>
+</html>

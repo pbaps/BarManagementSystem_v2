@@ -1,0 +1,46 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.Currency>
+@{ ViewBag.Title = "إدارة العملات"; Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml"; }
+
+<div class="container-fluid pt-4 px-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="mb-0 text-primary fw-bold"><i class="bi bi-currency-exchange me-2"></i> @ViewBag.Title</h4>
+        <button class="btn btn-primary fw-bold shadow-sm" onclick="openModal(0, '', '', false)"><i class="bi bi-plus-circle me-1"></i> إضافة عملة</button>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th class="ps-4">اسم العملة</th><th>الرمز</th><th>عملة محلية (رئيسية)</th><th class="text-end pe-4">الإجراء</th></tr></thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="ps-4 fw-bold">@item.Name</td>
+                        <td class="font-monospace fs-5">@item.Symbol</td>
+                        <td>@(item.IsLocal ? Html.Raw("<span class='badge bg-success'>نعم</span>") : Html.Raw("<span class='badge bg-secondary'>لا</span>"))</td>
+                        <td class="text-end pe-4"><button class="btn btn-sm btn-outline-primary" onclick="openModal(@item.Id, '@item.Name', '@item.Symbol', @item.IsLocal.ToString().ToLower())"><i class="bi bi-pencil-square"></i> تعديل</button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="dataModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-primary text-white"><h5 class="modal-title fw-bold">بيانات العملة</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+            @using (Html.BeginForm("SaveCurrency", "LookupTables", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="recordId" name="id" value="0" />
+                <div class="modal-body p-4">
+                    <div class="mb-3"><label class="fw-bold">اسم العملة</label><input type="text" id="recordName" name="name" class="form-control" required /></div>
+                    <div class="mb-3"><label class="fw-bold">الرمز (مثال: $, ₪)</label><input type="text" id="recordSymbol" name="symbol" class="form-control" required /></div>
+                    <div class="form-check form-switch"><input type="checkbox" id="recordIsLocal" name="isLocal" value="true" class="form-check-input"><label class="fw-bold ms-2">عملة محلية رئيسية؟</label></div>
+                </div>
+                <div class="modal-footer bg-light"><button type="submit" class="btn btn-primary fw-bold w-100">حفظ</button></div>
+            }
+        </div>
+    </div>
+</div>
+<script>function openModal(id, name, symbol, isLocal) { document.getElementById('recordId').value = id; document.getElementById('recordName').value = name; document.getElementById('recordSymbol').value = symbol; document.getElementById('recordIsLocal').checked = isLocal; new bootstrap.Modal(document.getElementById('dataModal')).show(); }</script>

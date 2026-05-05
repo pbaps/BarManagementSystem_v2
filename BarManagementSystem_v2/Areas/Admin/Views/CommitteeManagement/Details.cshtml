@@ -1,0 +1,150 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.CommitteeDetailsViewModel
+@{
+    ViewBag.Title = "إدارة أعمال اللجنة";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4">
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm"><i class="bi bi-check-circle me-2"></i> @TempData["SuccessMessage"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm"><i class="bi bi-exclamation-triangle me-2"></i> @TempData["ErrorMessage"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+    @if (TempData["InfoMessage"] != null)
+    {
+        <div class="alert alert-info alert-dismissible fade show shadow-sm"><i class="bi bi-info-circle me-2"></i> @TempData["InfoMessage"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="text-primary fw-bold mb-1"><i class="bi bi-diagram-3-fill me-2"></i> @ViewBag.Title</h4>
+            <h6 class="text-dark fw-bold">@Model.CommitteeName</h6>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="@Url.Action("Index")" class="btn btn-outline-secondary shadow-sm fw-bold"><i class="bi bi-arrow-right me-1"></i> عودة</a>
+ 
+            <div class="dropdown">
+                <button class="btn btn-dark dropdown-toggle fw-bold shadow-sm" type="button" data-bs-toggle="dropdown">
+                    <i class="bi bi-printer me-1"></i> الطباعة والتقارير
+                </button>
+                <ul class="dropdown-menu">
+                    <li><a class="dropdown-item" href="@Url.Action("PrintCommitteeAgenda", new { id = Model.CommitteeId })" target="_blank"><i class="bi bi-list-ol me-2"></i> جدول أعمال اللجنة</a></li>
+                    <li><a class="dropdown-item" href="@Url.Action("PrintEvaluationSheets", new { id = Model.CommitteeId })" target="_blank"><i class="bi bi-file-earmark-check me-2"></i> نماذج تقييم الأبحاث</a></li>
+                    <li>
+                        <a class="dropdown-item fw-bold" href="@Url.Action("ExportResearchResultsToExcel", "CommitteeManagement", new { area = "Admin", id = Model.CommitteeId })">
+                            <i class="bi bi-file-earmark-excel-fill text-success me-2"></i> تصدير نتائج الأبحاث (إكسل)
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 mb-4 rounded-4">
+                <div class="card-header bg-white fw-bold py-3"><i class="bi bi-people text-primary me-2"></i> أعضاء اللجنة (@Model.Members.Count)</div>
+                <div class="card-body p-0">
+                    <ul class="list-group list-group-flush small">
+                        @foreach (var member in Model.Members)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center py-3">
+                                <span class="fw-bold">@member.MemberLawyer.ArabicName</span>
+                                <span class="badge @(member.Role == "رئيس اللجنة" ? "bg-primary" : "bg-secondary")">@member.Role</span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0 rounded-4 bg-light">
+                <div class="card-body p-4">
+                    <h6 class="fw-bold text-dark mb-3"><i class="bi bi-plus-square-fill text-success me-2"></i> إسناد أبحاث للجنة</h6>
+                    @using (Html.BeginForm("AssignResearches", "CommitteeManagement", FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        @Html.HiddenFor(m => m.CommitteeId)
+
+                        <div class="mb-3">
+                            <select name="SelectedResearchIds" class="form-select select2" multiple="multiple" data-placeholder="ابحث عن اسم المتدرب أو عنوان البحث...">
+                                @foreach (var res in Model.AvailableResearches)
+                                {
+                                    <option value="@res.Value">@res.Text</option>
+                                }
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-success fw-bold w-100 shadow-sm"><i class="bi bi-check2-all me-1"></i> إضافة الأبحاث المحددة</button>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 h-100 rounded-4">
+                <div class="card-header bg-white fw-bold py-3 d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-journal-text text-primary me-2"></i> الأبحاث المُسندة للجنة (@Model.AssignedResearches.Count)</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light text-secondary">
+                                <tr>
+                                    <th class="ps-4">عنوان البحث</th>
+                                    <th>اسم المتدرب</th>
+                                    <th>الحالة</th>
+                                    <th class="text-end pe-4">إجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var research in Model.AssignedResearches)
+                                {
+                                    <tr>
+                                        <td class="ps-4 fw-bold text-dark" title="@research.Title" style="max-width:200px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                                            @research.Title
+                                        </td>
+                                        <td class="fw-bold">@(research.Trainee?.ArabicName)</td>
+                                        <td>
+                                            <span class="badge @(research.Status == "مقبول" || research.Status == "مكتمل" ? "bg-success" : "bg-info text-dark")">@research.Status</span>
+                                        </td>
+                                        <td class="text-end pe-4">
+                                            <div class="btn-group">
+                                                <a href="@Url.Action("RecordDecision", "LegalResearch", new { area="Admin", id = research.Id })" class="btn btn-sm btn-success fw-bold" title="رصد قرار اللجنة">
+                                                    <i class="bi bi-award-fill"></i> قرار
+                                                </a>
+                                                <a href="@Url.Action("Details", "LegalResearch", new { area="Admin", id = research.Id })" class="btn btn-sm btn-outline-secondary" title="تفاصيل البحث">
+                                                    <i class="bi bi-eye"></i>
+                                                </a>
+                                                @using (Html.BeginForm("RemoveResearch", "CommitteeManagement", new { researchId = research.Id }, FormMethod.Post, new { @class = "d-inline" }))
+                                                {
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="إزالة من اللجنة" onclick="return confirm('هل أنت متأكد من إزالة هذا البحث من هذه اللجنة؟')">
+                                                        <i class="bi bi-x-circle"></i>
+                                                    </button>
+                                                }
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                                @if (!Model.AssignedResearches.Any())
+                                {
+                                    <tr><td colspan="4" class="text-center py-5 text-muted">لا توجد أبحاث مُسندة لهذه اللجنة حتى الآن.</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            $('.select2').select2({ theme: "bootstrap-5", width: '100%', dir: "rtl" });
+        });
+    </script>
+}

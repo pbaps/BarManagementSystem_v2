@@ -1,0 +1,334 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.ExamApplication>
+@using BarManagementSystem_v2.Helpers
+
+@{
+    ViewBag.Title = "إدارة طلبات الامتحانات";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+
+    // دالة مساعدة لتحديد لون وأيقونة الحالة بشكل أنيق
+    Func<string, Tuple<string, string>> GetStatusStyle = (status) =>
+    {
+        switch (status)
+        {
+            case "قيد المراجعة": return Tuple.Create("bg-warning text-dark", "bi-hourglass-split");
+            case "بانتظار دفع الرسوم": return Tuple.Create("bg-info text-dark", "bi-cash-coin");
+            case "مقبول للامتحان": return Tuple.Create("bg-success", "bi-check-circle-fill");
+            case "ناجح (بانتظار استكمال النواقص)": return Tuple.Create("bg-primary", "bi-award-fill");
+            case "معفى من الامتحان": return Tuple.Create("bg-dark", "bi-star-fill");
+            case "مرفوض":
+            case "راسب": return Tuple.Create("bg-danger", "bi-x-circle-fill");
+            default: return Tuple.Create("bg-secondary", "bi-circle-fill");
+        }
+    };
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 gap-3">
+        <div>
+            <h4 class="fw-bold text-dark mb-2">
+                <span class="bg-primary bg-opacity-10 text-primary p-2 rounded-3 me-2">
+                    <i class="bi bi-mortarboard-fill"></i>
+                </span>
+                سجل المتقدمين للامتحان
+            </h4>
+            <p class="text-muted small mb-0 ps-1">إدارة ومراجعة طلبات الانتساب، الحالات المالية، والنتائج.</p>
+        </div>
+
+        <div>
+            @using (Html.BeginForm("ExportCredentials", "ExamApplications", FormMethod.Post, new { @class = "d-inline ms-2", id = "exportSmsForm" }))
+            {
+                @Html.AntiForgeryToken()
+                <button type="button" class="btn btn-dark fw-bold shadow-sm" onclick="confirmExport()">
+                    <i class="bi bi-file-earmark-excel me-1"></i> تصدير بيانات الدخول (SMS)
+                </button>
+            }
+        </div>
+
+
+    </div>
+
+    <div class="bg-white p-3 rounded-4 shadow-sm mb-4 border">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <span class="text-muted small fw-bold me-2"><i class="bi bi-funnel me-1"></i> تصفية حسب الحالة:</span>
+
+            <a href="@Url.Action("Index", new { status = "الكل" })" class="filter-chip @(ViewBag.CurrentStatus == "الكل" ? "active-all" : "")">
+                الكل
+            </a>
+
+            <a href="@Url.Action("Index", new { status = "قيد المراجعة" })" class="filter-chip @(ViewBag.CurrentStatus == "قيد المراجعة" ? "active-warning" : "")">
+                <i class="bi bi-hourglass-split me-1"></i> قيد المراجعة
+            </a>
+
+            <a href="@Url.Action("Index", new { status = "بانتظار دفع الرسوم" })" class="filter-chip @(ViewBag.CurrentStatus == "بانتظار دفع الرسوم" ? "active-info" : "")">
+                <i class="bi bi-cash-coin me-1"></i> بانتظار الرسوم
+            </a>
+
+            <a href="@Url.Action("Index", new { status = "مقبول للامتحان" })" class="filter-chip @(ViewBag.CurrentStatus == "مقبول للامتحان" ? "active-success" : "")">
+                <i class="bi bi-check-lg me-1"></i> المقبولة
+            </a>
+
+            <a href="@Url.Action("Index", new { status = "ناجح (بانتظار استكمال النواقص)" })" class="filter-chip @(ViewBag.CurrentStatus == "ناجح (بانتظار استكمال النواقص)" ? "active-primary" : "")">
+                <i class="bi bi-award-fill me-1"></i> الناجحون
+            </a>
+
+            <a href="@Url.Action("Index", new { status = "معفى من الامتحان" })" class="filter-chip @(ViewBag.CurrentStatus == "معفى من الامتحان" ? "active-dark" : "")">
+                <i class="bi bi-star-fill me-1"></i> المعفيين
+            </a>
+
+            <a href="@Url.Action("Index", new { status = "مرفوض" })" class="filter-chip @(ViewBag.CurrentStatus == "مرفوض" ? "active-danger" : "")">
+                <i class="bi bi-x-lg me-1"></i> المرفوضة
+            </a>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light text-secondary">
+                        <tr>
+                            <th class="ps-4 py-3 fw-bold border-bottom-0">المتقدم</th>
+                            <th class="fw-bold border-bottom-0">رقم الهوية / الجوال</th>
+                            <th class="fw-bold border-bottom-0">المؤهل الجامعي</th>
+                            <th class="fw-bold border-bottom-0">تاريخ التقديم</th>
+                            <th class="fw-bold border-bottom-0">الحالة</th>
+                            <th class="text-end pe-4 fw-bold border-bottom-0">إجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model != null && Model.Any())
+                        {
+                            foreach (var item in Model)
+                            {
+                                var bachelor = item.Qualifications.FirstOrDefault(q => q.QualificationType == "البكالوريوس");
+                                var statusStyle = GetStatusStyle(item.Status);
+
+                                <tr class="transition-hover">
+                                    <td class="ps-4 py-3">
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar-circle @(item.Gender.Name == "ذكر" ? "bg-primary text-primary" : "bg-danger text-danger") bg-opacity-10 me-3">
+                                                <i class="bi @(item.Gender.Name == "ذكر" ? "bi-person-fill" : "bi-person-fill") fs-5"></i>
+                                            </div>
+                                            <div>
+                                                <div class="fw-bold text-dark fs-6">@item.FullName</div>
+                                                <small class="text-muted" style="font-size: 0.75rem;">@item.Gender.Name</small>
+                                            </div>
+                                        </div>
+                                    </td>
+
+                                    <td>
+                                        <div class="d-flex flex-column">
+                                            <span class="font-monospace fw-bold text-dark mb-1">@item.NationalIdNumber</span>
+                                            <small class="text-muted" dir="ltr"><i class="bi bi-phone me-1 opacity-50"></i>@item.MobileNumber</small>
+                                        </div>
+                                    </td>
+
+                                    <td>
+                                        @if (bachelor != null)
+                                        {
+                                            <div class="d-flex flex-column">
+                                                <span class="text-dark small fw-bold text-truncate" style="max-width: 200px;" title="@bachelor.UniversityName">@bachelor.UniversityName</span>
+                                                <div class="d-flex align-items-center mt-1">
+                                                    <span class="badge bg-light text-dark border me-2">@bachelor.GraduationYear</span>
+                                                    <span class="badge @(bachelor.GradePercentage >= 80 ? "bg-success" : "bg-warning text-dark") bg-opacity-10 border border-opacity-25">
+                                                        @bachelor.GradePercentage%
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted px-2">-</span>
+                                        }
+                                    </td>
+
+                                    <td>
+                                        <div class="d-flex flex-column">
+                                            <span class="font-monospace text-dark small fw-bold">@item.ApplicationDate.ToString("yyyy-MM-dd")</span>
+                                            <small class="text-muted" style="font-size: 0.7rem;"><i class="bi bi-clock me-1 opacity-50"></i>@item.ApplicationDate.ToString("hh:mm tt")</small>
+                                        </div>
+                                    </td>
+
+                                    <td>
+                                        <span class="badge @statusStyle.Item1 px-3 py-2 rounded-pill shadow-sm border border-white">
+                                            <i class="bi @statusStyle.Item2 me-1"></i> @item.Status
+                                        </span>
+                                    </td>
+
+                                    <td class="text-end pe-4">
+                                        <a href="@Url.Action("Details", new { id = item.Id })" class="btn btn-sm btn-light border fw-bold  text-bg-info hover-elevate">
+                                            <i class="bi bi-eye  "></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center py-5">
+                                    <div class="empty-state py-4">
+                                        <div class="bg-light rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
+                                            <i class="bi bi-inbox fs-1 text-muted opacity-50"></i>
+                                        </div>
+                                        <h5 class="fw-bold text-dark">لا توجد طلبات في هذه القائمة</h5>
+                                        <p class="text-muted small mb-0">حاول تغيير الفلتر من الأعلى أو انتظر وصول طلبات جديدة.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer bg-light py-3 border-top-0">
+            <div class="small text-muted fw-bold">
+                <i class="bi bi-bar-chart-fill me-1"></i> إجمالي السجلات: <span class="badge bg-secondary ms-1">@Model.Count()</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* --- CSS لتنسيق الواجهة العصرية --- */
+
+    .avatar-circle {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .transition-hover {
+        transition: background-color 0.2s ease;
+    }
+
+        .transition-hover:hover {
+            background-color: #f8faff;
+        }
+
+    .hover-elevate {
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+        .hover-elevate:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.08) !important;
+            background-color: #fff;
+        }
+
+    /* تصميم أزرار الفلترة (Filter Chips) */
+    .filter-chip {
+        display: inline-flex;
+        align-items: center;
+        padding: 6px 16px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #475569;
+        background-color: #f1f5f9;
+        border-radius: 50px;
+        text-decoration: none;
+        transition: all 0.2s;
+        border: 1px solid transparent;
+    }
+
+        .filter-chip:hover {
+            background-color: #e2e8f0;
+            color: #0f172a;
+        }
+
+        /* حالات الـ Active لكل لون */
+        .filter-chip.active-all {
+            background-color: #0f172a;
+            color: #fff;
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.2);
+        }
+
+        .filter-chip.active-warning {
+            background-color: #ffc107;
+            color: #000;
+            box-shadow: 0 4px 10px rgba(255, 193, 7, 0.3);
+        }
+
+        .filter-chip.active-info {
+            background-color: #0dcaf0;
+            color: #000;
+            box-shadow: 0 4px 10px rgba(13, 202, 240, 0.3);
+        }
+
+        .filter-chip.active-success {
+            background-color: #198754;
+            color: #fff;
+            box-shadow: 0 4px 10px rgba(25, 135, 84, 0.3);
+            border-color: #146c43;
+        }
+
+        .filter-chip.active-primary {
+            background-color: #0d6efd;
+            color: #fff;
+            box-shadow: 0 4px 10px rgba(13, 110, 253, 0.3);
+        }
+
+        .filter-chip.active-dark {
+            background-color: #212529;
+            color: #fff;
+            box-shadow: 0 4px 10px rgba(33, 37, 41, 0.3);
+        }
+
+        .filter-chip.active-danger {
+            background-color: #dc3545;
+            color: #fff;
+            box-shadow: 0 4px 10px rgba(220, 53, 69, 0.3);
+        }
+</style>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        // تفعيل الـ Tooltips للأيقونات
+        document.addEventListener("DOMContentLoaded", function () {
+            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+                return new bootstrap.Tooltip(tooltipTriggerEl);
+            });
+        });
+
+        // دالة SweetAlert لتأكيد تصدير البيانات
+        function confirmExport() {
+            Swal.fire({
+                title: 'تنبيه هام!',
+                text: 'هذا الإجراء سيقوم بإعادة توليد كلمات مرور جديدة لجميع المتقدمين المقبولين وإلغاء القديمة. هل تود الاستمرار وتحميل الملف؟',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#198754', // أخضر للتأكيد
+                cancelButtonColor: '#6c757d',  // رمادي للإلغاء
+                confirmButtonText: '<i class="bi bi-file-earmark-excel"></i> نعم، تصدير',
+                cancelButtonText: 'إلغاء',
+                reverseButtons: true
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    // إظهار شاشة تحميل ريثما يكتمل التوليد والتحميل
+                    Swal.fire({
+                        title: 'جاري توليد كلمات المرور وتحضير الملف...',
+                        allowOutsideClick: false,
+                        showConfirmButton: false,
+                        didOpen: () => {
+                            Swal.showLoading();
+                        }
+                    });
+
+                    // إرسال الفورم
+                    document.getElementById('exportSmsForm').submit();
+
+                    // إغلاق نافذة التحميل بعد 3 ثوانٍ (حيث أن التحميل سيحدث كملف Excel)
+                    setTimeout(() => {
+                        Swal.close();
+                    }, 3000);
+                }
+            });
+        }
+    </script>
+}

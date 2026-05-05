@@ -1,0 +1,309 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.OathRequest>
+@{
+    ViewBag.Title = "إدارة طلبات إنهاء التدريب وأداء اليمين";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+
+    // إحصائيات سريعة للوحة التحكم المصغرة
+    int totalRequests = Model.Count();
+    int pendingAudit = Model.Count(r => r.Status == "بانتظار تدقيق النقابة");
+    int pendingPayment = Model.Count(r => r.Status == "بانتظار الدفع" || r.Status == "تمت المراجعة - بانتظار الدفع");
+    int readyForOath = Model.Count(r => r.PaymentVoucher != null && r.PaymentVoucher.Status == "مسدد" && r.OathCeremonyId == null && r.Status != "مكتمل");
+}
+
+<div class="container-fluid pt-4 px-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="mb-1 text-primary fw-bold"><i class="bi bi-patch-check me-2"></i> @ViewBag.Title</h4>
+            <p class="text-muted small mb-0">لوحة المتابعة الشاملة لطلبات المزاولة المرفوعة من المتدربين.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="@Url.Action("Index", "OathCeremonies", new { area = "Admin" })" class="btn btn-outline-info fw-bold shadow-sm">
+                <i class="bi bi-calendar-event me-1"></i> إدارة الجلسات
+            </a>
+            <a href="@Url.Action("Index", "Trainees", new { area = "Admin" })" class="btn btn-primary fw-bold shadow-sm">
+                <i class="bi bi-plus-circle me-1"></i> تقديم طلب إداري
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <div class="card bg-white border-0 rounded-4 shadow-sm h-100 border-start border-5 border-primary transition-hover">
+                <div class="card-body d-flex align-items-center justify-content-between p-4">
+                    <div>
+                        <p class="mb-1 text-muted fw-bold small">إجمالي الطلبات</p>
+                        <h3 class="mb-0 fw-bold text-dark">@totalRequests</h3>
+                    </div>
+                    <div class="bg-primary bg-opacity-10 rounded-circle p-3 d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                        <i class="bi bi-files fs-3 text-primary"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card bg-white border-0 rounded-4 shadow-sm h-100 border-start border-5 border-warning transition-hover">
+                <div class="card-body d-flex align-items-center justify-content-between p-4">
+                    <div>
+                        <p class="mb-1 text-muted fw-bold small">بانتظار التدقيق (جديد)</p>
+                        <h3 class="mb-0 fw-bold text-warning">@pendingAudit</h3>
+                    </div>
+                    <div class="bg-warning bg-opacity-10 rounded-circle p-3 d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                        <i class="bi bi-hourglass-split fs-3 text-warning"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card bg-white border-0 rounded-4 shadow-sm h-100 border-start border-5 border-info transition-hover">
+                <div class="card-body d-flex align-items-center justify-content-between p-4">
+                    <div>
+                        <p class="mb-1 text-muted fw-bold small">بانتظار الدفع</p>
+                        <h3 class="mb-0 fw-bold text-info">@pendingPayment</h3>
+                    </div>
+                    <div class="bg-info bg-opacity-10 rounded-circle p-3 d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                        <i class="bi bi-wallet2 fs-3 text-info"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card bg-white border-0 rounded-4 shadow-sm h-100 border-start border-5 border-success transition-hover">
+                <div class="card-body d-flex align-items-center justify-content-between p-4">
+                    <div>
+                        <p class="mb-1 text-muted fw-bold small">جاهز لتنسيب الجلسة</p>
+                        <h3 class="mb-0 fw-bold text-success">@readyForOath</h3>
+                    </div>
+                    <div class="bg-success bg-opacity-10 rounded-circle p-3 d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                        <i class="bi bi-check-circle-fill fs-3 text-success"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 text-center">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4 text-start">رقم الطلب</th>
+                            <th class="text-start">اسم المتدرب / الهوية</th>
+                            <th>تاريخ التقديم</th>
+                            <th>المرفقات والوثائق</th>
+                            <th>حالة الطلب</th>
+                            <th class="text-end pe-4">الإجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                        <tr class="@(item.Status == "بانتظار تدقيق النقابة" ? "table-warning bg-opacity-10" : "")">
+                            <td class="ps-4 font-monospace fw-bold text-muted text-start">#@item.Id.ToString("D5")</td>
+                            <td class="fw-bold text-dark text-start">
+                                <a href="@Url.Action("Details", "Trainees", new { id = item.GraduateApplicationId })" class="text-decoration-none text-primary" title="عرض ملف المتدرب">
+                                    @item.Trainee.ArabicName
+                                </a>
+                                <div class="text-muted small font-monospace mt-1"><i class="bi bi-card-heading"></i> @item.Trainee.NationalIdNumber</div>
+                            </td>
+                            <td class="font-monospace small text-muted">@item.RequestDate.ToString("yyyy-MM-dd hh:mm tt")</td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-1 justify-content-center">
+                                    @if (!string.IsNullOrEmpty(item.CompletionFormPath))
+                                    {
+                                        <a href="@Url.Content(item.CompletionFormPath)" target="_blank" class="btn btn-sm btn-outline-primary fw-bold rounded-pill shadow-sm" title="نموذج انتهاء التدريب (7 أوراق)">
+                                            <i class="bi bi-file-earmark-pdf-fill me-1"></i> النموذج
+                                        </a>
+                                    }
+                                    @if (!string.IsNullOrEmpty(item.SupervisorCertificatePath))
+                                    {
+                                        <a href="@Url.Content(item.SupervisorCertificatePath)" target="_blank" class="btn btn-sm btn-outline-info fw-bold rounded-pill shadow-sm" title="شهادة المشرف">
+                                            <i class="bi bi-file-earmark-text-fill me-1"></i> الشهادة
+                                        </a>
+                                    }
+                                    @if (string.IsNullOrEmpty(item.CompletionFormPath) && string.IsNullOrEmpty(item.SupervisorCertificatePath))
+                                    {
+                                        <span class="text-muted small">إدخال إداري مباشر</span>
+                                    }
+                                </div>
+                            </td>
+                            <td>
+                                @{
+                                    string badgeClass = "bg-secondary";
+                                    string displayStatus = item.Status;
+
+                                    if (item.Status == "بانتظار تدقيق النقابة") { badgeClass = "bg-warning text-dark border border-warning"; }
+                                    else if (item.Status == "بانتظار الدفع") { badgeClass = "bg-info text-dark fw-bold"; displayStatus = "تمت المراجعة - بانتظار الدفع"; }
+                                    else if (item.Status == "مجدول لأداء اليمين") { badgeClass = "bg-primary"; }
+                                    else if (item.Status == "مكتمل") { badgeClass = "bg-success"; }
+                                    else if (item.Status == "مرفوض") { badgeClass = "bg-danger"; }
+
+                                    if (item.PaymentVoucher != null && item.PaymentVoucher.Status == "مسدد" && item.OathCeremonyId == null && item.Status != "مكتمل")
+                                    {
+                                        badgeClass = "bg-success bg-opacity-75 text-white";
+                                        displayStatus = "جاهز لتنسيب الجلسة";
+                                    }
+                                }
+                                <span class="badge @badgeClass px-3 py-2 rounded-pill shadow-sm">@displayStatus</span>
+                            </td>
+                            <td class="text-end pe-4">
+                                @if (item.Status == "بانتظار تدقيق النقابة" || item.Status == "بانتظار موافقة اللجنة")
+                                {
+                                    <div class="btn-group shadow-sm">
+                                        @using (Html.BeginForm("Approve", "OathRequests", new { id = item.Id }, FormMethod.Post, new { @class = "approve-oath-form d-inline" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-success fw-bold" title="اعتماد وتحويل للمالية">
+                                                <i class="bi bi-check-lg"></i> اعتماد
+                                            </button>
+                                        }
+                                        <button type="button" class="btn btn-sm btn-danger fw-bold" data-bs-toggle="modal" data-bs-target="#rejectModal-@item.Id" title="رفض الطلب">
+                                            <i class="bi bi-x-lg"></i> رفض
+                                        </button>
+                                    </div>
+                                }
+                                else if (item.Status == "بانتظار الدفع")
+                                {
+                                    if (item.PaymentVoucherId.HasValue)
+                                    {
+                                        <a href="@Url.Action("PrintVoucher", "PaymentVouchers", new { id = item.PaymentVoucherId })" target="_blank" class="btn btn-sm btn-dark fw-bold rounded-pill shadow-sm">
+                                            <i class="bi bi-receipt me-1"></i> عرض القسيمة
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <a href="@Url.Action("Create", "PaymentVouchers", new { id = item.GraduateApplicationId })" class="btn btn-sm btn-outline-success fw-bold rounded-pill shadow-sm">
+                                            <i class="bi bi-cash-coin me-1"></i> إصدار قسيمة
+                                        </a>
+                                    }
+                                }
+                                else if (displayStatus == "جاهز لتنسيب الجلسة" || item.Status == "مجدول لأداء اليمين")
+                                {
+                                    <a href="@Url.Action("Index", "OathCeremonies")" class="btn btn-sm btn-primary fw-bold rounded-pill shadow-sm">
+                                        <i class="bi bi-calendar-check me-1"></i> الجلسات
+                                    </a>
+                                }
+                                else if (item.Status == "مرفوض")
+                                {
+                                    <span class="text-muted small"><i class="bi bi-x-circle me-1"></i> تم رفضه</span>
+                                }
+                                else if (item.Status == "مكتمل")
+                                {
+                                    <a href="@Url.Action("Details", "Trainees", new { id = item.GraduateApplicationId })" class="btn btn-sm btn-outline-secondary fw-bold rounded-pill shadow-sm">
+                                        <i class="bi bi-person-badge me-1"></i> ملف المحامي
+                                    </a>
+                                }
+                                else
+                                {
+                                    <a href="@Url.Action("Details", "Trainees", new { id = item.GraduateApplicationId })" class="btn btn-sm btn-light border fw-bold rounded-pill shadow-sm text-dark">
+                                        <i class="bi bi-eye"></i> مراجعة
+                                    </a>
+                                }
+                            </td>
+                        </tr>
+                        }
+
+                        @if (!Model.Any())
+                        {
+                            <tr><td colspan="6" class="text-center py-5 text-muted fw-bold"><i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i> لا يوجد طلبات أداء يمين في السجل حالياً.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@foreach (var item in Model.Where(r => r.Status == "بانتظار تدقيق النقابة" || r.Status == "بانتظار موافقة اللجنة"))
+{
+    <div class="modal fade" id="rejectModal-@item.Id" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow rounded-4">
+                <div class="modal-header bg-danger text-white border-0 rounded-top-4">
+                    <h5 class="modal-title fw-bold">رفض الطلب للمتدرب: @item.Trainee.ArabicName</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                @using (Html.BeginForm("Reject", "OathRequests", FormMethod.Post, new { @class = "reject-oath-form" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@item.Id" />
+                    <div class="modal-body p-4 text-start">
+                        <div class="alert alert-warning small border-0 shadow-sm">
+                            <i class="bi bi-info-circle-fill me-1"></i> سيتم إرجاع الطلب للوحة تحكم المتدرب ليقوم بالتعديل وإعادة الرفع.
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">سبب الرفض (ملاحظات للمتدرب):</label>
+                            <textarea name="committeeNotes" class="form-control" rows="3" required placeholder="مثال: التوقيع غير واضح، تنقص شهادة خلو الطرف..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light border-0 rounded-bottom-4">
+                        <button type="button" class="btn btn-secondary fw-bold px-4" data-bs-dismiss="modal">إلغاء</button>
+                        <button type="submit" class="btn btn-danger fw-bold px-4 shadow-sm"><i class="bi bi-x-circle me-1"></i> تأكيد الرفض</button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+<style>
+    .transition-hover {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+        .transition-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 .5rem 1rem rgba(0,0,0,.15) !important;
+        }
+</style>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // اعتراض نموذج الاعتماد لإظهار SweetAlert
+            $('.approve-oath-form').on('submit', function (e) {
+                var form = $(this);
+                if (!form.data('is-confirmed')) {
+                    e.preventDefault();
+                    Swal.fire({
+                        title: 'اعتماد الطلب؟',
+                        text: "هل تأكدت من صحة المرفقات؟ سيتم تحويلك الآن للإدارة المالية لإصدار المطالبة المالية (بما فيها التجديدات والغرامات إن وجدت).",
+                        icon: 'question',
+                        showCancelButton: true,
+                        confirmButtonColor: '#198754',
+                        cancelButtonColor: '#6c757d',
+                        confirmButtonText: 'نعم، اعتمد الطلب',
+                        cancelButtonText: 'تراجع'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            form.data('is-confirmed', true).submit();
+                        }
+                    });
+                }
+            });
+
+            // اعتراض نموذج الرفض لإظهار SweetAlert
+            $('.reject-oath-form').on('submit', function (e) {
+                var form = $(this);
+                if (!form.data('is-confirmed')) {
+                    e.preventDefault();
+                    Swal.fire({
+                        title: 'تأكيد الرفض؟',
+                        text: "سيتم رفض الطلب وإرسال الملاحظات للمتدرب لإعادة تصحيح الخطأ.",
+                        icon: 'error',
+                        showCancelButton: true,
+                        confirmButtonColor: '#dc3545',
+                        cancelButtonColor: '#6c757d',
+                        confirmButtonText: 'تأكيد الرفض',
+                        cancelButtonText: 'إلغاء'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            form.data('is-confirmed', true).submit();
+                        }
+                    });
+                }
+            });
+        });
+    </script>
+}

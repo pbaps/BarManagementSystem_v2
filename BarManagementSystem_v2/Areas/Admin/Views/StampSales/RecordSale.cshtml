@@ -1,0 +1,246 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.RecordStampSaleViewModel
+@{
+    ViewBag.Title = "تسجيل بيع طابع لمحامي";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+@section Styles {
+    <style>
+        .form-control-plaintext.is-invalid {
+            color: #dc3545;
+        }
+
+        .form-control-plaintext.is-valid {
+            color: #198754;
+        }
+
+        .stamps-available-list {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            padding: 10px;
+            border-radius: 5px;
+        }
+    </style>
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="card shadow-sm border-0 rounded-4 mb-4">
+        <div class="card-header py-3 text-white bg-primary rounded-top-4">
+            <h5 class="m-0 fw-bold"><i class="bi bi-cart-check-fill me-2"></i> تسجيل عملية بيع طابع لمحامي</h5>
+        </div>
+        <div class="card-body p-4">
+            @using (Html.BeginForm("RecordSale", "StampSales", new { area = "Admin" }, FormMethod.Post, new { id = "saleForm" }))
+            {
+                @Html.AntiForgeryToken()
+                @Html.HiddenFor(m => m.LawyerId, new { id = "lawyerIdInput" })
+
+                <div class="row g-4">
+                    <div class="col-md-6 border-end">
+                        <h5 class="text-primary fw-bold"><i class="bi bi-qr-code me-2"></i> 1. بيانات الطابع والمتعهد</h5>
+                        <hr />
+
+                        @if (ViewBag.IsContractorUser == true)
+                        {
+                            @Html.HiddenFor(m => m.ContractorId)
+                            <div class="mb-3 p-3 bg-light rounded border border-info">
+                                <label class="form-label fw-bold text-info">المتعهد البائع (أنت):</label>
+                                <p class="form-control-plaintext fs-5 fw-bold text-dark mb-0">
+                                    <i class="bi bi-person-badge me-1"></i> @Session["FullName"]
+                                </p>
+                            </div>
+
+                            <h6 class="mt-4 fw-bold">الطوابع المتاحة في عهدتك (@(Model.AvailableStamps?.Count ?? 0))</h6>
+                            <div class="stamps-available-list mb-3 bg-white">
+                                <table class="table table-sm table-hover align-middle" id="stampsTable">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>الرقم التسلسلي</th>
+                                            <th>القيمة</th>
+                                            <th>إجراء</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @if (Model.AvailableStamps == null || !Model.AvailableStamps.Any())
+                                        {
+                                            <tr><td colspan="3" class="text-center text-muted py-3">لا توجد طوابع متاحة للبيع في عهدتك حالياً.</td></tr>
+                                        }
+                                        else
+                                        {
+                                            foreach (var stamp in Model.AvailableStamps)
+                                            {
+                                                <tr>
+                                                    <td class="fw-bold">@stamp.SerialNumber</td>
+                                                    <td class="text-success fw-bold">@stamp.Value.ToString("N0") ₪</td>
+                                                    <td>
+                                                        <button type="button" class="btn btn-sm btn-outline-primary select-stamp-btn fw-bold px-3" data-serial="@stamp.SerialNumber">اختر</button>
+                                                    </td>
+                                                </tr>
+                                            }
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">اختر المتعهد البائع</label>
+                                @Html.DropDownListFor(m => m.ContractorId, (SelectList)ViewBag.ContractorsList, "-- اختر المتعهد --", new { @class = "form-select fw-bold", id = "contractorSelect" })
+                                @Html.ValidationMessageFor(m => m.ContractorId, "", new { @class = "text-danger" })
+                            </div>
+                            <div id="contractorStampsContainer" style="display: none;">
+                                <h6 class="mt-4 fw-bold text-info">الطوابع المتوفرة بعهدة المتعهد</h6>
+                                <div class="stamps-available-list mb-3 bg-white">
+                                    <table class="table table-sm table-striped align-middle" id="contractorStampsTable">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>الرقم التسلسلي</th>
+                                                <th>القيمة</th>
+                                                <th>إجراء</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        }
+
+                        <div class="row bg-light p-3 rounded border mx-0 mt-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold text-dark">من رقم تسلسلي <span class="text-danger">*</span></label>
+                                @Html.TextBoxFor(m => m.StartSerial, new { @class = "form-control fw-bold border-primary", id = "StartSerial", required = "required", placeholder = "مثال: 1001" })
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold text-dark">إلى رقم (اختياري)</label>
+                                @Html.TextBoxFor(m => m.EndSerial, new { @class = "form-control", id = "EndSerial", placeholder = "اتركه فارغاً لبيع طابع واحد" })
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <h5 class="text-primary fw-bold"><i class="bi bi-person-check-fill me-2"></i> 2. بيانات المحامي المشتري</h5>
+                        <hr />
+                        <div class="mb-3 p-3 bg-light border rounded">
+                            <label class="form-label fw-bold text-dark">بحث برقم العضوية أو الاسم <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                @Html.TextBoxFor(m => m.LawyerSearchKey, new { @class = "form-control", id = "lawyerSearchInput", placeholder = "أدخل رقم الهوية أو العضوية..." })
+                                <button class="btn btn-info text-dark fw-bold px-4" type="button" id="checkLawyerBtn"><i class="bi bi-search me-1"></i> فحص الملف</button>
+                            </div>
+                            <small class="text-muted mt-1">يجب فحص ملف المحامي للتأكد من أنه "مزاول" قبل البيع.</small>
+                        </div>
+
+                        <div id="lawyerCheckResult" class="mb-3"></div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">اسم المحامي المعتمد</label>
+                            @Html.TextBoxFor(m => m.LawyerName, new { @class = "form-control-plaintext fs-5 fw-bold text-primary bg-light px-3 rounded border", id = "lawyerNameInput", @readonly = "readonly", placeholder = "سيتم جلب الاسم آلياً" })
+                            @Html.ValidationMessageFor(m => m.LawyerName, "", new { @class = "text-danger" })
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label small text-muted fw-bold">اسم البنك المعرف في الملف</label>
+                                @Html.TextBoxFor(m => m.LawyerBankName, new { @class = "form-control form-control-sm bg-light", id = "lawyerBankNameInput", @readonly = "readonly" })
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label small text-muted fw-bold">الفرع</label>
+                                @Html.TextBoxFor(m => m.LawyerBankBranch, new { @class = "form-control form-control-sm bg-light", id = "lawyerBankBranchInput", @readonly = "readonly" })
+                            </div>
+                        </div>
+                        <div class="alert alert-info small border-info">
+                            <i class="bi bi-info-circle-fill me-1"></i> يتم سحب هذه البيانات البنكية آلياً وحفظها مع هذه العملية لضمان دقة التحويلات المالية وقت الاستحقاق (حتى لو قام المحامي بتغيير بنكه لاحقاً).
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-center mt-4 border-top pt-4">
+                    <button type="submit" class="btn btn-success btn-lg px-5 shadow fw-bold" id="submitButton" disabled>
+                        <i class="bi bi-check2-circle me-1"></i> اعتماد وحفظ عملية البيع
+                    </button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            var submitBtn = $('#submitButton');
+
+            // 1. بحث والتحقق من المحامي عبر AJAX
+            $('#checkLawyerBtn').on('click', function () {
+                var key = $('#lawyerSearchInput').val();
+                if (!key) return;
+
+                $('#lawyerCheckResult').html('<div class="text-info small fw-bold"><span class="spinner-border spinner-border-sm me-1"></span> جاري البحث بقاعدة البيانات...</div>');
+
+                $.post('@Url.Action("CheckLawyer")', { searchKey: key, __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val() }, function (res) {
+                    if (res.success) {
+                        $('#lawyerNameInput').val(res.lawyerName);
+                        $('#lawyerIdInput').val(res.lawyerId);
+                        $('#lawyerBankNameInput').val(res.lawyerBankName || 'غير مدخل');
+                        $('#lawyerBankBranchInput').val(res.lawyerBankBranch || 'غير مدخل');
+
+                        if (res.isPracticing) {
+                            submitBtn.prop('disabled', false);
+                            $('#lawyerCheckResult').html('<div class="alert alert-success p-2 small border-success fw-bold"><i class="bi bi-check-circle-fill me-1"></i> المحامي مسجل وحالته فعال ومزاول. يمكن المتابعة.</div>');
+                        } else {
+                            submitBtn.prop('disabled', true);
+                            $('#lawyerCheckResult').html('<div class="alert alert-danger p-2 small border-danger fw-bold"><i class="bi bi-x-circle-fill me-1"></i> عذراً، هذا المحامي غير مزاول حالياً. لا يمكن إتمام البيع.</div>');
+                        }
+                    } else {
+                        $('#lawyerNameInput').val('');
+                        $('#lawyerIdInput').val('');
+                        $('#lawyerCheckResult').html('<div class="alert alert-warning p-2 small border-warning fw-bold"><i class="bi bi-exclamation-triangle-fill me-1"></i> لم يتم العثور على أي ملف يطابق رقم البحث.</div>');
+                        submitBtn.prop('disabled', true);
+                    }
+                }).fail(function() {
+                     $('#lawyerCheckResult').html('<div class="text-danger small fw-bold">حدث خطأ في الاتصال بالخادم.</div>');
+                });
+            });
+
+            // 2. جلب طوابع المتعهد عبر AJAX (للموظفين الإداريين)
+            $('#contractorSelect').on('change', function() {
+                var id = $(this).val();
+                if(!id) { $('#contractorStampsContainer').hide(); return; }
+
+                $('#contractorStampsContainer').show();
+                $('#contractorStampsTable tbody').html('<tr><td colspan="3" class="text-center py-3"><span class="spinner-border spinner-border-sm text-primary"></span> جاري التحميل...</td></tr>');
+
+                $.get('@Url.Action("GetContractorStamps")', { contractorId: id }, function(data) {
+                    var html = '';
+                    if(data.length == 0) {
+                        html = '<tr><td colspan="3" class="text-center text-danger py-3 fw-bold">لا يوجد طوابع في عهدة هذا المتعهد حالياً.</td></tr>';
+                    } else {
+                        $.each(data, function(i, s) {
+                            html += '<tr>' +
+                                    '<td class="fw-bold">' + s.SerialNumber + '</td>' +
+                                    '<td class="text-success fw-bold">' + s.Value.toLocaleString() + ' ₪</td>' +
+                                    '<td><button type="button" class="btn btn-sm btn-outline-primary select-stamp-btn fw-bold px-3" data-serial="' + s.SerialNumber + '">اختر</button></td>' +
+                                    '</tr>';
+                        });
+                    }
+                    $('#contractorStampsTable tbody').html(html);
+                }).fail(function() {
+                    $('#contractorStampsTable tbody').html('<tr><td colspan="3" class="text-center text-danger py-3">حدث خطأ أثناء جلب البيانات.</td></tr>');
+                });
+            });
+
+            // 3. تعبئة الرقم التسلسلي عند الضغط على "اختر"
+            $('body').on('click', '.select-stamp-btn', function() {
+                $('#StartSerial').val($(this).data('serial'));
+                $('#EndSerial').val(''); // تصفير حقل النهاية لبيع طابع واحد كافتراضي
+
+                // إعطاء تأثير بصري لنجاح الاختيار
+                var btn = $(this);
+                var originalText = btn.text();
+                btn.removeClass('btn-outline-primary').addClass('btn-success text-white').html('<i class="bi bi-check2"></i> تم');
+                setTimeout(function(){
+                    btn.removeClass('btn-success text-white').addClass('btn-outline-primary').text(originalText);
+                }, 1000);
+            });
+        });
+    </script>
+}

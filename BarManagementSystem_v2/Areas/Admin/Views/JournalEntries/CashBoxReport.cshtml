@@ -1,0 +1,214 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.CashBoxReportViewModel
+@{
+    ViewBag.Title = "تقرير حركة الصندوق النقدي";
+    Layout = null; // صفحة طباعة مخصصة بدون قوائم جانبية
+}
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>كشف حركة الصندوق - @Model.ReportDate.ToString("yyyy/MM/dd")</title>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root { --pba-red: #d32f2f; --pba-black: #000000; }
+        body { font-family: 'Cairo', sans-serif; background-color: #525659; font-size: 13px; color: var(--pba-black); margin: 0; padding: 0; }
+
+        /* 🎛️ شريط التحكم العلوي */
+        .print-toolbar { background-color: #f8f9fa; padding: 15px; border-bottom: 2px solid #dee2e6; position: sticky; top: 0; z-index: 1000; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+
+        /* 📄 ورقة A4 */
+        .a4-page { width: 210mm; min-height: 297mm; background: white; margin: 20mm auto; padding: 15mm 15mm 20mm 15mm; box-shadow: 0 0 10px rgba(0,0,0,0.3); position: relative; box-sizing: border-box; }
+
+        /* 💧 العلامة المائية */
+        .watermark { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-30deg); font-size: 80px; color: rgba(0, 0, 0, 0.03); font-weight: 900; z-index: 0; white-space: nowrap; pointer-events: none; }
+
+        .content-wrapper { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; }
+
+        /* 🏢 الهيدر */
+        .pba-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--pba-red); padding-bottom: 10px; margin-bottom: 20px; }
+        .header-logo img { width: 80px; }
+        .header-text { text-align: center; flex-grow: 1; }
+        .header-text h3 { font-weight: 800; margin: 0; font-size: 22px; }
+        .header-text h5 { font-weight: 700; margin: 0; font-size: 16px; letter-spacing: 1px; }
+
+        /* 📅 مربع التاريخ */
+        .date-box { border: 2px solid var(--pba-red); padding: 5px 15px; font-weight: bold; font-size: 15px; color: var(--pba-red); text-align: center; border-radius: 5px; }
+        .doc-title { text-align: center; font-weight: 800; text-decoration: underline; margin-bottom: 25px; font-size: 20px; }
+
+        /* 📊 الجداول المخصصة للمقبوضات والمدفوعات */
+        .table-custom { width: 100%; border-collapse: collapse; margin-bottom: 0; background-color: transparent !important; }
+        .table-custom th, .table-custom td { border: 1px solid #000; padding: 6px; text-align: center; font-size: 13px; }
+        .table-custom th { background-color: #f0f0f0 !important; font-weight: 700; }
+
+        /* إجماليات */
+        .totals-box { border: 2px solid #000; padding: 10px; margin-top: 20px; background-color: #f8f9fa; font-weight: bold; font-size: 15px; }
+
+        /* ✍️ التواقيع */
+        .signatures { margin-top: 50px; display: flex; justify-content: space-between; text-align: center; font-weight: bold; }
+        .signature-box { width: 30%; border-top: 1px dotted #000; padding-top: 10px; }
+
+        @@media print {
+            body { background-color: white; margin: 0; padding: 0; }
+            .a4-page { margin: 0; box-shadow: none; border: none; min-height: auto; }
+            .print-toolbar { display: none !important; }
+            * { -webkit-print-color-adjust: exact !important; color-adjust: exact !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 🎛️ شريط التحكم العلوي (للبحث والطباعة) -->
+    <div class="print-toolbar">
+        <form method="get" action="@Url.Action("CashBoxReport", "JournalEntries")" class="row g-3 align-items-end justify-content-center">
+            <div class="col-auto">
+                <h5 class="fw-bold mb-0 text-primary me-4"><i class="bi bi-wallet2"></i> يومية الصندوق</h5>
+            </div>
+            <div class="col-auto">
+                <label class="form-label fw-bold small mb-1">اختر تاريخ الجرد:</label>
+                <input type="date" name="targetDate" class="form-control" value="@Model.ReportDate.ToString("yyyy-MM-dd")" required />
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary fw-bold"><i class="bi bi-search"></i> عرض التقرير</button>
+                <button type="button" onclick="window.print()" class="btn btn-success fw-bold ms-2"><i class="bi bi-printer"></i> طباعة (A4)</button>
+                <a href="@Url.Action("Index", "JournalEntries")" class="btn btn-secondary fw-bold ms-2">إغلاق</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- 📄 تقرير الصندوق المطبوع -->
+    <div class="a4-page">
+        <div class="watermark">PALESTINIAN BAR ASSOCIATION</div>
+        <div class="content-wrapper">
+
+            <div class="pba-header">
+                <div class="date-box">التاريخ: @Model.ReportDate.ToString("yyyy/MM/dd")</div>
+                <div class="header-text">
+                    <h3>نقابة المحامين الفلسطينيين</h3>
+                    <h5>PALESTINIAN BAR ASSOCIATION</h5>
+                </div>
+                <div class="header-logo">
+                    <img src="~/Content/images/logo.png" alt="Logo">
+                </div>
+            </div>
+
+            <div class="doc-title">كشف الحركة اليومية لـ (@Model.AccountName)</div>
+
+            <!-- رصيد افتتاحي -->
+            <div class="mb-3 fw-bold fs-6">
+                الرصيد الافتتاحي في بداية اليوم: <span class="text-primary font-monospace fs-5 border-bottom border-dark px-2">@Model.OpeningBalance.ToString("N2") ₪</span>
+            </div>
+
+            <!-- 📊 تقسيم الجدول: مقبوضات على اليمين، مدفوعات على اليسار -->
+            <div class="row g-2">
+                <!-- اليمين: المقبوضات (المدين) -->
+                <div class="col-6">
+                    <h6 class="fw-bold text-center bg-light border border-bottom-0 border-dark m-0 py-2">المقبوضات (الداخل للصندوق)</h6>
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th style="width:20%">رقم القيد</th>
+                                <th style="width:55%">البيان</th>
+                                <th style="width:25%">المبلغ (₪)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!Model.Incomes.Any())
+                            {
+                                <tr><td colspan="3" class="text-muted py-3">لا توجد مقبوضات مسجلة هذا اليوم.</td></tr>
+                            }
+                            else
+                            {
+                                foreach (var item in Model.Incomes)
+                                {
+                                    <tr>
+                                        <td>@item.EntryNumber</td>
+                                        <td class="text-start">@item.Description</td>
+                                        <td class="fw-bold text-success font-monospace">@item.Amount.ToString("N2")</td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th colspan="2" class="text-start pe-3">إجمالي المقبوضات:</th>
+                                <th class="text-success font-monospace fs-6">@Model.TotalIncomes.ToString("N2")</th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <!-- اليسار: المدفوعات (الدائن) -->
+                <div class="col-6">
+                    <h6 class="fw-bold text-center bg-light border border-bottom-0 border-dark m-0 py-2">المدفوعات (الخارج من الصندوق)</h6>
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th style="width:20%">رقم القيد</th>
+                                <th style="width:55%">البيان</th>
+                                <th style="width:25%">المبلغ (₪)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!Model.Expenses.Any())
+                            {
+                                <tr><td colspan="3" class="text-muted py-3">لا توجد مدفوعات مسجلة هذا اليوم.</td></tr>
+                            }
+                            else
+                            {
+                                foreach (var item in Model.Expenses)
+                                {
+                                    <tr>
+                                        <td>@item.EntryNumber</td>
+                                        <td class="text-start">@item.Description</td>
+                                        <td class="fw-bold text-danger font-monospace">@item.Amount.ToString("N2")</td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th colspan="2" class="text-start pe-3">إجمالي المدفوعات:</th>
+                                <th class="text-danger font-monospace fs-6">@Model.TotalExpenses.ToString("N2")</th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 💰 ملخص الإغلاق النهائي -->
+            <div class="totals-box d-flex justify-content-between align-items-center mt-4">
+                <div>إجمالي حركة اليوم: <span class="text-muted">(مقبوضات - مدفوعات) = @((Model.TotalIncomes - Model.TotalExpenses).ToString("N2")) ₪</span></div>
+                <div class="fs-4 text-primary">الرصيد الدفتري بنهاية اليوم: <span class="font-monospace text-dark text-decoration-underline">@Model.ClosingBalance.ToString("N2") ₪</span></div>
+            </div>
+
+            <!-- ✍️ التواقيع والاعتمادات -->
+            <div class="signatures">
+                <div class="signature-box">
+                    أمين الصندوق (مُعد الكشف)<br />
+                    <span class="fw-normal small">..................................</span>
+                </div>
+                <div class="signature-box">
+                    المدقق المالي<br />
+                    <span class="fw-normal small">..................................</span>
+                </div>
+                <div class="signature-box">
+                    المدير المالي<br />
+                    <span class="fw-normal small">..................................</span>
+                </div>
+            </div>
+
+            <div class="text-start text-muted mt-3" style="font-size: 10px;">
+                طُبع بواسطة: @(Session["FullName"] ?? "System") | وقت الطباعة: @DateTime.Now.ToString("yyyy/MM/dd hh:mm tt")
+            </div>
+
+        </div>
+    </div>
+
+</body>
+</html>

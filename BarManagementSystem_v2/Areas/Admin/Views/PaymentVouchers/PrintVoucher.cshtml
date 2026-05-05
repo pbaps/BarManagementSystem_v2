@@ -1,0 +1,289 @@
+﻿@model BarManagementSystem_v2.Models.PaymentVoucher
+@{
+    Layout = null; // إزالة الهيدر والقائمة الجانبية للطباعة
+    string currency = ViewBag.CurrencySymbol ?? "₪";
+
+    // تحديد رابط العودة بناءً على نوع المستخدم
+    string returnUrl = Url.Action("Index", "PaymentVouchers", new { area = "Admin" });
+
+    if (Session["UserTypeId"] != null)
+    {
+        int userType = Convert.ToInt32(Session["UserTypeId"]);
+        if (userType == 2)
+        {
+            returnUrl = Url.Action("Index", "Dashboard", new { area = "Members" });
+        }
+    }
+}
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>قسيمة دفع رقم @Model.Id.ToString("D5")</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f8f9fa;
+            color: #000;
+        }
+
+        .voucher-container {
+            max-width: 800px;
+            margin: 20px auto;
+            background: #fff;
+            padding: 40px;
+            border: 1px solid #ddd;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+        }
+
+        .border-gold {
+            border-bottom: 3px solid #c5a059 !important;
+        }
+
+        .digital-signature {
+            font-family: 'Aref Ruqaa', serif;
+            font-size: 2.2rem;
+            color: #00008b;
+            transform: rotate(-5deg);
+            opacity: 0.85;
+            display: inline-block;
+            margin-top: -10px;
+            margin-bottom: -5px;
+        }
+
+        /* 💡 تنسيق المربع الخاص بالـ QR ليصبح مقروءاً بوضوح 💡 */
+        .qr-code-wrapper {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .qr-code-wrapper img {
+            padding: 5px;
+            background-color: #ffffff;
+            width: 75px !important;
+            height: 75px !important;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        /* 💡 تنسيق الختم الإلكتروني 💡 */
+        .official-stamp {
+            width: 110px;
+            height: auto;
+            opacity: 0.85;
+            transform: rotate(-12deg);
+            mix-blend-mode: multiply;
+            margin-top: -35px;
+            margin-bottom: -20px;
+            pointer-events: none;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        @@media print {
+            body { background-color: #fff; }
+            .voucher-container {
+                box-shadow: none; border: none; margin: 0; padding: 10px; max-width: 100%;
+            }
+            .no-print { display: none !important; }
+            .draft-warning {
+                display: block !important; font-size: 24px; text-align: center; margin-top: 50px; color: red;
+            }
+            @@page { margin: 1cm; size: A4 portrait; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container d-flex justify-content-center no-print mt-4 mb-3">
+        @if (Model.Status != "مسودة")
+        {
+            <button onclick="window.print()" class="btn btn-primary btn-lg fw-bold px-5 shadow-sm me-2">
+                <i class="bi bi-printer me-1"></i> طباعة القسيمة
+            </button>
+        }
+        <button onclick="window.close()" class="btn btn-secondary btn-lg fw-bold px-4 shadow-sm">
+            <i class="bi bi-x-circle me-1"></i> إغلاق الصفحة
+        </button>
+    </div>
+
+    @if (Model.Status == "مسودة")
+    {
+        <div class="container no-print mt-3">
+            <div class="alert alert-danger fw-bold text-center fs-5 shadow-sm border-0">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i> تنبيه: هذه القسيمة عبارة عن "مسودة" ولم يتم اعتمادها مالياً بعد. لا تقم بطباعتها أو تسليمها.
+            </div>
+        </div>
+    }
+
+    <div class="voucher-container @(Model.Status == "مسودة" ? "opacity-50" : "")">
+
+        <div class="row border-gold pb-3 mb-4 align-items-center">
+            <div class="col-2">
+                @if (Model.Status != "مسودة")
+                {
+                    <div class="qr-code-wrapper">
+                        <div id="qrcode"></div>
+                        <div class="fw-bold mt-1" style="font-size: 9px;">امسح للتحقق</div>
+                    </div>
+                }
+            </div>
+            <div class="col-2 text-center">
+                <img src="@Url.Content("~/Content/Images/logo.png")" alt="Logo" style="height: 70px;" onerror="this.style.display='none'">
+            </div>
+            <div class="col-5 text-center px-0">
+                <h4 class="fw-bold mb-1" style="color: #0f172a;">نقابة المحامين الفلسطينيين</h4>
+                <h6 class="text-muted mb-0" style="font-size: 11px;">PALESTINIAN BAR ASSOCIATION</h6>
+                <h5 class="mt-2 fw-bold" style="color: #c5a059;">
+                    @(Model.Status == "مسودة" ? "مسودة غير معتمدة" : "قسيمة دفع رسوم (مطالبة مالية)")
+                </h5>
+            </div>
+            <div class="col-3 text-start ps-0">
+                <div class="fw-bold text-muted small">رقم: <span class="text-dark fs-6">#@Model.Id.ToString("D5")</span></div>
+                <div class="fw-bold text-muted small mt-1">تاريخ: <span class="text-dark">@Model.IssueDate.ToString("yyyy-MM-dd")</span></div>
+            </div>
+        </div>
+
+        <div class="row mb-4 g-3">
+            <div class="col-md-6">
+                <div class="p-3 bg-light border rounded h-100">
+                    <div class="text-muted small mb-1">اسم المستفيد / الجهة:</div>
+                    <div class="fw-bold fs-5">@(Model.GraduateApplication?.ArabicName ?? Model.CheckNumber)</div>
+                    @if (Model.GraduateApplication != null)
+                    {
+                        <div class="text-muted small mt-1">رقم الهوية: <span class="font-monospace">@Model.GraduateApplication.NationalIdNumber</span></div>
+                    }
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="p-3 border rounded h-100">
+                    <table class="table table-sm table-borderless mb-0">
+                        <tr>
+                            <td class="text-muted">تاريخ الإصدار:</td>
+                            <td class="fw-bold text-start font-monospace">@Model.IssueDate.ToString("yyyy-MM-dd hh:mm tt")</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">تاريخ الصلاحية:</td>
+                            <td class="fw-bold text-start font-monospace text-danger">@Model.ExpiryDate.ToString("yyyy-MM-dd")</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <table class="table table-bordered border-dark align-middle mb-4">
+            <thead class="table-light text-center border-dark">
+                <tr>
+                    <th style="width: 5%;">م</th>
+                    <th style="width: 40%;">البيان / نوع الرسم</th>
+                    <th style="width: 35%;">الحساب البنكي (للإيداع/التحويل)</th>
+                    <th style="width: 20%;">المبلغ (@currency)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ int counter = 1; }
+                @foreach (var detail in Model.VoucherDetails)
+                {
+                    <tr>
+                        <td class="text-center">@counter</td>
+                        <td class="fw-bold">@detail.Description</td>
+                        <td class="text-center small">
+                            @if (detail.BankAccount != null)
+                            {
+                                <div class="fw-bold text-dark">@detail.BankAccount.BankName</div>
+                                <div class="font-monospace text-muted mt-1" dir="ltr">ح/ @detail.BankAccount.AccountNumber</div>
+                            }
+                            else
+                            {
+                                <span>-</span>
+                            }
+                        </td>
+                        <td class="text-center fw-bold font-monospace fs-5">@detail.Amount.ToString("N2")</td>
+                    </tr>
+                    counter++;
+                }
+            </tbody>
+            <tfoot class="border-dark">
+                <tr>
+                    <th colspan="3" class="text-start pe-4 fs-5">الإجمــــــالي المطلــــوب دفــــــعه:</th>
+                    <th class="text-center fs-4 text-dark font-monospace bg-light">@Model.TotalAmount.ToString("N2")</th>
+                </tr>
+                <tr>
+                    <td colspan="4" class="text-center text-muted fw-bold py-3 bg-light">
+                        المبلغ بالحروف: @ViewBag.AmountInWords
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <div class="row mt-5 pt-3 align-items-end">
+            <div class="col-6">
+                <h6 class="fw-bold text-decoration-underline mb-2">ملاحظات هامة:</h6>
+                <ul class="small text-muted mb-0" style="line-height: 1.8;">
+                    <li>تعتبر هذه القسيمة لاغية إذا لم يتم السداد قبل تاريخ الصلاحية.</li>
+                    <li>لا يعتبر هذا المستند إيصال استلام نقدية إلا بعد ختم البنك.</li>
+                </ul>
+            </div>
+
+            <div class="col-3 text-center">
+                <div class="fw-bold text-muted mb-2">المُصدر (توقيع إلكتروني)</div>
+                <div class="digital-signature">@Model.IssuedByUserName</div>
+                <div class="border-bottom border-dark w-100 mx-auto mt-1"></div>
+            </div>
+
+            <div class="col-3 text-center" style="z-index: 1;">
+                <div class="fw-bold text-muted mb-1">الختم الرسمي</div>
+                @if (ViewBag.ShowElectronicStamp == true)
+                {
+                    <img src="@Url.Content("~/Content/Images/official_stamp.png?v=" + DateTime.Now.Ticks)" class="official-stamp" alt="ختم النقابة" onerror="this.style.display='none'">
+                }
+                else
+                {
+                    <div style="width: 60px; height: 60px; border: 1px dashed #ccc; border-radius: 50%; margin: 10px auto 0 auto; display: flex; align-items: center; justify-content: center; color: #ccc; font-size: 0.65rem;">مكان الختم</div>
+                }
+            </div>
+        </div>
+
+    </div>
+
+    @if (Model.Status != "مسودة")
+    {
+        <script>
+            window.onload = function () {
+                var verificationUrl = window.location.origin + "/Verify/Voucher/" + "@Model.Id";
+
+                // 💡 إعدادات عالية الدقة لضمان قراءة الماسح للكود
+                var qrOptions = {
+                    text: verificationUrl,
+                    width: 256,
+                    height: 256,
+                    colorDark : "#000000",
+                    colorLight : "#ffffff",
+                    correctLevel : QRCode.CorrectLevel.M
+                };
+
+                new QRCode(document.getElementById("qrcode"), qrOptions);
+
+                // تأخير بسيط لضمان رسم الصورة بالكامل قبل استدعاء نافذة الطباعة
+                setTimeout(function () {
+                    window.print();
+                }, 800);
+            }
+        </script>
+    }
+</body>
+</html>

@@ -1,0 +1,491 @@
+﻿@{
+    ViewBag.Title = "البوابة الرئيسية - نقابة المحامين";
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewBag.Title</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --overlay-color: rgba(15, 23, 42, 0.85);
+            --hover-overlay: rgba(30, 58, 138, 0.9);
+            --gold-accent: #c5a059;
+            --text-white: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            overflow: hidden;
+            background-color: #111;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- الهيدر العائم --- */
+        .top-header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            padding: 1.5rem 3rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent);
+            pointer-events: none;
+        }
+
+        .brand-area {
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+        }
+
+            .brand-area .logo-img {
+                margin-left: 15px;
+            }
+
+        .logo-img {
+            height: 70px;
+            width: auto;
+            filter: drop-shadow(0 0 10px rgba(255,255,255,0.2));
+        }
+
+        .brand-text h1 {
+            color: white;
+            font-size: 1.6rem;
+            font-weight: 800;
+            margin: 0;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .brand-text p {
+            color: var(--gold-accent);
+            margin: 0;
+            font-size: 0.9rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        /* --- الأعمدة --- */
+        .columns-container {
+            display: flex;
+            flex: 1;
+            height: 100%;
+            width: 100%;
+        }
+
+        .column-card {
+            flex: 1;
+            position: relative;
+            transition: all 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+            overflow: hidden;
+            border-left: 1px solid rgba(255,255,255,0.1);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-position: center;
+            background-size: cover;
+            background-repeat: no-repeat;
+        }
+
+        .col-grads {
+            background-image: url('https://images.unsplash.com/photo-1505664194779-8beaceb93744?q=80&w=1000&auto=format&fit=crop');
+        }
+
+        .col-members {
+            background-image: url('https://images.unsplash.com/photo-1567473030492-533b30c5494c?q=80&w=1000&auto=format&fit=crop');
+        }
+
+        .col-admin {
+            background-image: url('https://images.unsplash.com/photo-1497366754035-f200968a6e72?q=80&w=1000&auto=format&fit=crop');
+        }
+
+        .column-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--overlay-color);
+            transition: all 0.4s ease;
+            z-index: 1;
+        }
+
+        .column-content {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            color: white;
+            padding: 2rem;
+            transform: translateY(0);
+            transition: all 0.4s ease;
+        }
+
+        .col-icon {
+            font-size: 3.5rem;
+            margin-bottom: 1rem;
+            color: var(--gold-accent);
+            transition: transform 0.4s;
+        }
+
+        .col-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .col-desc {
+            font-size: 0.95rem;
+            opacity: 0.7;
+            max-width: 300px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        .action-btn {
+            margin-top: 2rem;
+            padding: 10px 30px;
+            border: 2px solid var(--gold-accent);
+            color: var(--gold-accent);
+            text-decoration: none;
+            font-weight: 700;
+            border-radius: 50px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.4s ease;
+            display: inline-block;
+        }
+
+            .action-btn:hover {
+                background: var(--gold-accent);
+                color: #000;
+            }
+
+        .column-card:hover {
+            flex: 1.5;
+        }
+
+            .column-card:hover .column-overlay {
+                background: var(--hover-overlay);
+            }
+
+            .column-card:hover .col-icon {
+                transform: scale(1.1);
+                color: white;
+            }
+
+            .column-card:hover .col-title {
+                color: var(--gold-accent);
+            }
+
+            .column-card:hover .action-btn {
+                opacity: 1;
+                transform: translateY(0);
+            }
+
+        .dev-footer {
+            background-color: #000;
+            border-top: 3px solid var(--gold-accent);
+            color: white;
+            text-align: center;
+            padding: 10px;
+            position: relative;
+            z-index: 200;
+            font-size: 0.9rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+            .dev-footer span, .dev-footer a {
+                margin: 0 10px;
+            }
+
+        .dev-name {
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .dev-contact {
+            color: var(--gold-accent);
+            text-decoration: none;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            padding: 5px 15px;
+            background: rgba(197, 160, 89, 0.1);
+            border-radius: 20px;
+            transition: 0.3s;
+        }
+
+            .dev-contact:hover {
+                background: var(--gold-accent);
+                color: #000;
+            }
+
+        @@media (max-width: 768px) {
+            body {
+                height: auto;
+                overflow-y: auto;
+            }
+
+            .columns-container {
+                flex-direction: column;
+                height: auto;
+            }
+
+            .column-card {
+                height: 350px;
+                flex: none;
+                border-left: none;
+                border-bottom: 1px solid rgba(255,255,255,0.1);
+            }
+
+            .top-header {
+                position: relative;
+                background: #0f172a;
+            }
+
+            .action-btn {
+                opacity: 1;
+                transform: translateY(0);
+                margin-top: 1rem;
+            }
+        }
+
+        /* --- تصميم النافذة المنبثقة (الجديد - شبكي) --- */
+        .custom-modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(5px);
+        }
+
+        .custom-modal-grid {
+            background: #1e293b;
+            padding: 2.5rem;
+            border-radius: 20px;
+            border: 2px solid var(--gold-accent);
+            width: 90%;
+            max-width: 700px;
+            position: relative;
+            direction: rtl;
+            text-align: right;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            animation: scaleUp 0.3s ease-out;
+        }
+
+        .close-grid-btn {
+            position: absolute;
+            top: 15px;
+            left: 20px;
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 2rem;
+            cursor: pointer;
+            line-height: 1;
+        }
+        .close-grid-btn:hover { color: #dc3545; }
+
+        .services-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+        }
+
+        .service-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 15px;
+            padding: 1.5rem;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .service-card:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.06);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .step-badge {
+            position: absolute;
+            top: -12px;
+            right: -12px;
+            background: var(--gold-accent);
+            color: #000;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 1.2rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            border: 3px solid #1e293b;
+        }
+
+        .border-info-custom:hover { border-color: #0dcaf0; }
+        .border-success-custom:hover { border-color: #198754; }
+
+        @@keyframes scaleUp {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        @@media (max-width: 768px) {
+            .services-grid { grid-template-columns: 1fr; }
+            .custom-modal-grid {
+                max-height: 90vh;
+                overflow-y: auto;
+                padding: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="top-header">
+        <div class="brand-area">
+            <img src="@Url.Content("~/Content/Images/logo.png")" onerror="this.src='https://placehold.co/100x100/FFFFFF/000000?text=LOGO'" alt="Logo" class="logo-img">
+            <div class="brand-text">
+                <h1>نقابة المحامين الفلسطينيين</h1>
+                <p>PALESTINIAN BAR ASSOCIATION</p>
+            </div>
+        </div>
+        <div class="d-none d-md-block text-white opacity-50 small">
+            <i class="bi bi-calendar-check me-1"></i> @DateTime.Now.ToString("dd MMMM yyyy")
+        </div>
+    </header>
+
+    <div class="columns-container">
+        <div class="column-card col-grads" onclick="openModal('graduates')">
+            <div class="column-overlay"></div>
+            <div class="column-content">
+                <i class="bi bi-mortarboard-fill col-icon"></i>
+                <h2 class="col-title">الخريجين والتدريب</h2>
+                <p class="col-desc">للمتقدمين الجدد، الامتحانات، وطلبات الالتحاق بالنقابة.</p>
+                <span class="action-btn">دخول القسم <i class="bi bi-arrow-left"></i></span>
+            </div>
+        </div>
+
+        <div class="column-card col-members" onclick="window.location.href='@Url.Action("Login", "Account", new { area = "Members" })'">
+            <div class="column-overlay"></div>
+            <div class="column-content">
+                <i class="bi bi-briefcase-fill col-icon"></i>
+                <h2 class="col-title">بوابة المحامين</h2>
+                <p class="col-desc">الدخول الموحد للمحامين المزاولين والمتدربين لإدارة ملفاتهم.</p>
+                <span class="action-btn">تسجيل الدخول <i class="bi bi-box-arrow-in-left"></i></span>
+            </div>
+        </div>
+
+ 
+
+
+        <div class="column-card col-admin" onclick="window.location.href='@Url.Action("Login", "AdminLogin", new { area = "Admin" })'">
+            <div class="column-overlay"></div>
+            <div class="column-content">
+                <i class="bi bi-building-fill-lock col-icon"></i>
+                <h2 class="col-title">النقابة والأعضاء</h2>
+                <p class="col-desc">لوحة الدخول الموحدة لموظفي النقابة وأعضاء مجلس الإدارة واللجان.</p>
+                <span class="action-btn">تسجيل الدخول <i class="bi bi-shield-lock"></i></span>
+            </div>
+        </div>
+    </div>
+
+    <footer class="dev-footer">
+        <span class="dev-name">
+            <i class="bi bi-braces text-warning me-1"></i> تصميم وتطوير
+            <span style="color: var(--gold-accent); letter-spacing: 1px;">MZ Tech Solutions</span>
+        </span>
+        <span class="text-secondary mx-2">|</span>
+        <a href="https://wa.me/972598910120" target="_blank" class="dev-contact" title="تواصل مع فريق الدعم">
+            <i class="bi bi-headset me-1"></i> الدعم الفني
+        </a>
+    </footer>
+
+    <div id="graduatePortalModal" class="custom-modal-overlay" onclick="closeModalOutside(event)">
+        <div class="custom-modal-grid" onclick="event.stopPropagation()">
+
+            <div class="modal-header-custom mb-4 text-center">
+                <h3 class="text-white fw-bold mb-1">بوابة الخريجين والتدريب</h3>
+                <p class="text-muted small">يرجى اختيار الخدمة المطلوبة للمتابعة</p>
+                <button type="button" class="close-grid-btn" onclick="document.getElementById('graduatePortalModal').style.display='none'">&times;</button>
+            </div>
+
+            <div class="services-grid">
+
+                <div class="service-card">
+                    <div class="step-badge">1</div>
+                    <h5 class="fw-bold text-white mt-2">مرحلة التسجيل</h5>
+                    <p class="text-muted small mb-3">تسجيل طلب انتساب لخريج الحقوق لأول مرة.</p>
+                    <a href="@Url.Action("Create", "ExamRegistration")" class="btn btn-outline-light w-100 fw-bold">طلب جديد <i class="bi bi-pencil-square ms-1"></i></a>
+                </div>
+
+                <div class="service-card border-info-custom">
+                    <div class="step-badge bg-info text-dark">2</div>
+                    <h5 class="fw-bold text-white mt-2">متابعة الطلب والرسوم</h5>
+                    <p class="text-muted small mb-3">دخول بوابتك، متابعة الحالة، ورفع فيشة البنك.</p>
+                    <a href="@Url.Action("Login", "ApplicantPortal")" class="btn btn-info w-100 fw-bold text-dark">بوابة الخريج <i class="bi bi-cloud-arrow-up ms-1"></i></a>
+                </div>
+
+                <div class="service-card">
+                    <div class="step-badge bg-light text-dark">3</div>
+                    <h5 class="fw-bold text-white mt-2">مرحلة الاختبارات</h5>
+                    <p class="text-muted small mb-3">الدخول لقاعة الامتحان الإلكتروني المحوسب.</p>
+                    <a href="@Url.Action("Login", "Home", new { area = "ExamPortal" })" class="btn btn-light w-100 fw-bold text-dark">قاعة الامتحان <i class="bi bi-laptop ms-1"></i></a>
+                </div>
+
+                <div class="service-card border-success-custom">
+                    <div class="step-badge bg-success text-white">4</div>
+                    <h5 class="fw-bold text-white mt-2">ما بعد النجاح</h5>
+                    <p class="text-muted small mb-3">استكمال البيانات لتفعيل حساب المتدرب.</p>
+                    <a href="@Url.Action("Register", "Account", new { area = "Members" })" class="btn btn-success w-100 fw-bold text-white">تفعيل كمتدرب <i class="bi bi-person-check ms-1"></i></a>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openModal(type) {
+            if (type === 'graduates') {
+                document.getElementById('graduatePortalModal').style.display = 'flex';
+            }
+        }
+
+        function closeModalOutside(e) {
+            if (e.target.classList.contains('custom-modal-overlay')) {
+                document.getElementById('graduatePortalModal').style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.RolePermissionsViewModel
+
+@{
+    ViewBag.Title = "تعديل الصلاحيات";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold text-dark mb-1">تعديل صلاحيات: <span class="text-primary">@Model.UserTypeName</span></h4>
+        <p class="text-muted mb-0 small">قم بتحديد الصلاحيات المسموح بها لهذا الدور ثم اضغط حفظ.</p>
+    </div>
+    <a href="@Url.Action("Index")" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-right me-1"></i> عودة
+    </a>
+</div>
+
+@using (Html.BeginForm())
+{
+    @Html.AntiForgeryToken()
+    @Html.HiddenFor(m => m.UserTypeId)
+    @Html.HiddenFor(m => m.UserTypeName)
+
+    var groupedPermissions = Model.Permissions.GroupBy(p => p.Module).OrderBy(g => g.Key);
+
+    <div class="row g-4">
+        @foreach (var group in groupedPermissions)
+        {
+            <div class="col-md-6 col-xl-4">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                        <h6 class="fw-bold mb-0 text-primary"><i class="bi bi-folder me-2"></i> @group.Key</h6>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input group-toggle" type="checkbox" data-group="@group.Key">
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="list-group list-group-flush">
+                            @foreach (var permission in group)
+                            {
+                                // نحتاج لمعرفة الـ Index الأصلي في القائمة للحفظ الصحيح
+                                var index = Model.Permissions.IndexOf(permission);
+
+                                <label class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-3 cursor-pointer">
+                                    <div>
+                                        <span class="fw-bold d-block text-dark">@permission.PermissionDescription</span>
+                                        <small class="text-muted font-monospace" style="font-size: 0.75rem;">@permission.PermissionName</small>
+                                    </div>
+                                    <div class="form-check form-switch ms-3">
+                                        @Html.CheckBoxFor(m => m.Permissions[index].IsSelected, new { @class = "form-check-input permission-check", data_group = group.Key })
+                                        @Html.HiddenFor(m => m.Permissions[index].PermissionId)
+                                        @Html.HiddenFor(m => m.Permissions[index].PermissionName)
+                                        @Html.HiddenFor(m => m.Permissions[index].Module)
+                                        @Html.HiddenFor(m => m.Permissions[index].PermissionDescription)
+                                    </div>
+                                </label>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="fixed-bottom bg-white border-top shadow-lg py-3">
+        <div class="container-fluid d-flex justify-content-between align-items-center px-4">
+            <span class="text-muted small"><i class="bi bi-info-circle me-1"></i> التغييرات تطبق فوراً على المستخدمين.</span>
+            <button type="submit" class="btn btn-success px-5 fw-bold rounded-pill">
+                <i class="bi bi-save me-2"></i> حفظ التغييرات
+            </button>
+        </div>
+    </div>
+
+    <div style="height: 80px;"></div>
+}
+
+@section Scripts {
+    <script>
+        // كود بسيط لتفعيل "اختيار الكل" للمجموعة
+        $('.group-toggle').change(function () {
+            var groupName = $(this).data('group');
+            var isChecked = $(this).is(':checked');
+            // البحث عن جميع الـ Checkboxes التي تنتمي لنفس المجموعة
+            $(`.permission-check[data-group="${groupName}"]`).prop('checked', isChecked);
+        });
+    </script>
+}

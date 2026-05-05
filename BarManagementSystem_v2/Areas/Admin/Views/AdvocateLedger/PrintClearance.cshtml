@@ -1,0 +1,52 @@
+﻿@model BarManagementSystem_v2.Models.GraduateApplication
+@{
+    Layout = null;
+    DateTime issueDate = ViewBag.IssueDate ?? DateTime.Now;
+}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <title>شهادة براءة ذمة - @Model.ArabicName</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css">
+    <style>
+        body { font-family: 'Cairo', sans-serif; padding: 40px; background: #fff; }
+        .certificate-border { border: 15px solid #0f172a; padding: 40px; position: relative; }
+        .watermark { position: absolute; top: 30%; left: 30%; opacity: 0.05; width: 40%; z-index: -1; }
+        @@media print {
+            .no-print { display: none !important; }
+            body { padding: 0; }
+        }
+    </style>
+</head>
+<body onload="window.print()">
+    <div class="no-print text-center mb-4">
+        <button onclick="window.print()" class="btn btn-primary btn-lg fw-bold px-5 shadow">🖨️ طباعة الشهادة</button>
+    </div>
+
+    <div class="container certificate-border">
+        <!-- ملاحظة: يمكنك وضع لوجو النقابة هنا كعلامة مائية -->
+        <!-- <img src="~/Content/Images/logo.png" class="watermark" /> -->
+
+        <h2 class="text-center fw-bolder mb-1">نقابة المحامين الفلسطينيين</h2>
+        <h5 class="text-center fw-bold text-muted mb-5">مركز غزة</h5>
+
+        <h1 class="text-center fw-bolder mb-5 text-decoration-underline" style="color: var(--gold-accent, #c5a059);">شــهادة بــراءة ذمــة ماليــة</h1>
+
+        <div class="row mb-4 fs-5 lh-lg">
+            <div class="col-12">
+                <p>تشهد الدائرة المالية في نقابة المحامين بأن المحامي / المحامية:</p>
+                <h3 class="fw-bold text-center my-4 text-primary fs-2">@Model.ArabicName</h3>
+                <p>والحامل لرقم العضوية <strong>(@(Model.MembershipId ?? "غير محدد"))</strong> ورقم الهوية <strong>(@Model.NationalIdNumber)</strong>، قد قام بتسوية كافة التزاماته المالية (رسوم المزاولة، القروض، الغرامات، وأي مستحقات أخرى) لصالح النقابة حتى تاريخ إصدار هذه الشهادة.</p>
+                <p>وقد أُعطيت له هذه الشهادة بناءً على طلبه، لتقديمها للجهات المعنية، دون أدنى مسؤولية على النقابة تجاه حقوق الغير.</p>
+            </div>
+        </div>
+
+        <div class="row mt-5 pt-5 text-center fw-bold fs-5">
+            <div class="col-4">تاريخ الإصدار<br /><span class="text-muted font-monospace">@issueDate.ToString("yyyy/MM/dd")</span></div>
+            <div class="col-4">توقيع الدائرة المالية<br />.........................</div>
+            <div class="col-4">ختم النقابة<br />.........................</div>
+        </div>
+    </div>
+</body>
+</html>

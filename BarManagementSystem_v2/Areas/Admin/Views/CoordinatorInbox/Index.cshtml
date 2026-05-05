@@ -1,0 +1,138 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.CoordinatorDashboardViewModel
+@{
+    ViewBag.Title = "صندوق أمانة السر";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold mb-1"><i class="bi bi-inboxes-fill text-primary me-2"></i> صندوق أمانة السر (الطلبات الواردة)</h4>
+            <p class="text-muted small mb-0">قم بمراجعة الطلبات المعلقة وترحيلها لجلسات المجلس.</p>
+        </div>
+        <div>
+            <a href="@Url.Action("Index", "CouncilSessions", new { area = "Admin" })" class="btn btn-outline-secondary fw-bold shadow-sm">
+                <i class="bi bi-people-fill me-1"></i> إدارة جلسات المجلس
+            </a>
+        </div>
+    </div>
+
+    @using (Html.BeginForm("AssignItemsToSession", "CoordinatorInbox", new { area = "Admin" }, FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+
+        <div class="card shadow-sm border-0 rounded-4 mb-4">
+            <div class="card-header bg-light py-3 d-flex justify-content-between align-items-center border-bottom-0">
+                <div class="d-flex align-items-center gap-3">
+                    <label class="fw-bold m-0 text-nowrap"><i class="bi bi-diagram-3-fill me-1 text-secondary"></i> إدراج المحدد في:</label>
+                    @Html.DropDownListFor(m => m.SelectedSessionId, Model.OpenSessions, "-- اختر جلسة مجلس مفتوحة --", new { @class = "form-select fw-bold border-primary text-primary", required = "required", style = "min-width: 250px;" })
+                    <button type="submit" class="btn btn-primary fw-bold px-4 text-nowrap shadow-sm"><i class="bi bi-box-arrow-in-right me-1"></i> ترحيل للجلسة</button>
+                </div>
+            </div>
+
+            <div class="table-responsive" style="min-height: 300px;">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light text-secondary">
+                        <tr>
+                            <th width="5%" class="text-center">
+                                <input type="checkbox" id="selectAll" class="form-check-input shadow-sm" style="transform: scale(1.2);">
+                            </th>
+                            <th width="45%">العنوان / التفاصيل</th>
+                            <th width="20%">المصدر</th>
+                            <th width="20%">الحالة</th>
+                            <th width="10%" class="text-center">إجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.PendingItems)
+                        {
+                            <tr>
+                                <td class="text-center">
+                                    <input type="checkbox" name="SelectedItemIds" value="@item.Id" class="form-check-input item-check shadow-sm" style="transform: scale(1.2);">
+                                </td>
+                                <td>
+                                    <h6 class="fw-bold text-dark mb-1">@item.Title</h6>
+                                    <p class="text-muted small mb-1" style="max-height: 40px; overflow: hidden; text-overflow: ellipsis;">@item.Description</p>
+                                    @if (item.RequesterLawyerId.HasValue)
+                                    {
+                                        <span class="badge bg-light text-primary border border-primary"><i class="bi bi-person me-1"></i> مرتبط بمحامي (ID: @item.RequesterLawyerId)</span>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary opacity-75"><i class="bi bi-tag-fill me-1"></i> @item.Source</span>
+                                    <div class="small text-muted mt-1 fw-bold">نوع: @item.RequestType</div>
+                                </td>
+                                <td>
+                                    @if (item.ExecutionStatus != null && item.ExecutionStatus.Contains("مؤجل"))
+                                    {
+                                        <span class="badge bg-warning text-dark border border-warning shadow-sm"><i class="bi bi-clock-history me-1"></i> @item.ExecutionStatus</span>
+                                    }
+                                    else if (item.ExecutionStatus != null && item.ExecutionStatus.Contains("دراسة"))
+                                    {
+                                        <span class="badge bg-info text-dark border border-info shadow-sm"><i class="bi bi-search me-1"></i> @item.ExecutionStatus</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-light text-dark border shadow-sm"><i class="bi bi-hourglass-split me-1"></i> طلب جديد (بانتظار العرض)</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="confirmSweetDelete(event, 'deleteForm_@item.Id', 'الطلب المعلق')" title="حذف">
+                                        <i class="bi bi-trash3-fill"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                        @if (!Model.PendingItems.Any())
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center py-5">
+                                    <i class="bi bi-emoji-smile fs-1 text-muted opacity-25 d-block mb-3"></i>
+                                    <h5 class="text-muted fw-bold">لا يوجد طلبات معلقة حالياً</h5>
+                                    <p class="text-muted small">صندوق الوارد نظيف وجاهز.</p>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+
+    @foreach (var item in Model.PendingItems)
+    {
+        using (Html.BeginForm("DeleteAgendaItem", "CoordinatorInbox", new { area = "Admin" }, FormMethod.Post, new { id = "deleteForm_" + item.Id, style = "display:none;" }))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="itemId" value="@item.Id" />
+        }
+    }
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // تفعيل زر التحديد الكل
+            $('#selectAll').change(function () {
+                $('.item-check').prop('checked', $(this).prop('checked'));
+
+                // تلوين الصفوف المحددة
+                if ($(this).prop('checked')) {
+                    $('.item-check').closest('tr').addClass('table-primary');
+                } else {
+                    $('.item-check').closest('tr').removeClass('table-primary');
+                }
+            });
+
+            // تلوين الصف عند تحديده فردياً
+            $('.item-check').change(function () {
+                if ($(this).prop('checked')) {
+                    $(this).closest('tr').addClass('table-primary');
+                } else {
+                    $(this).closest('tr').removeClass('table-primary');
+                    $('#selectAll').prop('checked', false);
+                }
+            });
+        });
+    </script>
+}

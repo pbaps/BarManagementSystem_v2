@@ -1,0 +1,100 @@
+﻿@model BarManagementSystem_v2.ViewModels.ApplicantLoginViewModel
+
+@{
+    ViewBag.Title = "تسجيل الدخول - بوابة الخريج";
+    Layout = "~/Views/Shared/_PublicLayout.cshtml";
+}
+
+<div class="container py-5 mt-5">
+    <div class="row justify-content-center align-items-center min-vh-75">
+        <div class="col-lg-5 col-md-7 col-sm-9">
+
+            <div class="text-center mb-4">
+                <img src="@Url.Content("~/Content/Images/logo.png")" alt="Logo" class="mb-3" style="height: 90px;" onerror="this.style.display='none'">
+                <h3 class="fw-bold text-primary">نقابة المحامين الفلسطينيين</h3>
+                <h5 class="text-muted">بوابة الخريجين والمتقدمين الجدد</h5>
+            </div>
+
+            <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
+                <div class="card-header bg-primary text-white p-4 text-center border-0" style="background: linear-gradient(45deg, #0f172a, #1e3a8a);">
+                    <h4 class="mb-0 fw-bold"><i class="bi bi-box-arrow-in-right me-2"></i> تسجيل الدخول</h4>
+                </div>
+
+                <div class="card-body p-5 bg-white">
+                    @using (Html.BeginForm("Login", "ApplicantPortal", new { ReturnUrl = ViewBag.ReturnUrl }, FormMethod.Post, new { @class = "needs-validation" }))
+                    {
+                        @Html.AntiForgeryToken()
+
+                        if (!ViewData.ModelState.IsValid)
+                        {
+                            @Html.ValidationSummary(true, "", new { @class = "alert alert-danger shadow-sm border-start border-5 border-danger rounded-3 small fw-bold" })
+                        }
+
+                        <div class="mb-4">
+                            @Html.LabelFor(m => m.Username, new { @class = "form-label fw-bold text-dark" })
+                            <div class="input-group input-group-lg shadow-sm">
+                                <span class="input-group-text bg-light border-end-0 text-primary"><i class="bi bi-person-vcard"></i></span>
+                                @Html.TextBoxFor(m => m.Username, new { @class = "form-control border-start-0 ps-0 bg-light", placeholder = "أدخل رقم الهوية المكون من 9 أرقام", autofocus = "autofocus" })
+                            </div>
+                            @Html.ValidationMessageFor(m => m.Username, "", new { @class = "text-danger small mt-1 d-block" })
+                        </div>
+
+                        <div class="mb-4">
+                            @Html.LabelFor(m => m.Password, new { @class = "form-label fw-bold text-dark" })
+                            <div class="input-group input-group-lg shadow-sm">
+                                <span class="input-group-text bg-light border-end-0 text-primary"><i class="bi bi-lock"></i></span>
+                                @Html.PasswordFor(m => m.Password, new { @class = "form-control border-start-0 ps-0 bg-light", placeholder = "كلمة المرور المؤقتة (6 أرقام)" })
+                            </div>
+                            @Html.ValidationMessageFor(m => m.Password, "", new { @class = "text-danger small mt-1 d-block" })
+                        </div>
+
+                        <div class="d-grid mt-5">
+                            <button type="submit" class="btn btn-primary btn-lg fw-bold shadow-sm hover-scale" style="background-color: #c5a059; border-color: #c5a059; color:#000;">
+                                <i class="bi bi-shield-lock-fill me-2"></i> دخول آمن
+                            </button>
+                        </div>
+                    }
+                </div>
+
+                <div class="card-footer bg-light p-4 text-center border-0">
+                    <p class="text-muted small mb-0">
+                        <i class="bi bi-info-circle-fill text-info me-1"></i>
+                        يتم إرسال كلمة المرور المؤقتة إلى حسابك (عبر تليجرام أو رسالة نصية) بعد اعتماد طلب انتسابك المبدئي من قبل النقابة.
+                    </p>
+                </div>
+            </div>
+
+            <div class="text-center mt-4">
+                <a href="@Url.Action("Index", "Home")" class="text-decoration-none text-muted fw-bold hover-gold">
+                    <i class="bi bi-house-door me-1"></i> العودة للصفحة الرئيسية
+                </a>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<style>
+    .hover-scale {
+        transition: all 0.3s ease;
+    }
+
+        .hover-scale:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0.5rem 1rem rgba(197, 160, 89, 0.4) !important;
+        }
+
+    .hover-gold:hover {
+        color: #c5a059 !important;
+    }
+
+    .input-group-text {
+        border-color: #dee2e6;
+    }
+
+    .form-control:focus {
+        border-color: #c5a059;
+        box-shadow: 0 0 0 0.25rem rgba(197, 160, 89, 0.25);
+        background-color: #fff !important;
+    }
+</style>

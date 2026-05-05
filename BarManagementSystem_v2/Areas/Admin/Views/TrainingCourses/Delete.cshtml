@@ -1,0 +1,40 @@
+﻿@model BarManagementSystem_v2.Models.TrainingCourse
+@{
+    ViewBag.Title = "حذف الدورة التدريبية";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="text-danger fw-bold"><i class="bi bi-exclamation-triangle-fill me-2"></i> @ViewBag.Title</h4>
+        <a href="@Url.Action("Index")" class="btn btn-outline-secondary fw-bold shadow-sm">
+            <i class="bi bi-arrow-right me-1"></i> تراجع
+        </a>
+    </div>
+
+    <div class="card shadow-sm border-danger border-2 rounded-4" style="max-width: 700px; margin: 0 auto;">
+        <div class="card-body p-5 text-center">
+            <i class="bi bi-trash text-danger" style="font-size: 4rem;"></i>
+            <h4 class="fw-bold mt-3 mb-2">هل أنت متأكد من رغبتك في حذف هذه الدورة؟</h4>
+            <h5 class="text-primary fw-bold border-bottom pb-3 d-inline-block">"@Model.CourseName"</h5>
+
+            <div class="alert alert-warning text-dark fw-bold mt-4 text-start">
+                <i class="bi bi-info-circle-fill me-2 text-danger"></i>
+                <strong>تنبيه هام:</strong> سيؤدي هذا الإجراء إلى حذف كافة الجلسات والمحاضرات المرتبطة بهذه الدورة، بالإضافة إلى <u>كشوفات حضور المتدربين</u> الخاصة بها بشكل نهائي!
+            </div>
+
+            @using (Html.BeginForm())
+            {
+                @Html.AntiForgeryToken()
+                <div class="mt-4 d-flex justify-content-center gap-3">
+                    <button type="submit" class="btn btn-danger fw-bold px-5 shadow-sm">
+                        <i class="bi bi-check-lg me-1"></i> نعم، تأكيد الحذف
+                    </button>
+                    <a href="@Url.Action("Index")" class="btn btn-secondary fw-bold px-4">
+                        إلغاء
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</div>

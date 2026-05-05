@@ -1,0 +1,129 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.HR.LeaveRequest>
+@{
+    ViewBag.Title = "سجل إجازات الموظفين";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="m-0 fw-bold text-primary"><i class="bi bi-person-lines-fill me-2"></i> سجل طلبات الإجازات والمغادرات</h5>
+            <button class="btn btn-primary fw-bold" data-bs-toggle="modal" data-bs-target="#addLeaveModal"><i class="bi bi-plus-lg me-1"></i> تسجيل إجازة جديدة</button>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle text-center mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>اسم الموظف</th>
+                            <th>نوع الإجازة</th>
+                            <th>من تاريخ</th>
+                            <th>إلى تاريخ</th>
+                            <th>مدة الإجازة</th>
+                            <th>الحالة</th>
+                            <th>إجراءات الإدارة</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="fw-bold text-start px-3"><i class="bi bi-person-circle text-secondary me-2"></i> @item.Employee.FullName</td>
+                                <td>
+                                    <span class="badge bg-info text-dark">@item.LeaveType.Name</span>
+                                    @if (item.LeaveType.DeductsFromAnnualLeave)
+                                    {<br /><small class="text-danger" style="font-size:0.65rem;">(تخصم من الرصيد)</small>}
+                                </td>
+                                <td class="font-monospace">@item.StartDate.ToString("yyyy/MM/dd")</td>
+                                <td class="font-monospace">@item.EndDate.ToString("yyyy/MM/dd")</td>
+                                <td class="fw-bolder fs-5 text-primary">@item.TotalDays <small class="text-muted fs-6">يوم</small></td>
+                                <td>
+                                    @if (item.Status == "معتمدة")
+                                    {<span class="badge bg-success px-3 py-2"><i class="bi bi-check-circle me-1"></i> معتمدة</span> }
+                                    else if (item.Status == "مرفوضة")
+                                    { <span class="badge bg-danger px-3 py-2"><i class="bi bi-x-circle me-1"></i> مرفوضة</span> }
+                                    else
+                                    { <span class="badge bg-warning text-dark px-3 py-2"><i class="bi bi-hourglass-split me-1"></i> مراجعة</span>}
+                                </td>
+                                <td>
+                                    @if (item.Status == "قيد المراجعة")
+                                    {
+                                        <button class="btn btn-sm btn-success fw-bold" onclick="updateLeaveStatus(@item.Id, 'ApproveRequest', 'اعتماد الإجازة وخصم الرصيد إن لزم')"><i class="bi bi-check-lg"></i> قبول</button>
+                                        <button class="btn btn-sm btn-danger fw-bold ms-1" onclick="updateLeaveStatus(@item.Id, 'RejectRequest', 'رفض طلب الإجازة')"><i class="bi bi-x-lg"></i> رفض</button>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small"><i class="bi bi-lock-fill"></i> مقفلة</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        @if (!Model.Any())
+                        {
+                            <tr><td colspan="7" class="py-4 text-muted">لا يوجد طلبات إجازة مسجلة.</td></tr>
+}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal تسجيل إجازة جديدة -->
+<div class="modal fade" id="addLeaveModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 rounded-4 shadow">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fw-bold"><i class="bi bi-calendar-plus"></i> تقديم طلب إجازة</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            @using (Html.BeginForm("AddLeaveRequest", "Leaves", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <div class="modal-body p-4 row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">اسم الموظف <span class="text-danger">*</span></label>
+                        @Html.DropDownList("EmployeeId", (SelectList)ViewBag.Employees, "-- اختر الموظف --", new { @class = "form-select select2 fw-bold", required = "required", style = "width:100%;" })
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">نوع الإجازة <span class="text-danger">*</span></label>
+                        @Html.DropDownList("LeaveTypeId", (SelectList)ViewBag.LeaveTypes, "-- اختر النوع --", new { @class = "form-select fw-bold text-primary", required = "required" })
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">تاريخ بداية الإجازة <span class="text-danger">*</span></label>
+                        <input type="date" name="StartDate" class="form-control font-monospace" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">تاريخ نهاية الإجازة <span class="text-danger">*</span></label>
+                        <input type="date" name="EndDate" class="form-control font-monospace" required />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-bold">ملاحظات / سبب الإجازة</label>
+                        <textarea name="Notes" class="form-control" rows="2" placeholder="اختياري..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-0">
+                    <button type="button" class="btn btn-secondary fw-bold" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-primary fw-bold px-4"><i class="bi bi-send-check me-1"></i> تقديم الطلب</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function updateLeaveStatus(id, actionName, msg) {
+            Swal.fire({
+                title: 'تأكيد الإجراء', text: "هل أنت متأكد من " + msg + "؟", icon: 'question', showCancelButton: true, confirmButtonColor: '#0d6efd', cancelButtonColor: '#6c757d', confirmButtonText: 'نعم، تأكيد', cancelButtonText: 'تراجع'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.post('@Url.Action("PLACEHOLDER")'.replace('PLACEHOLDER', actionName), { id: id }, function(res) {
+                        if(res.success) { location.reload(); }
+                        else { Swal.fire('خطأ!', 'حدث خطأ أثناء تنفيذ العملية.', 'error'); }
+                    });
+                }
+            });
+        }
+    </script>
+}

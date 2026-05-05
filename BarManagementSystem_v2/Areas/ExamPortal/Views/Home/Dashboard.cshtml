@@ -1,0 +1,219 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.ExamEnrollment>
+@{
+    Layout = null;
+    var upcomingExams = Model.Where(x => x.Exam.StartTime > DateTime.Now).ToList();
+}
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة الامتحانات | نقابة المحامين</title>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f1f5f9;
+        }
+
+        .exam-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #e2e8f0 !important;
+        }
+
+            .exam-card:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 10px 25px rgba(0,0,0,0.08) !important;
+            }
+
+        .status-badge {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            font-size: 0.85rem;
+            padding: 6px 12px;
+        }
+
+        .swal2-title {
+            font-family: 'Cairo', sans-serif !important;
+        }
+
+        .swal2-html-container {
+            font-family: 'Cairo', sans-serif !important;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-dark bg-dark mb-5 shadow py-3">
+        <div class="container">
+            <span class="navbar-brand fw-bold">
+                <i class="bi bi-person-circle text-warning me-2"></i> أهلاً بك، @Session["CandidateName"]
+            </span>
+            <a href="@Url.Action("Logout")" class="btn btn-outline-light btn-sm fw-bold px-3">تسجيل خروج</a>
+        </div>
+    </nav>
+
+    <div class="container pb-5">
+        <div class="d-flex align-items-center mb-4 gap-2">
+            <h3 class="fw-bold text-dark m-0">الامتحانات المتاحة</h3>
+            <span class="badge bg-primary rounded-pill px-3">@Model.Count()</span>
+        </div>
+
+        <div class="row g-4">
+            @foreach (var item in Model)
+            {
+                bool isRunning = DateTime.Now >= item.Exam.StartTime && DateTime.Now <= item.Exam.EndTime;
+                bool isFuture = DateTime.Now < item.Exam.StartTime;
+                bool isFinished = DateTime.Now > item.Exam.EndTime;
+                bool isSubmitted = item.Score != null || item.IsCompleted;
+
+                double secondsToStart = isFuture ? (item.Exam.StartTime - DateTime.Now).TotalSeconds : 0;
+
+                <div class="col-md-6 col-lg-4">
+                    <div class="card exam-card shadow-sm h-100">
+                        <div class="card-body p-4 position-relative">
+
+                            @if (isSubmitted)
+                            {<span class="badge bg-secondary status-badge"><i class="bi bi-check2-all me-1"></i> تم التسليم</span> }
+                            else if (isRunning)
+                            { <span class="badge bg-success status-badge shadow-sm"><i class="bi bi-circle-fill text-white small me-1"></i> متاح الآن</span> }
+                            else if (isFuture)
+                            { <span class="badge bg-warning text-dark status-badge fw-bold"><i class="bi bi-hourglass-split me-1"></i> قريباً</span> }
+                            else
+                            { <span class="badge bg-danger status-badge"><i class="bi bi-x-circle me-1"></i> منتهي</span>}
+
+                            <h5 class="card-title fw-bold text-primary mt-4 mb-3">@item.Exam.Title</h5>
+
+                            <div class="vstack gap-2 text-muted small mb-4 bg-light p-3 rounded-3 border">
+                                <div><i class="bi bi-calendar-event text-primary me-2"></i> @item.Exam.StartTime.ToString("yyyy/MM/dd")</div>
+                                <div><i class="bi bi-clock text-primary me-2"></i> يبدأ: @item.Exam.StartTime.ToString("hh:mm tt")</div>
+                                <div><i class="bi bi-hourglass-split text-primary me-2"></i> المدة: <strong>@item.Exam.DurationInMinutes</strong> دقيقة</div>
+                            </div>
+
+                            @if (isSubmitted)
+                            {
+                                <button class="btn btn-outline-secondary w-100 py-2 border-0 bg-secondary bg-opacity-10 fw-bold" disabled>
+                                    <i class="bi bi-shield-check me-2"></i> قمت بتسليم إجاباتك
+                                </button>
+                            }
+                            else if (isRunning)
+                            {
+                                <button type="button" onclick="confirmExamEntry('@item.Id', '@item.Exam.Title', @item.Exam.DurationInMinutes)" class="btn btn-success w-100 fw-bold py-2 shadow-sm">
+                                    <i class="bi bi-play-circle-fill me-2"></i> ابدأ الامتحان الآن
+                                </button>
+                            }
+                            else if (isFuture)
+                            {
+                                <button class="btn btn-secondary w-100 py-2 fw-bold opacity-75" disabled id="btn_wait_@item.Id">
+                                    <i class="bi bi-clock-history me-2"></i> يفتح خلال <span class="countdown-timer fw-bold text-warning" data-seconds="@secondsToStart">--:--</span>
+                                </button>
+                            }
+                            else
+                            {
+                                <button class="btn btn-outline-danger w-100 py-2 border-0 bg-danger bg-opacity-10 fw-bold" disabled>
+                                    <i class="bi bi-x-octagon me-1"></i> انتهى وقت الامتحان
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+
+            @if (!Model.Any())
+            {
+                <div class="col-12">
+                    <div class="alert alert-warning text-center py-5 rounded-4 shadow-sm border-0">
+                        <i class="bi bi-emoji-frown fs-1 d-block mb-3 text-warning opacity-75"></i>
+                        <h5 class="fw-bold mb-0">لا توجد امتحانات متاحة لك في الوقت الحالي.</h5>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        // 💡 دالة الـ SweetAlert لتأكيد الدخول للامتحان
+        function confirmExamEntry(enrollmentId, title, duration) {
+            Swal.fire({
+                title: 'تأكيد الدخول للامتحان',
+                html: `
+                    <div class="text-end">
+                        <h6 class="fw-bold text-primary mb-3">` + title + `</h6>
+                        <ul class="text-muted small lh-lg mb-0 ps-3">
+                            <li>مدة الامتحان <strong>` + duration + ` دقيقة</strong>.</li>
+                            <li>بمجرد دخولك، سيبدأ المؤقت ولن يتوقف حتى لو أغلقت المتصفح.</li>
+                            <li>تأكد من استقرار اتصالك بالإنترنت.</li>
+                            <li class="text-danger fw-bold">سيتم تسليم إجاباتك تلقائياً عند انتهاء الوقت!</li>
+                        </ul>
+                    </div>
+                `,
+                icon: 'info',
+                showCancelButton: true,
+                confirmButtonColor: '#198754',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'نعم، ابدأ الامتحان',
+                cancelButtonText: 'تراجع',
+                reverseButtons: true
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    Swal.fire({
+                        title: 'جاري التوجيه للامتحان...',
+                        allowOutsideClick: false,
+                        showConfirmButton: false,
+                        didOpen: () => { Swal.showLoading(); }
+                    });
+                    // توجيه الطالب فعلياً للامتحان
+                    window.location.href = '@Url.Action("TakeExam", "Home", new { area = "ExamPortal" })?enrollmentId=' + enrollmentId;
+                }
+            });
+        }
+
+        // دالة العداد التنازلي للامتحانات القادمة
+        document.addEventListener('DOMContentLoaded', function () {
+            setInterval(function () {
+                var timers = document.querySelectorAll('.countdown-timer');
+                var needsReload = false;
+
+                timers.forEach(function (timer) {
+                    var seconds = parseFloat(timer.getAttribute('data-seconds'));
+
+                    if (seconds <= 0) {
+                        needsReload = true;
+                    } else {
+                        seconds--;
+                        timer.setAttribute('data-seconds', seconds);
+
+                        var h = Math.floor(seconds / 3600);
+                        var m = Math.floor((seconds % 3600) / 60);
+                        var s = Math.floor(seconds % 60);
+
+                        var text = "";
+                        if (h > 0) text += h + "س ";
+                        text += m + "د " + s + "ث";
+
+                        timer.textContent = text;
+                    }
+                });
+
+                if (needsReload) {
+                    location.reload(); // تحديث الصفحة ليتحول الزر إلى "متاح الآن"
+                }
+
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

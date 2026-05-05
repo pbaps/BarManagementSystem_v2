@@ -1,0 +1,60 @@
+﻿@model BarManagementSystem_v2.Models.OathCeremony
+@{
+    ViewBag.Title = "جدولة جلسة حلف يمين جديدة";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="mb-0 fw-bold text-primary"><i class="bi bi-plus-circle me-2"></i> @ViewBag.Title</h4>
+                <a href="@Url.Action("Index")" class="btn btn-outline-secondary fw-bold shadow-sm">العودة للقائمة</a>
+            </div>
+
+            <div class="card shadow-sm border-0 border-start border-5 border-primary rounded-4">
+                <div class="card-body p-4 bg-light">
+                    @using (Html.BeginForm("Create", "OathCeremonies", FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        @Html.HiddenFor(m => m.Status)
+
+                        if (!ViewData.ModelState.IsValid)
+                        {
+                            @Html.ValidationSummary(false, "يرجى مراجعة الأخطاء التالية:", new { @class = "alert alert-danger shadow-sm border-0" })
+                        }
+
+                        <div class="mb-4">
+                            @Html.LabelFor(m => m.Title, new { @class = "form-label fw-bold text-dark" })
+                            @Html.TextBoxFor(m => m.Title, new { @class = "form-control form-control-lg shadow-sm", placeholder = "مثال: دورة أداء اليمين القانونية - فوج مايو 2026", required = "required" })
+                            @Html.ValidationMessageFor(m => m.Title, "", new { @class = "text-danger small" })
+                        </div>
+
+                        <div class="row g-4 mb-4">
+                            <div class="col-md-6">
+                                @Html.LabelFor(m => m.CeremonyDate, new { @class = "form-label fw-bold text-dark" })
+                                @Html.TextBoxFor(m => m.CeremonyDate, "{0:yyyy-MM-ddTHH:mm}", new { @class = "form-control shadow-sm font-monospace text-start", type = "datetime-local", required = "required", dir = "ltr" })
+                                @Html.ValidationMessageFor(m => m.CeremonyDate, "", new { @class = "text-danger small" })
+                            </div>
+                            <div class="col-md-6">
+                                @Html.LabelFor(m => m.Location, new { @class = "form-label fw-bold text-dark" })
+                                @Html.TextBoxFor(m => m.Location, new { @class = "form-control shadow-sm", placeholder = "مثال: المقر الرئيسي للنقابة - قاعة الشهيد ياسر عرفات", required = "required" })
+                                @Html.ValidationMessageFor(m => m.Location, "", new { @class = "text-danger small" })
+                            </div>
+                        </div>
+
+                        <div class="alert alert-info border-0 shadow-sm small">
+                            <i class="bi bi-info-circle-fill me-1"></i> بمجرد إنشاء الجلسة، سيتم تحويلك مباشرة لشاشة إدارة الجلسة للبدء في تنسيب المحامين الذين أتموا المتطلبات المالية والإدارية إليها.
+                        </div>
+
+                        <div class="text-end border-top pt-3 mt-4">
+                            <button type="submit" class="btn btn-primary btn-lg fw-bold px-5 shadow-sm">
+                                <i class="bi bi-save me-1"></i> حفظ وإنشاء الجلسة
+                            </button>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

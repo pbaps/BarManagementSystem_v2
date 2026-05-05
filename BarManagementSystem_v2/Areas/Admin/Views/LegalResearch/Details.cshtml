@@ -1,0 +1,239 @@
+﻿@model BarManagementSystem_v2.Models.LegalResearch
+@using BarManagementSystem_v2.Helpers
+@{
+    ViewBag.Title = "تفاصيل البحث القانوني";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+
+    // تحديد لون حالة البحث
+    string badgeClass = "bg-secondary";
+    if (Model.Status == "مُقدم") { badgeClass = "bg-primary"; }
+    else if (Model.Status == "تم تعيين لجنة") { badgeClass = "bg-info text-dark"; }
+    else if (Model.Status == "مقبول" || Model.Status == "مكتمل") { badgeClass = "bg-success"; }
+    else if (Model.Status == "مرفوض") { badgeClass = "bg-danger"; }
+    else if (Model.Status == "تعديلات مطلوبة") { badgeClass = "bg-warning text-dark"; }
+}
+
+<div class="container-fluid pt-4 px-4">
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm">
+            <i class="bi bi-check-circle-fill me-2"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="text-primary fw-bold"><i class="bi bi-book-half me-2"></i> @ViewBag.Title</h4>
+        <div class="d-flex gap-2">
+            <a href="@Url.Action("Index")" class="btn btn-outline-secondary fw-bold shadow-sm">
+                <i class="bi bi-list-ul me-1"></i> سجل الأبحاث
+            </a>
+            <a href="@Url.Action("Details", "Trainees", new { area = "Admin", id = Model.GraduateApplicationId })" class="btn btn-dark fw-bold shadow-sm">
+                <i class="bi bi-person-badge me-1"></i> ملف المتدرب
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 rounded-4 mb-4">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+                        <div>
+                            <h5 class="fw-bold text-dark mb-1">@Model.Title</h5>
+                            <span class="text-muted small"><i class="bi bi-calendar-event me-1"></i> تاريخ التقديم: @Model.SubmissionDate.ToString("yyyy-MM-dd")</span>
+                        </div>
+                        <span class="badge @badgeClass fs-6 px-3 py-2 shadow-sm">@Model.Status</span>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <h6 class="text-muted small mb-1">مُقدم البحث (المتدرب):</h6>
+                            <h6 class="fw-bold text-primary">
+                                <i class="bi bi-person-fill me-1"></i> @(Model.Trainee?.ArabicName ?? "غير محدد")
+                            </h6>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-muted small mb-1">رقم الهوية:</h6>
+                            <h6 class="fw-bold font-monospace">@(Model.Trainee?.NationalIdNumber ?? "---")</h6>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0 rounded-4">
+                <div class="card-header bg-white fw-bold py-3 d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-card-checklist text-success me-2"></i> سجل قرارات اللجنة</span>
+                    @if (Model.DiscussionCommitteeId != null && PermissionHelper.HasPermission("Exams_Manage"))
+                    {
+                        <a href="@Url.Action("RecordDecision", new { id = Model.Id })" class="btn btn-sm btn-success fw-bold">
+                            <i class="bi bi-plus-lg me-1"></i> رصد قرار جديد
+                        </a>
+                    }
+                </div>
+                <div class="card-body p-0">
+                    @if (Model.Decisions != null && Model.Decisions.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="ps-4">التاريخ</th>
+                                        <th>القرار</th>
+                                        <th>الملاحظات والتوصيات</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var dec in Model.Decisions.OrderByDescending(d => d.DecisionDate))
+                                    {
+                                        <tr>
+                                            <td class="ps-4 font-monospace small">@dec.DecisionDate.ToString("yyyy-MM-dd")</td>
+                                            <td>
+                                                @{
+                                                    string resColor = dec.Result == "ناجح" ? "text-success" : (dec.Result == "راسب" ? "text-danger" : "text-warning");
+                                                }
+                                                <span class="fw-bold @resColor">@dec.Result</span>
+                                            </td>
+                                            <td class="text-muted small">@(string.IsNullOrEmpty(dec.Notes) ? "لا توجد ملاحظات" : dec.Notes)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5 text-muted">
+                            <i class="bi bi-inbox fs-1 d-block mb-3 opacity-25"></i>
+                            <h6>لم يتم رصد أي قرارات لهذه المناقشة بعد.</h6>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+
+            <div class="card shadow-sm border-0 rounded-4 mb-4">
+                <div class="card-header bg-white fw-bold py-3">
+                    <i class="bi bi-people-fill text-primary me-2"></i> لجنة المناقشة
+                </div>
+                <div class="card-body">
+                    @if (Model.DiscussionCommitteeId != null)
+                    {
+                        <div class="mb-3 text-center">
+                            <h6 class="fw-bold text-dark mb-1">@Model.Committee.CommitteeName</h6>
+                            <a href="@Url.Action("Details", "CommitteeManagement", new { area = "Admin", id = Model.DiscussionCommitteeId })" class="small text-decoration-none">عرض تفاصيل اللجنة <i class="bi bi-box-arrow-up-right ms-1"></i></a>
+                        </div>
+
+                        <ul class="list-group list-group-flush small">
+                            @if (Model.Committee.Members != null)
+                            {
+                                foreach (var member in Model.Committee.Members)
+                                {
+                                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                        <span class="fw-bold">@member.MemberLawyer.ArabicName</span>
+                                        <span class="badge bg-light text-dark border">@member.Role</span>
+                                    </li>
+                                }
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+                        <div class="text-center py-3">
+                            <i class="bi bi-person-exclamation fs-1 text-muted opacity-50 d-block mb-2"></i>
+                            <h6 class="text-danger fw-bold">لم يتم تعيين لجنة</h6>
+                            <p class="text-muted small mb-3">يجب تعيين لجنة لتقييم ومناقشة هذا البحث.</p>
+                            @if (PermissionHelper.HasPermission("Exams_Manage"))
+                            {
+                                <a href="@Url.Action("AssignCommittee", new { id = Model.Id })" class="btn btn-primary fw-bold w-100 shadow-sm">
+                                    <i class="bi bi-person-plus-fill me-1"></i> تعيين لجنة الآن
+                                </a>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0 rounded-4">
+                <div class="card-header bg-white fw-bold py-3">
+                    <i class="bi bi-file-earmark-pdf-fill text-danger me-2"></i> النسخة النهائية المعتمدة
+                </div>
+                <div class="card-body text-center">
+                    @if (!string.IsNullOrEmpty(Model.FinalDocumentPath))
+                    {
+                        <i class="bi bi-file-earmark-check text-success" style="font-size: 4rem;"></i>
+                        <h6 class="fw-bold text-success mt-2 mb-3">تم رفع النسخة النهائية</h6>
+
+                        <a href="@Url.Action("GetResearchFile", new { id = Model.Id })" target="_blank" class="btn btn-outline-dark fw-bold w-100 mb-2">
+                            <i class="bi bi-download me-1"></i> تحميل / عرض الملف
+                        </a>
+
+                        if (PermissionHelper.HasPermission("GraduateApplications_Edit"))
+                        {
+                            <button class="btn btn-sm btn-link text-danger text-decoration-none mt-2 w-100" data-bs-toggle="modal" data-bs-target="#uploadModal">
+                                رفع نسخة محدثة
+                            </button>
+                        }
+                    }
+                    else
+                    {
+                        <i class="bi bi-file-earmark-x text-muted opacity-25" style="font-size: 4rem;"></i>
+                        <h6 class="text-muted fw-bold mt-2 mb-3">لا توجد نسخة نهائية مرفوعة</h6>
+
+                        if (PermissionHelper.HasPermission("GraduateApplications_Edit"))
+                        {
+                            <button class="btn btn-dark fw-bold w-100 shadow-sm" data-bs-toggle="modal" data-bs-target="#uploadModal">
+                                <i class="bi bi-cloud-upload me-1"></i> رفع الملف النهائي
+                            </button>
+                        }
+                    }
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@if (PermissionHelper.HasPermission("GraduateApplications_Edit"))
+{
+    <div class="modal fade" id="uploadModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content border-0 rounded-4 shadow">
+                @using (Html.BeginForm("UploadFinalDocument", "LegalResearch", new { area = "Admin" }, FormMethod.Post, new { enctype = "multipart/form-data" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="researchId" value="@Model.Id" />
+
+                    <div class="modal-header bg-light border-0">
+                        <h5 class="modal-title fw-bold text-dark"><i class="bi bi-cloud-upload me-2 text-primary"></i> رفع النسخة النهائية للبحث</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <div class="alert alert-warning small fw-bold">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                            يرجى التأكد من رفع النسخة النهائية (PDF) المعتمدة من قبل لجنة المناقشة. إذا كان البحث مقبولاً، سيتم ترقية حالة البحث إلى "مكتمل" تلقائياً.
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">اختر ملف البحث (PDF)</label>
+                            <input type="file" name="finalDocument" class="form-control" accept=".pdf,.doc,.docx" required />
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 bg-light">
+                        <button type="button" class="btn btn-secondary fw-bold" data-bs-dismiss="modal">إلغاء</button>
+                        <button type="submit" class="btn btn-primary fw-bold px-4">رفع واعتماد</button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}

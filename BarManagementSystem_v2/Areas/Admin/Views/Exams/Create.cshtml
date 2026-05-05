@@ -1,0 +1,99 @@
+﻿@model BarManagementSystem_v2.Models.Exam
+
+@{
+    ViewBag.Title = "إنشاء امتحان جديد";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-plus-circle me-2"></i> إنشاء امتحان جديد</h5>
+                </div>
+                <div class="card-body p-4">
+                    @using (Html.BeginForm())
+                    {
+                        @Html.AntiForgeryToken()
+
+                        <div class="row g-3">
+                            <div class="col-md-8">
+                                @Html.LabelFor(m => m.Title, new { @class = "form-label fw-bold" })
+                                @Html.TextBoxFor(m => m.Title, new { @class = "form-control", placeholder = "مثال: امتحان القبول - دورة أكتوبر 2026" })
+                                @Html.ValidationMessageFor(m => m.Title, "", new { @class = "text-danger small" })
+                            </div>
+                            <div class="col-md-4">
+                                @Html.LabelFor(m => m.ExamTypeId, "نوع الامتحان", new { @class = "form-label fw-bold" })
+                                @Html.DropDownList("ExamTypeId", null, "--- اختر النوع ---", new { @class = "form-select" })
+                                @Html.ValidationMessageFor(m => m.ExamTypeId, "", new { @class = "text-danger small" })
+                            </div>
+
+                            <div class="col-md-6">
+                                @Html.LabelFor(m => m.StartTime, new { @class = "form-label fw-bold" })
+                                @Html.TextBoxFor(m => m.StartTime, "{0:yyyy-MM-ddTHH:mm}", new { @class = "form-control", type = "datetime-local", id = "startTime" })
+                                @Html.ValidationMessageFor(m => m.StartTime, "", new { @class = "text-danger small" })
+                            </div>
+                            <div class="col-md-6">
+                                @Html.LabelFor(m => m.EndTime, new { @class = "form-label fw-bold" })
+                                @Html.TextBoxFor(m => m.EndTime, "{0:yyyy-MM-ddTHH:mm}", new { @class = "form-control", type = "datetime-local", id = "endTime" })
+                                @Html.ValidationMessageFor(m => m.EndTime, "", new { @class = "text-danger small" })
+                            </div>
+
+                            <div class="col-md-6">
+                                @Html.LabelFor(m => m.DurationInMinutes, new { @class = "form-label fw-bold" })
+                                <div class="input-group">
+                                    @Html.TextBoxFor(m => m.DurationInMinutes, new { @class = "form-control", type = "number", id = "duration" })
+                                    <span class="input-group-text">دقيقة</span>
+                                </div>
+                                @Html.ValidationMessageFor(m => m.DurationInMinutes, "", new { @class = "text-danger small" })
+                            </div>
+                            <div class="col-md-6">
+                                @Html.LabelFor(m => m.PassingPercentage, new { @class = "form-label fw-bold" })
+                                <div class="input-group">
+                                    @Html.TextBoxFor(m => m.PassingPercentage, new { @class = "form-control", type = "number" })
+                                    <span class="input-group-text">%</span>
+                                </div>
+                                @Html.ValidationMessageFor(m => m.PassingPercentage, "", new { @class = "text-danger small" })
+                            </div>
+
+                            <div class="col-12">
+                                <div class="card bg-light border p-3">
+                                    <div class="form-check form-switch mb-2">
+                                        @Html.CheckBoxFor(m => m.IsActive, new { @class = "form-check-input", role = "switch" })
+                                        <label class="form-check-label fw-bold">تفعيل الامتحان (يظهر للمتقدمين)</label>
+                                    </div>
+                                    <div class="form-check form-switch">
+                                        @Html.CheckBoxFor(m => m.ShowResultInstantly, new { @class = "form-check-input", role = "switch" })
+                                        <label class="form-check-label fw-bold">إظهار النتيجة فوراً بعد التسليم</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-grid mt-4">
+                            <button type="submit" class="btn btn-primary fw-bold py-2">حفظ ومتابعة للأسئلة</button>
+                            <a href="@Url.Action("Index")" class="btn btn-link text-muted mt-2">إلغاء</a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // حساب المدة تلقائياً
+            $('#startTime, #endTime').on('change', function () {
+                var start = new Date($('#startTime').val());
+                var end = new Date($('#endTime').val());
+                if (start && end && end > start) {
+                    var diffMinutes = Math.round((end - start) / 60000);
+                    $('#duration').val(diffMinutes);
+                }
+            });
+        });
+    </script>
+}

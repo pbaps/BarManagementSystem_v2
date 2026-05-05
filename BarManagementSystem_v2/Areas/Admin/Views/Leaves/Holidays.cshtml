@@ -1,0 +1,89 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.HR.OfficialHoliday>
+@{
+    ViewBag.Title = "روزنامة الإجازات الرسمية";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="row g-4">
+
+        <!-- نموذج الإضافة -->
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 rounded-4">
+                <div class="card-header bg-primary text-white py-3 border-bottom">
+                    <h6 class="m-0 fw-bold"><i class="bi bi-calendar-plus me-2"></i> إضافة إجازة رسمية (بقرار)</h6>
+                </div>
+                @using (Html.BeginForm("AddHoliday", "Leaves", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <div class="card-body p-4 row g-3">
+                        <div class="col-12">
+                            <label class="form-label fw-bold">اسم المناسبة <span class="text-danger">*</span></label>
+                            <input type="text" name="OccasionName" class="form-control" placeholder="مثال: عيد الفطر، يوم العمال..." required />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold">تاريخ العطلة <span class="text-danger">*</span></label>
+                            <input type="date" name="HolidayDate" class="form-control" required />
+                        </div>
+                        <div class="col-12 mt-4">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="IsPaid" id="IsPaid" value="true" checked>
+                                <label class="form-check-label fw-bold" for="IsPaid">تعتبر إجازة مدفوعة الأجر (لا تخصم من الرواتب)</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-light border-0 p-3 text-center">
+                        <button type="submit" class="btn btn-primary fw-bold w-100"><i class="bi bi-save me-1"></i> اعتماد العطلة</button>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- جدول الإجازات -->
+        <div class="col-md-8">
+            <div class="card shadow-sm border-0 rounded-4">
+                <div class="card-header bg-white py-3 border-bottom">
+                    <h6 class="m-0 fw-bold text-dark"><i class="bi bi-calendar-event me-2"></i> روزنامة العطل المقررة</h6>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle text-center mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>المناسبة</th>
+                                    <th>تاريخ العطلة</th>
+                                    <th>النوع</th>
+                                    <th>إجراء</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model)
+                                {
+                                    <tr>
+                                        <td class="fw-bold text-start px-3">@item.OccasionName</td>
+                                        <td class="fw-bold font-monospace text-primary">@item.HolidayDate.ToString("yyyy-MM-dd")</td>
+                                        <td>
+                                            @if (item.IsPaid)
+                                            {<span class="badge bg-success">مدفوعة الأجر</span> }
+                                            else
+                                            { <span class="badge bg-danger">غير مدفوعة</span>}
+                                        </td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-danger" onclick="confirmSweetDelete(event, 'delForm_@item.Id', '@item.OccasionName')"><i class="bi bi-trash"></i></button>
+                                            <form id="delForm_@item.Id" action="@Url.Action("DeleteHoliday")" method="post" style="display:none;">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@item.Id" /></form>
+                                        </td>
+                                    </tr>
+                                }
+                                @if (!Model.Any())
+                                {
+                                    <tr><td colspan="4" class="py-4 text-muted">لا يوجد إجازات رسمية مدرجة.</td></tr>
+}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>

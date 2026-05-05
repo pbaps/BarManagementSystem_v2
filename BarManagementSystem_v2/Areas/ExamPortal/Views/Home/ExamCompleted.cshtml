@@ -1,0 +1,148 @@
+﻿@{
+    ViewBag.Title = "تم تسليم الامتحان";
+    Layout = null; // صفحة مستقلة
+}
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تم التسليم بنجاح</title>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f8fafc;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .success-card {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+            border-top: 6px solid #10b981; /* لون أخضر للنجاح */
+            animation: slideUp 0.6s ease-out;
+        }
+
+        @@keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .icon-circle {
+            width: 100px;
+            height: 100px;
+            background: #d1fae5;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 25px;
+            color: #10b981;
+            font-size: 3.5rem;
+            animation: popIn 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        @@keyframes popIn {
+            0% { transform: scale(0); }
+            80% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .btn-dashboard {
+            background-color: #1e293b;
+            color: white;
+            padding: 12px 30px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+            display: inline-block;
+            transition: 0.3s;
+            border: 2px solid #1e293b;
+        }
+
+        .btn-dashboard:hover {
+            background-color: transparent;
+            color: #1e293b;
+            transform: translateY(-2px);
+        }
+
+        .btn-logout {
+            color: #64748b;
+            text-decoration: none;
+            font-size: 0.9rem;
+            margin-top: 20px;
+            display: inline-block;
+            transition: 0.3s;
+        }
+
+        .btn-logout:hover {
+            color: #ef4444;
+        }
+
+        .details-box {
+            background: #f1f5f9;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            color: #475569;
+            font-size: 0.95rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="success-card">
+        <div class="icon-circle">
+            <i class="bi bi-check-lg"></i>
+        </div>
+
+        <h2 class="fw-bold mb-3 text-dark">تم استلام إجاباتك!</h2>
+        <p class="text-muted">شكراً لك، تم حفظ وتسليم الامتحان بنجاح. نتمنى لك التوفيق.</p>
+
+        <div class="details-box">
+            <div class="d-flex justify-content-between mb-2">
+                <span>وقت التسليم:</span>
+                <span class="fw-bold" dir="ltr">@DateTime.Now.ToString("hh:mm tt")</span>
+            </div>
+            <div class="d-flex justify-content-between">
+                <span>رقم التأكيد:</span>
+                <span class="fw-bold text-primary font-monospace">#CONF-@DateTime.Now.Ticks.ToString().Substring(12)</span>
+            </div>
+        </div>
+
+        <div class="d-grid gap-2">
+            <a href="@Url.Action("Dashboard", "Home", new { area = "ExamPortal" })" class="btn-dashboard">
+                العودة للرئيسية <i class="bi bi-house-door ms-2"></i>
+            </a>
+        </div>
+
+        <a href="@Url.Action("Logout", "Home", new { area = "ExamPortal" })" class="btn-logout">
+            تسجيل الخروج
+        </a>
+    </div>
+
+    <script>
+        // منع العودة للخلف (Security Feature)
+        history.pushState(null, null, location.href);
+        window.onpopstate = function () {
+            history.go(1);
+        };
+    </script>
+
+</body>
+</html>

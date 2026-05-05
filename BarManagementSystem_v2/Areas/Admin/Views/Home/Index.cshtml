@@ -1,0 +1,296 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.AdminDashboardViewModel
+@{
+    ViewBag.Title = "لوحة القيادة (Master Dashboard)";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    /* تصميم البطاقات العلوية المودرن (Pastel Style) */
+    .stat-card {
+        border: none;
+        border-radius: 1.2rem;
+        transition: all 0.3s ease;
+        padding: 1.5rem;
+        position: relative;
+        overflow: hidden;
+        z-index: 1;
+    }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 25px rgba(0,0,0,0.08);
+        }
+
+    /* الألوان الفاتحة الناعمة للبطاقات */
+    .bg-pastel-blue {
+        background-color: #eef2ff;
+        border: 1px solid #dbe2fe;
+    }
+
+    .bg-pastel-green {
+        background-color: #eafbf3;
+        border: 1px solid #cbf4df;
+    }
+
+    .bg-pastel-orange {
+        background-color: #fff9e6;
+        border: 1px solid #ffecb3;
+    }
+
+    .bg-pastel-red {
+        background-color: #ffeef0;
+        border: 1px solid #f8d7da;
+    }
+
+    /* أيقونات تطفو بشكل جمالي */
+    .icon-wrapper {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+    }
+
+    .icon-blue {
+        background-color: #0d6efd;
+        color: white;
+    }
+
+    .icon-green {
+        background-color: #198754;
+        color: white;
+    }
+
+    .icon-orange {
+        background-color: #ffc107;
+        color: #000;
+    }
+
+    .icon-red {
+        background-color: #dc3545;
+        color: white;
+    }
+
+    /* بطاقات الأقسام المينيماليست */
+    .dept-card {
+        border-radius: 1rem;
+        border: 1px solid #f0f0f0;
+        background: #fff;
+        transition: 0.3s;
+        text-align: center;
+        padding: 2rem 1.5rem;
+    }
+
+        .dept-card:hover {
+            border-color: #0d6efd;
+            background-color: #f8fbff;
+            box-shadow: 0 8px 20px rgba(13, 110, 253, 0.08);
+        }
+
+    .dept-icon {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        display: inline-block;
+        background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+        width: 80px;
+        height: 80px;
+        line-height: 80px;
+        border-radius: 50%;
+    }
+
+    /* سجل النشاطات */
+    .activity-timeline {
+        border-left: 2px solid #e9ecef;
+        margin-left: 15px;
+        padding-left: 15px;
+    }
+
+    .timeline-item {
+        position: relative;
+        padding-bottom: 1.5rem;
+    }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -21px;
+            top: 5px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #0d6efd;
+            border: 2px solid #fff;
+        }
+</style>
+
+<div class="container-fluid pt-4 px-4 pb-5">
+
+    @if (ViewBag.NeedsRollover != null && ViewBag.NeedsRollover == true)
+    {
+        <div class="alert alert-danger shadow-lg border-danger mb-4 p-4 rounded-3 d-flex justify-content-between align-items-center" role="alert">
+            <div>
+                <h4 class="alert-heading fw-bold mb-2"><i class="bi bi-exclamation-triangle-fill me-2"></i> تنبيه هام: إغلاق السنة المالية والنقابية!</h4>
+                <p class="mb-0 fs-6">
+                    لقد دخلنا في عام جديد. النظام بانتظار تنفيذ إجراءات <strong>الإغلاق السنوي</strong> (لتحويل المزاولين إلى غير مزاولين وفتح فترة السماح).
+                </p>
+            </div>
+            <div>
+                <a href="@Url.Action("YearlyRollover", "SystemSettings", new { area = "Admin" })" class="btn btn-danger btn-lg fw-bold shadow">
+                    <i class="bi bi-gear-fill me-2"></i> اذهب لغرفة التنفيذ
+                </a>
+            </div>
+        </div>
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-5 border-bottom pb-3">
+        <div class="d-flex align-items-center">
+            <div class="bg-primary bg-opacity-10 p-3 rounded-circle me-3">
+                <i class="bi bi-person-workspace fs-2 text-primary"></i>
+            </div>
+            <div>
+                <h4 class="fw-bold text-dark mb-1">مرحباً بك يا @Session["UserName"] 👋</h4>
+                <p class="text-muted small mb-0">لوحة القيادة الرئيسية • صلاحياتك: <span class="fw-bold text-dark">@ViewBag.UserRoleName</span></p>
+            </div>
+        </div>
+        <div class="text-end d-none d-md-block bg-light p-3 rounded-4 border">
+            <span class="text-muted small d-block fw-bold"><i class="bi bi-clock me-1"></i> تاريخ اليوم</span>
+            <h6 class="fw-bold text-dark mb-0">@DateTime.Now.ToString("dd MMMM, yyyy")</h6>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-5">
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card bg-pastel-blue">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1 fw-bold small">المحامين المزاولين</p>
+                        <h2 class="fw-black text-dark mb-0">@Model.TotalAdvocates</h2>
+                    </div>
+                    <div class="icon-wrapper icon-blue">
+                        <i class="bi bi-briefcase"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card bg-pastel-green">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1 fw-bold small">المتدربين المقيدين</p>
+                        <h2 class="fw-black text-dark mb-0">@Model.TotalTrainees</h2>
+                    </div>
+                    <div class="icon-wrapper icon-green">
+                        <i class="bi bi-mortarboard"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card bg-pastel-orange">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1 fw-bold small">طلبات يمين معلقة</p>
+                        <h2 class="fw-black text-dark mb-0">@Model.PendingOathRequests</h2>
+                    </div>
+                    <div class="icon-wrapper icon-orange">
+                        <i class="bi bi-hourglass-split"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card bg-pastel-red">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1 fw-bold small">إيصالات اليوم</p>
+                        <h2 class="fw-black text-dark mb-0">@Model.TodayReceiptsCount</h2>
+                    </div>
+                    <div class="icon-wrapper icon-red">
+                        <i class="bi bi-receipt"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-5">
+        <div class="col-lg-8">
+            <h5 class="fw-bold text-dark mb-4"><i class="bi bi-grid text-primary me-2"></i> بوابات الأقسام التخصصية</h5>
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <a href="@Url.Action("Index", "Financials")" class="text-decoration-none text-dark">
+                        <div class="dept-card">
+                            <div class="dept-icon text-success"><i class="bi bi-bank"></i></div>
+                            <h5 class="fw-bold mb-2">الإدارة المالية</h5>
+                            <p class="text-muted small mb-0 px-2">متابعة المطالبات الآلية، الذمم المستحقة، الاعتمادات المالية وإصدار الإيصالات.</p>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-md-6">
+                    <a href="@Url.Action("Index", "Advocates")" class="text-decoration-none text-dark">
+                        <div class="dept-card">
+                            <div class="dept-icon text-primary"><i class="bi bi-people"></i></div>
+                            <h5 class="fw-bold mb-2">شؤون المهنة</h5>
+                            <p class="text-muted small mb-0 px-2">إدارة سجلات المحامين المزاولين، إصدار البطاقات والشهادات الذكية.</p>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-md-6">
+                    <a href="@Url.Action("Index", "Trainees")" class="text-decoration-none text-dark">
+                        <div class="dept-card">
+                            <div class="dept-icon text-warning"><i class="bi bi-journal-check"></i></div>
+                            <h5 class="fw-bold mb-2">التدريب واللجان</h5>
+                            <p class="text-muted small mb-0 px-2">متابعة الخريجين، اعتماد الأبحاث، الامتحانات، وإدارة جلسات حلف اليمين.</p>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-md-6">
+                    <a href="@Url.Action("Index", "Users")" class="text-decoration-none text-dark">
+                        <div class="dept-card">
+                            <div class="dept-icon text-secondary"><i class="bi bi-shield-lock"></i></div>
+                            <h5 class="fw-bold mb-2">إدارة النظام</h5>
+                            <p class="text-muted small mb-0 px-2">التحكم في المستخدمين والصلاحيات (يوجد @Model.TotalUsersCount مستخدم مسجل).</p>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <h5 class="fw-bold text-dark mb-4"><i class="bi bi-activity text-primary me-2"></i> أحدث نشاطات النظام</h5>
+            <div class="card shadow-sm border-0 rounded-4 p-4">
+                @if (Model.RecentActivities != null && Model.RecentActivities.Any())
+                {
+                    <div class="activity-timeline mt-2">
+                        @foreach (var log in Model.RecentActivities)
+                        {
+                            <div class="timeline-item">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <h6 class="fw-bold text-dark mb-0 fs-7">@log.Action</h6>
+                                    <small class="text-muted font-monospace" style="font-size: 0.7rem;">@log.Timestamp.ToString("hh:mm tt")</small>
+                                </div>
+                                <p class="text-muted small mb-1">@log.Details</p>
+                                <span class="badge bg-light text-primary border rounded-pill"><i class="bi bi-person me-1"></i>@(log.User?.FullName ?? "نظام آلي")</span>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-5 text-muted">
+                        <div class="bg-light rounded-circle d-inline-block p-4 mb-3">
+                            <i class="bi bi-bell-slash fs-2 text-muted opacity-50"></i>
+                        </div>
+                        <h6 class="fw-bold">لا توجد نشاطات حديثة مسجلة</h6>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

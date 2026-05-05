@@ -1,0 +1,103 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.SupervisorChangeRequest>
+
+@{
+    ViewBag.Title = "سجل الطلبات الإدارية (نقل، وقف، استكمال)";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="mb-1 text-primary fw-bold"><i class="bi bi-card-list me-2"></i> @ViewBag.Title</h4>
+            <p class="text-muted small mb-0">سجل شامل لجميع طلبات المتدربين لتغيير حالتهم الإدارية.</p>
+        </div>
+        <div>
+            <a href="@Url.Action("SelectTrainee")" class="btn btn-primary fw-bold shadow-sm">
+                <i class="bi bi-plus-circle me-1"></i> تقديم طلب جديد لمتدرب
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm border-0 border-start border-5 border-success">
+            <i class="bi bi-check-circle-fill me-2"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm border-0 border-start border-5 border-danger">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card shadow-sm border-0 rounded-4 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 text-center">
+                <thead class="table-light text-secondary small">
+                    <tr>
+                        <th class="ps-4 text-start">رقم الطلب</th>
+                        <th class="text-start">اسم المتدرب</th>
+                        <th>نوع الطلب</th>
+                        <th>تاريخ التقديم</th>
+                        <th>حالة الطلب</th>
+                        <th class="text-end pe-4">الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="ps-4 fw-bold font-monospace text-start">#@item.Id.ToString("D5")</td>
+                            <td class="fw-bold text-dark text-start">
+                                @(item.Trainee?.ArabicName ?? "غير محدد")
+                                <div class="small text-muted font-monospace mt-1">@(item.Trainee?.NationalIdNumber)</div>
+                            </td>
+                            <td>
+                                @if (item.RequestType == "نقل")
+                                {
+                                    <span class="badge bg-primary bg-opacity-10 text-primary border border-primary px-3 py-1">نقل إشراف</span>
+                                }
+                                else if (item.RequestType == "وقف")
+                                {
+                                    <span class="badge bg-danger bg-opacity-10 text-danger border border-danger px-3 py-1">وقف تدريب</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success bg-opacity-10 text-success border border-success px-3 py-1">استكمال تدريب</span>
+                                }
+                            </td>
+                            <td class="font-monospace text-muted small">@item.RequestDate.ToString("yyyy-MM-dd")</td>
+                            <td>
+                                @{
+                                    string badgeClass = "bg-secondary";
+                                    if (item.Status == "معتمد") { badgeClass = "bg-success"; }
+                                    else if (item.Status == "مرفوض") { badgeClass = "bg-danger"; }
+                                    else if (item.Status.Contains("قيد المراجعة") || item.Status.Contains("بانتظار")) { badgeClass = "bg-warning text-dark"; }
+                                }
+                                <span class="badge @badgeClass rounded-pill shadow-sm px-3 py-2">@item.Status</span>
+                            </td>
+                            <td class="text-end pe-4">
+                                <a href="@Url.Action("RequestDetails", new { id = item.Id })" class="btn btn-sm btn-dark fw-bold rounded-pill px-3 shadow-sm">
+                                    <i class="bi bi-eye me-1"></i> التفاصيل
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-muted">
+                                <i class="bi bi-inbox fs-1 d-block mb-3 opacity-25"></i>
+                                <h5>لا توجد طلبات إدارية مسجلة حالياً.</h5>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

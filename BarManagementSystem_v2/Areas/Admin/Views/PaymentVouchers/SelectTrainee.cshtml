@@ -1,0 +1,159 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.GraduateApplication>
+@{
+    ViewBag.Title = "البحث السريع لإصدار مطالبة مالية";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+
+    // التأكد من أن "الكل" هو الافتراضي إذا لم يتم تمرير قيمة
+    string currentUserType = ViewBag.UserType as string ?? "All";
+}
+
+<style>
+    .search-hero {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-right: 5px solid #0d6efd;
+    }
+
+    /* تصميم أزرار الفلتر (Radio Buttons) لتكون أكثر جاذبية */
+    .filter-btn-group .btn-outline-primary {
+        border-color: #dee2e6;
+        color: #6c757d;
+        font-weight: 600;
+    }
+
+    .filter-btn-group .btn-check:checked + .btn-outline-primary {
+        background-color: #0d6efd;
+        color: white;
+        border-color: #0d6efd;
+        box-shadow: 0 4px 10px rgba(13, 110, 253, 0.2);
+    }
+
+    .table-hover tbody tr:hover {
+        background-color: #f8f9fa;
+        transform: scale(1.002);
+        transition: transform 0.2s ease;
+    }
+</style>
+
+<div class="container-fluid pt-4 px-4 pb-5">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="mb-0 fw-bold text-dark"><i class="bi bi-search me-2 text-primary"></i> @ViewBag.Title</h4>
+        <a href="@Url.Action("Index")" class="btn btn-outline-secondary fw-bold shadow-sm rounded-pill px-4">
+            <i class="bi bi-arrow-return-right me-1"></i> العودة للسجل
+        </a>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4 rounded-4 search-hero">
+        <div class="card-body p-4 p-md-5">
+            <form method="get" action="@Url.Action("SelectTrainee")" class="row g-4 align-items-end">
+
+                <div class="col-md-12 mb-2">
+                    <label class="form-label fw-bold text-muted small"><i class="bi bi-funnel me-1"></i> تضييق نطاق البحث (اختياري)</label>
+                    <div class="btn-group w-100 filter-btn-group shadow-sm" role="group">
+                        <input type="radio" class="btn-check" name="userType" id="type3" value="All" @(currentUserType == "All" ? "checked" : "") onchange="this.form.submit()">
+                        <label class="btn btn-outline-primary py-2" for="type3">بحث شامل (الكل)</label>
+
+                        <input type="radio" class="btn-check" name="userType" id="type2" value="Lawyer" @(currentUserType == "Lawyer" ? "checked" : "") onchange="this.form.submit()">
+                        <label class="btn btn-outline-primary py-2" for="type2">محامين مزاولين فقط</label>
+
+                        <input type="radio" class="btn-check" name="userType" id="type1" value="Trainee" @(currentUserType == "Trainee" ? "checked" : "") onchange="this.form.submit()">
+                        <label class="btn btn-outline-primary py-2" for="type1">متدربين / طلبات جديدة فقط</label>
+                    </div>
+                </div>
+
+                <div class="col-md-9">
+                    <div class="input-group input-group-lg shadow-sm">
+                        <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-person-badge"></i></span>
+                        <input type="text" name="searchTerm" class="form-control border-start-0 ps-0 fw-bold"
+                               placeholder="أدخل جزء من الاسم الرباعي أو رقم الهوية..." value="@ViewBag.SearchTerm" autofocus />
+                    </div>
+                </div>
+
+                <div class="col-md-3 d-grid">
+                    <button type="submit" class="btn btn-primary btn-lg fw-bold shadow-sm">
+                        <i class="bi bi-search me-2"></i> ابحث في السجلات
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (Model != null)
+    {
+        <div class="card shadow-sm border-0 rounded-4 overflow-hidden">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-list-ul text-success me-2"></i> نتائج البحث المطابقة</h6>
+                <span class="badge bg-secondary rounded-pill">@Model.Count() نتيجة</span>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light text-muted small">
+                        <tr>
+                            <th class="ps-4 py-3 fw-bold">الاسم الكامل للمستفيد</th>
+                            <th class="py-3 fw-bold">رقم الهوية</th>
+                            <th class="py-3 fw-bold">التصنيف النقابي</th>
+                            <th class="text-end pe-4 py-3 fw-bold">الإجراء المالي</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            bool isLawyer = item.ApplicationStatus?.Name.Contains("مزاول") == true;
+
+                            <tr>
+                                <td class="ps-4 fw-bold text-dark fs-6">
+                                    <i class="bi @(isLawyer ? "bi-person-check-fill text-primary" : "bi-person-fill text-secondary") me-2"></i>
+                                    @item.ArabicName
+                                </td>
+                                <td class="font-monospace fw-bold text-muted">@item.NationalIdNumber</td>
+                                <td>
+                                    <span class="badge px-3 py-2 rounded-pill @(isLawyer ? "bg-primary" : "bg-secondary bg-opacity-25 text-dark border")">
+                                        @(item.ApplicationStatus?.Name ?? "غير محدد")
+                                    </span>
+                                </td>
+                                <td class="text-end pe-4">
+                                    <a href="@Url.Action("Create", "PaymentVouchers", new { id = item.Id })" class="btn btn-sm btn-success fw-bold shadow-sm rounded-pill px-3">
+                                        <i class="bi bi-receipt-cutoff me-1"></i> إصدار قسيمة رسوم
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+
+                        @if (!Model.Any())
+                        {
+                            <tr>
+                                <td colspan="4" class="text-center py-5">
+                                    <i class="bi bi-search fs-1 d-block mb-3 text-muted opacity-50"></i>
+                                    <h5 class="fw-bold text-dark">لا توجد نتائج مطابقة!</h5>
+                                    <p class="text-muted small">تأكد من كتابة الاسم أو الهوية بشكل صحيح، أو جرب تغيير فلتر البحث ليصبح (بحث شامل).</p>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="text-center py-5 mt-4">
+            <div class="d-inline-block bg-primary bg-opacity-10 p-4 rounded-circle mb-3">
+                <i class="bi bi-keyboard fs-1 text-primary"></i>
+            </div>
+            <h5 class="fw-bold text-dark">استخدم صندوق البحث بالأعلى</h5>
+            <p class="text-muted">للعثور على المحامي أو المتدرب المطلوب وإصدار مطالبة مالية له.</p>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // تظليل النص داخل مربع البحث عند النقر عليه لتسهيل الكتابة السريعة
+            $('input[name="searchTerm"]').on('click', function() {
+                $(this).select();
+            });
+        });
+    </script>
+}

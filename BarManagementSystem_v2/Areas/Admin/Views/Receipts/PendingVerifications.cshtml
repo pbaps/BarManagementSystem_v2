@@ -1,0 +1,198 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.PaymentVoucher>
+@{
+    ViewBag.Title = "التدقيق المالي - الإيصالات المرفوعة إلكترونياً";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex align-items-center">
+            <div class="bg-primary bg-opacity-10 p-3 rounded-circle me-3">
+                <i class="bi bi-shield-check fs-2 text-primary"></i>
+            </div>
+            <div>
+                <h4 class="fw-bold text-dark mb-1">التدقيق المالي (الإيصالات المرفوعة)</h4>
+                <p class="text-muted small mb-0">مراجعة صور الإيصالات البنكية المرفوعة من المحامين لاعتمادها وإصدار سندات القبض.</p>
+            </div>
+        </div>
+        <div class="text-end">
+            <a href="@Url.Action("Index", "Receipts")" class="btn btn-outline-secondary fw-bold shadow-sm">
+                <i class="bi bi-arrow-return-right me-1"></i> العودة لسجل الإيصالات
+            </a>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+            <h6 class="fw-bold text-dark mb-0"><i class="bi bi-inbox text-primary me-2"></i> الإيصالات بانتظار الاعتماد (@Model.Count())</h6>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 text-center">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4 text-start">رقم القسيمة</th>
+                            <th class="text-start">المحامي / المستفيد</th>
+                            <th>تاريخ الإصدار</th>
+                            <th>المبلغ المطلوب</th>
+                            <th>صورة الإيصال (الفيشة)</th>
+                            <th class="pe-4 text-end">قرار المحاسب</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="ps-4 text-start font-monospace fw-bold text-muted">#@item.Id.ToString("D6")</td>
+                                <td class="text-start fw-bold text-dark">
+                                    <i class="bi bi-person-circle text-muted me-1"></i>
+                                    @(item.GraduateApplication?.ArabicName ?? item.CheckNumber ?? "غير محدد")
+                                </td>
+                                <td class="font-monospace small">@item.IssueDate.ToString("yyyy-MM-dd")</td>
+                                <td class="font-monospace fw-bold text-danger fs-6">@item.TotalAmount.ToString("N2") JD</td>
+                                <td>
+                                    <button type="button" class="btn btn-sm btn-info text-dark fw-bold" onclick="viewReceiptImage('@Url.Content(item.UploadedReceiptPath ?? "/Content/Images/no-image.png")')">
+                                        <i class="bi bi-image me-1"></i> عرض الفيشة
+                                    </button>
+                                </td>
+                                <td class="pe-4 text-end">
+                                    <button class="btn btn-sm btn-success fw-bold me-1" onclick="approveReceipt(@item.Id, '@(item.GraduateApplication?.ArabicName ?? item.CheckNumber)')">
+                                        <i class="bi bi-check-lg"></i> اعتماد
+                                    </button>
+                                    <button class="btn btn-sm btn-danger fw-bold" onclick="rejectReceipt(@item.Id, '@(item.GraduateApplication?.ArabicName ?? item.CheckNumber)')">
+                                        <i class="bi bi-x-lg"></i> رفض
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+
+                        @if (!Model.Any())
+                        {
+                            <tr><td colspan="6" class="py-5 text-muted text-center fw-bold"><i class="bi bi-check-circle fs-1 text-success d-block mb-2"></i> لا توجد أي فيش بنكية بانتظار التدقيق.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="receiptImageModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light border-0">
+                <h5 class="modal-title fw-bold">صورة الإيصال المرفوع</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center p-0">
+                <img id="receiptImagePreview" src="" alt="Receipt Image" class="img-fluid w-100" style="max-height: 80vh; object-fit: contain;">
+            </div>
+        </div>
+    </div>
+</div>
+
+<form id="actionForm" method="post" style="display: none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="voucherId" id="actionVoucherId">
+    <input type="hidden" name="bankReceiptNumber" id="actionBankReceiptNumber">
+    <input type="hidden" name="bankPaymentDate" id="actionBankPaymentDate">
+    <input type="hidden" name="activateMember" id="actionActivateMember" value="true"> <!-- الإضافة هنا -->
+    <input type="hidden" name="rejectReason" id="actionRejectReason">
+</form>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        // دالة لعرض الصورة بشكل مكبر
+        function viewReceiptImage(imageUrl) {
+            document.getElementById('receiptImagePreview').src = imageUrl;
+            var myModal = new bootstrap.Modal(document.getElementById('receiptImageModal'));
+            myModal.show();
+        }
+
+        // دالة الاعتماد (تطلب بيانات البنك من المحاسب)
+function approveReceipt(id, name) {
+            Swal.fire({
+                title: 'اعتماد الفيشة البنكية',
+                html: `
+                    <div class="text-start" style="font-family: 'Cairo', sans-serif;">
+                        <p class="text-muted small mb-3">أنت تقوم الآن باعتماد فيشة المحامي: <b class="text-dark">${name}</b>. سيتم توليد قيد مالي فوراً.</p>
+                        <div class="mb-3">
+                            <label class="small fw-bold">رقم الفيشة البنكية (رقم المرجع):</label>
+                            <input type="text" id="bankRef" class="form-control fw-bold text-primary" placeholder="أدخل رقم الفيشة من الصورة" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="small fw-bold">تاريخ الإيداع (من الصورة):</label>
+                            <input type="date" id="bankDate" class="form-control font-monospace" value="@DateTime.Now.ToString("yyyy-MM-dd")" required>
+                        </div>
+                        <div class="mt-3 border-top pt-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input cursor-pointer" type="checkbox" id="activateMemberToggle" checked>
+                                <label class="form-check-label fw-bold small cursor-pointer" for="activateMemberToggle">تفعيل حالة المحامي/المتدرب آلياً</label>
+                            </div>
+                        </div>
+                    </div>
+                `,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#198754',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'تأكيد واعتماد',
+                cancelButtonText: 'إلغاء',
+                preConfirm: () => {
+                    const bankRef = document.getElementById('bankRef').value;
+                    const bankDate = document.getElementById('bankDate').value;
+                    const activate = document.getElementById('activateMemberToggle').checked;
+                    if (!bankRef || !bankDate) {
+                        Swal.showValidationMessage('يجب إدخال رقم الفيشة وتاريخها من الصورة!');
+                    }
+                    return { bankRef: bankRef, bankDate: bankDate, activateMember: activate }
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    document.getElementById('actionVoucherId').value = id;
+                    document.getElementById('actionBankReceiptNumber').value = result.value.bankRef;
+                    document.getElementById('actionBankPaymentDate').value = result.value.bankDate;
+                    document.getElementById('actionActivateMember').value = result.value.activateMember; // تمرير القيمة للمتحكم
+
+                    var form = document.getElementById('actionForm');
+                    form.action = '@Url.Action("ApproveUploadedReceipt")';
+
+                    Swal.fire({ title: 'جاري الاعتماد والترحيل...', allowOutsideClick: false, didOpen: () => { Swal.showLoading() } });
+                    form.submit();
+                }
+            });
+        }
+
+        // دالة الرفض (تطلب سبب الرفض لإبلاغ المحامي)
+        function rejectReceipt(id, name) {
+            Swal.fire({
+                title: 'رفض الفيشة المرفوعة',
+                text: `يرجى توضيح سبب رفض فيشة المحامي (${name}) لكي يتم إبلاغه:`,
+                input: 'text',
+                inputPlaceholder: 'مثال: الصورة غير واضحة، المبلغ غير مطابق، الفيشة قديمة...',
+                icon: 'error',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'تأكيد الرفض',
+                cancelButtonText: 'إلغاء',
+                inputValidator: (value) => {
+                    if (!value) { return 'يجب إدخال سبب الرفض!' }
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    document.getElementById('actionVoucherId').value = id;
+                    document.getElementById('actionRejectReason').value = result.value;
+
+                    var form = document.getElementById('actionForm');
+                    form.action = '@Url.Action("RejectUploadedReceipt")';
+
+                    Swal.fire({ title: 'جاري إرسال الرفض...', allowOutsideClick: false, didOpen: () => { Swal.showLoading() } });
+                    form.submit();
+                }
+            });
+        }
+    </script>
+}

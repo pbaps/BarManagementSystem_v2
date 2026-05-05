@@ -1,0 +1,436 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.TraineeCertificateViewModel
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إفادة تدريب - @Model.TraineeName</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        /* 💡 فرض خط Cairo على النصوص فقط وإزالة التغبيشة 💡 */
+        body, p, div, span, li, td, th, h1, h2, h3, h4, h5, h6 {
+            font-family: 'Cairo', sans-serif !important;
+            color: #000;
+        }
+
+        body {
+            background-color: #525659;
+        }
+
+        .page {
+            width: 21cm;
+            min-height: 29.7cm;
+            padding: 1cm 1.5cm;
+            margin: 1cm auto;
+            background: #ffffff;
+            box-shadow: 0 0 15px rgba(0,0,0,0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .watermark {
+            position: absolute;
+            top: 55%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80%;
+            opacity: 0.08;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .content-wrapper {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ترويسة النقابة */
+        .header-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 5px solid #d32f2f;
+            padding-bottom: 10px;
+            margin-bottom: 25px;
+            position: relative;
+        }
+
+            .header-section::after {
+                content: '';
+                position: absolute;
+                bottom: -9px;
+                left: 0;
+                width: 100%;
+                height: 2px;
+                background-color: #d32f2f;
+            }
+
+        .header-ar, .header-en {
+            color: #b71c1c;
+            font-weight: 800;
+            font-size: 0.75rem;
+            line-height: 1.5;
+        }
+
+        .header-en {
+            text-align: left;
+            direction: ltr;
+        }
+
+        .header-ar {
+            text-align: right;
+        }
+
+        .header-logo-container {
+            text-align: center;
+        }
+
+            .header-logo-container img {
+                height: 80px;
+            }
+
+            .header-logo-container .capital-text {
+                color: #d32f2f;
+                font-weight: bold;
+                font-size: 0.8rem;
+                margin-top: 5px;
+            }
+
+        /* عنوان الإفادة */
+        .cert-title {
+            text-align: center;
+            font-size: 1.6rem;
+            font-weight: 900;
+            margin: 30px 0;
+        }
+
+            .cert-title span {
+                border-bottom: 2px solid #000;
+                padding-bottom: 5px;
+                display: inline-block;
+                width: 120px;
+            }
+
+        .intro-text {
+            text-align: center;
+            font-size: 1.15rem;
+            font-weight: 800;
+            margin-bottom: 30px;
+        }
+
+        /* سطور التعبئة */
+        .line-row {
+            display: flex;
+            align-items: baseline;
+            margin-bottom: 1.5rem;
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .line-label {
+            white-space: nowrap;
+            margin-left: 10px;
+            color: #222;
+        }
+
+        .line-value {
+            flex-grow: 1;
+            border-bottom: 2px dashed #666;
+            text-align: center;
+            color: #000;
+            font-size: 1.15rem;
+            font-weight: 800;
+            padding: 0 10px;
+            background: transparent;
+        }
+
+        /* الملاحظات الشرطية */
+        .conditional-box {
+            border: 1px solid #aaa;
+            padding: 15px;
+            margin: 25px 0;
+            border-radius: 6px;
+            background-color: rgba(248, 249, 250, 0.9);
+        }
+
+            .conditional-box h6 {
+                font-size: 1.05rem;
+                font-weight: 800;
+            }
+
+            .conditional-box ul {
+                font-size: 0.95rem;
+                font-weight: 700;
+                line-height: 1.8;
+                margin-bottom: 0;
+            }
+
+        .conclusion-text {
+            text-align: center;
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-top: 40px;
+            margin-bottom: 40px;
+        }
+
+        /* قسم التواقيع */
+        .signature-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-top: 40px;
+        }
+
+        .qr-box {
+            text-align: center;
+        }
+
+            .qr-box img {
+                width: 80px !important;
+                height: 80px !important;
+                margin: 0 auto;
+                background-color: #fff;
+                padding: 4px;
+                border-radius: 4px;
+                border: 1px solid #eee;
+            }
+
+        .signature-box {
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.05rem;
+            min-width: 220px;
+        }
+
+        /* تذييل الصفحة */
+        .footer-strip {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            border-top: 3px solid #d32f2f;
+            padding: 8px 1.5cm;
+            font-size: 0.6rem;
+            font-weight: bold;
+            color: #333;
+            display: flex;
+            justify-content: space-between;
+            background-color: #fff;
+        }
+
+            .footer-strip .en-footer {
+                direction: ltr;
+                text-align: left;
+            }
+
+            .footer-strip .ar-footer {
+                text-align: right;
+            }
+
+        @@media print {
+            body {
+                background: transparent;
+                margin: 0;
+            }
+
+            .page {
+                margin: 0;
+                box-shadow: none;
+                border: none;
+                width: 100%;
+                height: 100vh;
+                page-break-after: avoid;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .conditional-box {
+                background-color: transparent;
+                border-color: #000;
+            }
+
+            @@page {
+                margin: 0;
+                size: A4 portrait;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="text-center no-print my-3">
+        <button onclick="window.print()" class="btn btn-primary fw-bold px-4 me-2 shadow-sm">
+            <i class="bi bi-printer me-1"></i> طباعة الإفادة
+        </button>
+        <button onclick="window.history.back()" class="btn btn-secondary fw-bold px-4 shadow-sm">
+            <i class="bi bi-arrow-return-right me-1"></i> عودة
+        </button>
+    </div>
+
+    <div class="page">
+        <img src="~/Content/Images/watermark-pba.png" class="watermark" onerror="this.style.display='none'" />
+
+        <div class="content-wrapper">
+
+            <div class="header-section">
+                <div class="header-ar">
+                    <div>نقابة المحامين النظاميين الفلسطينيين</div>
+                    <div>القدس - المركز الرئيسي</div>
+                    <div>البيرة - شارع المبدعين</div>
+                    <div>مركز غزة - قطاع غزة</div>
+                    <div>غزة - أنصار - شارع الخرطوم</div>
+                </div>
+
+                <div class="header-logo-container">
+                    <img src="~/Content/Images/logo.png" onerror="this.style.display='none'">
+                    <div class="capital-text">القدس عاصمة فلسطين الأبدية</div>
+                </div>
+
+                <div class="header-en">
+                    <div>PALESTINIAN BAR ASSOCIATION</div>
+                    <div>The main center - Jerusalem</div>
+                    <div>Albireh - Al Mobadeen St.</div>
+                    <div>GAZA CENTER</div>
+                    <div>Gaza - Al - Khortoom St.</div>
+                </div>
+            </div>
+
+            <div class="cert-title">
+                <span>إفـــــادة</span>
+            </div>
+
+            <div class="intro-text">تفيد نقابة المحامين الفلسطينيين</div>
+
+            <div class="line-row">
+                <div class="line-label">بأن الأستاذ/ة:</div>
+                <div class="line-value text-primary fs-4">@Model.TraineeName</div>
+            </div>
+
+            <div class="line-row">
+                <div class="line-label">هوية رقم:</div>
+                <div class="line-value text-dark fs-5">@Model.NationalId</div>
+            </div>
+
+            <div class="line-row">
+                <div class="line-label">هو محامي متدرب لدى مكتب الأستاذ/ة:</div>
+                <div class="line-value fs-5">@(string.IsNullOrEmpty(Model.SupervisorName) ? "غير محدد" : Model.SupervisorName)</div>
+            </div>
+
+            @if (Model.TraineeStatus == "متدرب موقوف" && Model.SuspensionDate.HasValue)
+            {
+                <div class="line-row">
+                    <div class="line-label">ومسجل في سجل المحامين المتدربين منذ تاريخ:</div>
+                    <div class="line-value fs-5">@(Model.TrainingStartDate?.ToString("yyyy/MM/dd") ?? "---")</div>
+                    <div class="line-label ms-2">وحتى تاريخ إيقافه في:</div>
+                    <div class="line-value fs-5 text-danger">@Model.SuspensionDate.Value.ToString("yyyy/MM/dd")</div>
+                </div>
+            }
+            else
+            {
+                <div class="line-row">
+                    <div class="line-label">ومسجل في سجل المحامين المتدربين منذ تاريخ:</div>
+                    <div class="line-value fs-5">@(Model.TrainingStartDate?.ToString("yyyy/MM/dd") ?? "---")</div>
+                    <div class="line-label ms-2 fw-bold">وحتى تاريخه.</div>
+                </div>
+            }
+
+            @if (Model.TraineeStatus == "متدرب موقوف" || Model.PassedWrittenExam || Model.PassedOralExam || Model.CompletedResearch)
+            {
+                <div class="conditional-box">
+                    <h6 class="text-decoration-underline mb-2">ملاحظات وسجل الإنجاز:</h6>
+                    <ul>
+                        @if (Model.TraineeStatus == "متدرب موقوف")
+                        {
+                            <li class="text-danger">المذكور <span class="text-decoration-underline">موقوف حالياً عن التدريب</span> بموجب قرار مجلس النقابة.</li>
+                        }
+
+                        @if (Model.PassedWrittenExam)
+                        {
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i> اجتاز الاختبار التحريري لإنهاء التدريب بنجاح.</li>
+                        }
+
+                        @if (Model.PassedOralExam)
+                        {
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i> اجتاز الاختبار الشفوي لإنهاء التدريب بنجاح.</li>
+                        }
+
+                        @if (Model.CompletedResearch)
+                        {
+                            <li><i class="bi bi-check-circle-fill text-success me-2"></i> أتم تسليم ومناقشة البحث القانوني وتم اعتماده.</li>
+                        }
+                    </ul>
+                </div>
+            }
+
+            <div class="conclusion-text">
+                وقد أعطيت له هذه الإفادة بناءً على طلبه من واقع ملفه بالنقابة
+            </div>
+
+            <div class="signature-section">
+                <div class="qr-box">
+                    <div id="qrcode"></div>
+                    <div class="small fw-bold mt-1 text-muted" style="font-size: 0.7rem;">@Model.CertificateId</div>
+                </div>
+
+                <div>
+                    <div class="fw-bold fs-6 mb-1">حرر في: <span>@Model.IssueDate.ToString("yyyy/MM/dd")</span></div>
+                </div>
+
+                <div class="signature-box">
+                    <div class="mb-1">نقابة المحامين الفلسطينيين - مركز غزة</div>
+                    <div class="text-primary fs-5 mb-1">@Model.BoardMemberName</div>
+                    <div class="small text-muted">@Model.BoardMemberTitle</div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="footer-strip">
+            <div class="ar-footer">
+                <div>نابلس: 092342145 / جنين: 042430061 / طولكرم: 092687775 / قلقيلية: 0929439770 / سلفيت: 092519559 / طوباس: 092579917</div>
+                <div>الخليل: 022253790 / بيت لحم: 022746744 / أريحا: 022312080 / حلحول: 022225032 / دورا: 022282631 / يطا: 022270066</div>
+                <div class="mt-1 text-danger">مركز غزة 082841960 / خانيونس 082053500 / رفح 082133009</div>
+            </div>
+            <div class="en-footer">
+                <div>The main center - Jerusalem</div>
+                <div>Tel: 022402240, fax: 022402250, P.O Box: 2203</div>
+                <div>Email : info@palestinebar.ps // www.palestinebar.ps</div>
+                <div class="text-danger mt-1">Gaza - Al - Khortoom St.</div>
+                <div class="text-danger">Tel: 082641960</div>
+                <div class="text-danger">Email: pbagaza@pbaps.ps // www.pbaps.ps</div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        window.onload = function () {
+            var verificationUrl = window.location.origin + "/Verify/Certificate/" + "@Model.CertificateId";
+
+            new QRCode(document.getElementById("qrcode"), {
+                text: verificationUrl,
+                width: 100,
+                height: 100,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.M
+            });
+
+            setTimeout(function () {
+                window.print();
+            }, 800);
+        }
+    </script>
+</body>
+</html>

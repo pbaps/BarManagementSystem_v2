@@ -1,0 +1,106 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.Account>
+@{
+    ViewBag.Title = "الدليل المحاسبي (شجرة الحسابات)";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="mb-1 text-primary fw-bold"><i class="bi bi-diagram-3 me-2"></i> @ViewBag.Title</h4>
+            <p class="text-muted small mb-0">إدارة الحسابات الرئيسية والفرعية للنظام المالي.</p>
+        </div>
+        <a href="@Url.Action("Create")" class="btn btn-primary fw-bold shadow-sm">
+            <i class="bi bi-plus-circle me-1"></i> إضافة حساب جديد
+        </a>
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">رمز الدليل</th>
+                            <th>اسم الحساب المحاسبي</th>
+                            <th>يقبل حركات (فرعي)؟</th>
+                            <th class="text-center">إجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="ps-4 fw-bold font-monospace text-primary">@item.Code</td>
+                                <td class="fw-bold">
+                                    @if (!item.IsTransactional)
+                                    {<i class="bi bi-folder-fill text-warning me-1"></i> }
+                                    else
+                                    { <i class="bi bi-file-earmark-text text-secondary me-1"></i>}
+                                    @item.Name
+                                </td>
+                                <td>
+                                    @if (item.IsTransactional)
+                                    {<span class="badge bg-success bg-opacity-10 text-success border border-success">نعم (فرعي)</span>}
+                                    else
+                                    {<span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary">لا (رئيسي)</span>}
+                                </td>
+                                <td class="text-center">
+                                    <a href="@Url.Action("Edit", new { id = item.Id })" class="btn btn-sm btn-outline-primary" title="تعديل">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteAccount(@item.Id, '@item.Name')" title="حذف">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@using (Html.BeginForm("Delete", "Accounts", FormMethod.Post, new { id = "deleteForm" }))
+{
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" id="deleteId" />
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function deleteAccount(id, name) {
+            Swal.fire({
+                title: 'تأكيد الحذف',
+                html: `هل أنت متأكد من حذف الحساب المحاسبي:<br><b>${name}</b>؟<br><small class="text-danger">لن يتم الحذف إذا كانت هناك حركات مالية مرتبطة به.</small>`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'نعم، احذف',
+                cancelButtonText: 'تراجع'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    document.getElementById('deleteId').value = id;
+                    let formData = new FormData(document.getElementById('deleteForm'));
+
+                    fetch('@Url.Action("Delete")', {
+                        method: 'POST',
+                        body: formData
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            Swal.fire('تم الحذف!', data.message, 'success').then(() => location.reload());
+                        } else {
+                            Swal.fire('عذراً!', data.message, 'error');
+                        }
+                    })
+                    .catch(() => Swal.fire('خطأ', 'حدث خطأ في الاتصال بالسيرفر.', 'error'));
+                }
+            });
+        }
+    </script>
+}

@@ -1,0 +1,283 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.PaymentVoucher>
+@{
+    ViewBag.Title = "إدارة قسائم الدفع والمطالبات";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    /* تصميم التبويبات الحديثة */
+    .status-tabs {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+        border-bottom: 2px solid #eee;
+        padding-bottom: 10px;
+    }
+
+    .status-tab {
+        padding: 8px 20px;
+        border-radius: 30px;
+        font-weight: bold;
+        text-decoration: none;
+        color: #6c757d;
+        transition: 0.3s;
+        background: #f8f9fa;
+    }
+
+        .status-tab:hover {
+            background: #e9ecef;
+            color: #000;
+        }
+
+        .status-tab.active-tab {
+            background: #0d6efd;
+            color: #fff;
+            box-shadow: 0 4px 10px rgba(13, 110, 253, 0.2);
+        }
+
+        .status-tab .badge {
+            margin-right: 8px;
+            font-size: 0.8rem;
+        }
+
+    .table-custom th {
+        font-weight: 800;
+        color: #495057;
+        border-bottom-width: 2px;
+    }
+
+    .table-custom td {
+        vertical-align: middle;
+    }
+
+    /* تصميم صندوق البحث والفلترة */
+    .search-box {
+        max-width: 350px;
+    }
+
+        .search-box .form-control {
+            border-radius: 20px;
+            background-color: #f8f9fa;
+        }
+
+    /* تحسين البطاقة العلوية للبحث عن عضو */
+    .member-select-box {
+        background: #fff;
+        border: 1px solid #e0e0e0;
+        border-radius: 15px;
+        padding: 15px;
+        margin-bottom: 25px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+    }
+</style>
+
+<div class="container-fluid pt-4 px-4 pb-5">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex align-items-center">
+            <div class="bg-warning bg-opacity-10 p-3 rounded-circle me-3">
+                <i class="bi bi-receipt-cutoff fs-2 text-warning"></i>
+            </div>
+            <div>
+                <h4 class="fw-bold text-dark mb-1">سجل قسائم الدفع (المطالبات)</h4>
+                <p class="text-muted small mb-0">إدارة المطالبات المالية للمحامين واعتماد المسودات الآلية.</p>
+            </div>
+        </div>
+        <div class="text-end d-flex gap-2">
+            <a href="@Url.Action("CreateGeneral")" class="btn btn-success fw-bold shadow-sm rounded-pill px-4">
+                <i class="bi bi-plus-circle me-1"></i> قسيمة إيراد عام
+            </a>
+            <a href="@Url.Action("Index", "Financials")" class="btn btn-outline-secondary fw-bold shadow-sm rounded-pill px-4">
+                <i class="bi bi-arrow-return-right me-1"></i> العودة للوحة المالية
+            </a>
+        </div>
+    </div>
+
+    <div class="member-select-box border-start border-5 border-primary">
+        <div class="row align-items-center g-3">
+            <div class="col-md-auto">
+                <h6 class="fw-bold mb-0 text-primary"><i class="bi bi-person-plus-fill me-1"></i> إصدار قسيمة لعضو:</h6>
+            </div>
+            <div class="col-md-5">
+                <form action="@Url.Action("SelectTrainee")" method="get" class="input-group">
+                    <span class="input-group-text bg-light border-end-0"><i class="bi bi-search"></i></span>
+                    <input type="text" name="searchTerm" id="memberSearchInput" class="form-control border-start-0" placeholder="ابحث باسم المحامي أو رقم هويته...">
+                    <button class="btn btn-primary fw-bold px-4" type="submit">بحث وإصدار</button>
+                </form>
+            </div>
+            <div class="col-md text-muted small">
+                <i class="bi bi-info-circle me-1"></i> ابحث عن المحامي للانتقال لشاشة اختيار الرسوم المناسبة لحالته آلياً.
+            </div>
+        </div>
+    </div>
+
+    <div class="status-tabs">
+        <a href="@Url.Action("Index", new { status = "مسودة" })" class="status-tab @(ViewBag.CurrentStatus == "مسودة" ? "active-tab" : "")">
+            <span class="badge bg-white text-dark rounded-pill">@ViewBag.DraftCount</span> مسودات بانتظار الاعتماد
+        </a>
+        <a href="@Url.Action("Index", new { status = "صادر" })" class="status-tab @(ViewBag.CurrentStatus == "صادر" ? "active-tab" : "")">
+            <span class="badge bg-white text-dark rounded-pill">@ViewBag.IssuedCount</span> قسائم صادرة للمحامين
+        </a>
+        <a href="@Url.Action("Index", new { status = "مسدد" })" class="status-tab @(ViewBag.CurrentStatus == "مسدد" ? "active-tab" : "")">
+            <span class="badge bg-white text-dark rounded-pill">@ViewBag.PaidCount</span> قسائم تم سدادها (مغلقة)
+        </a>
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-header bg-white py-3 border-0 d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <h6 class="fw-bold text-dark mb-0"><i class="bi bi-list-task me-2 text-primary"></i> قائمة القسائم: <span class="text-primary">@ViewBag.CurrentStatus</span></h6>
+
+            <div class="d-flex align-items-center gap-2 flex-grow-1 justify-content-end">
+                <div class="input-group search-box shadow-sm rounded-pill overflow-hidden">
+                    <span class="input-group-text border-0"><i class="bi bi-funnel text-muted"></i></span>
+                    <input type="text" id="searchInput" class="form-control border-0" placeholder="تصفية سريعة في النتائج أدناه...">
+                </div>
+
+                @if (ViewBag.CurrentStatus == "مسودة" && Model.Any())
+                {
+                    <button type="button" onclick="approveAll()" class="btn btn-success fw-bold shadow-sm rounded-pill px-4">
+                        <i class="bi bi-check-all me-1"></i> اعتماد جميع المسودات
+                    </button>
+                }
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-custom mb-0 text-center" id="vouchersTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4 text-start">رقم القسيمة</th>
+                            <th class="text-start">المحامي / المستفيد</th>
+                            <th class="text-start">البيان</th>
+                            <th>تاريخ الإصدار</th>
+                            <th>المبلغ الإجمالي</th>
+                            <th>الحالة</th>
+                            <th class="pe-4 text-end">الإجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr class="voucher-row" data-search="@(item.GraduateApplication?.ArabicName) @(item.GraduateApplication?.NationalIdNumber) @(item.GraduateApplication?.TraineeSerialNo) @(item.Id.ToString("D6")) @(item.CheckNumber)">
+                                <td class="ps-4 text-start font-monospace fw-bold text-muted">#@item.Id.ToString("D6")</td>
+                                <td class="text-start fw-bold text-dark">
+                                    <i class="bi bi-person-circle text-muted me-1"></i>
+                                    @(item.GraduateApplication?.ArabicName ?? "غير محدد")
+                                    @if (!string.IsNullOrEmpty(item.GraduateApplication?.TraineeSerialNo))
+                                    {
+                                        <span class="d-block small text-muted font-monospace mt-1"><i class="bi bi-hash"></i> @item.GraduateApplication.TraineeSerialNo</span>
+                                    }
+                                </td>
+                                <td class="text-start text-muted small">@item.CheckNumber</td>
+                                <td class="font-monospace small">@item.IssueDate.ToString("yyyy-MM-dd")</td>
+                                <td class="font-monospace fw-bold text-danger fs-6">@item.TotalAmount.ToString("N2") JD</td>
+                                <td>
+                                    @if (item.Status == "مسودة")
+                                    {<span class="badge bg-warning text-dark px-3 py-2 rounded-pill">مسودة خفية</span> }
+                                    else if (item.Status == "صادر" || item.Status == "بانتظار الدفع" || item.Status == "بانتظار التدقيق المالي")
+                                    { <span class="badge bg-primary px-3 py-2 rounded-pill">صادر (غير مسدد)</span> }
+                                    else if (item.Status == "مسدد")
+                                    { <span class="badge bg-success px-3 py-2 rounded-pill">مسدد بالكامل</span>}
+                                </td>
+                                <td class="pe-4 text-end d-flex justify-content-end gap-1">
+                                    @if (item.Status == "مسودة")
+                                    {
+                                        <button class="btn btn-sm btn-outline-success fw-bold" onclick="approveSingle(@item.Id, '@(item.GraduateApplication?.ArabicName)')" title="اعتماد وإصدار">
+                                            <i class="bi bi-check-circle"></i> اعتماد
+                                        </button>
+                                    }
+
+                                    @if (item.Status == "صادر" || item.Status == "بانتظار الدفع" || item.Status == "بانتظار التدقيق المالي")
+                                    {
+                                        <a href="@Url.Action("Create", "Receipts", new { voucherId = item.Id })" class="btn btn-sm btn-success fw-bold shadow-sm" title="تحصيل وإصدار سند قبض">
+                                            <i class="bi bi-cash-stack"></i> تحصيل
+                                        </a>
+                                    }
+
+                                    @if (item.Status != "مسدد")
+                                    {
+                                        <a href="@Url.Action("Edit", new { id = item.Id })" class="btn btn-sm btn-outline-primary fw-bold" title="تعديل القسيمة">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+                                    }
+
+                                    <a href="@Url.Action("PrintVoucher", new { id = item.Id })" target="_blank" class="btn btn-sm btn-light border text-dark fw-bold" title="التفاصيل والطباعة">
+                                        <i class="bi bi-printer"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+
+                        @if (!Model.Any())
+                        {
+                            <tr id="emptyDbRow"><td colspan="7" class="py-5 text-muted text-center fw-bold"><i class="bi bi-info-circle fs-3 d-block mb-2"></i> لا توجد قسائم في حالة "@ViewBag.CurrentStatus".</td></tr>
+                        }
+                        <tr id="noResultsRow" style="display: none;">
+                            <td colspan="7" class="py-5 text-danger text-center fw-bold"><i class="bi bi-search fs-3 d-block mb-2 opacity-50"></i> لا توجد نتائج مطابقة للبحث.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        $(document).ready(function () {
+            // تصفية الجدول الفورية (Client-side filtering)
+            $("#searchInput").on("keyup", function () {
+                var value = $(this).val().toLowerCase();
+                var visibleRows = 0;
+                $(".voucher-row").each(function () {
+                    var searchData = $(this).attr('data-search').toLowerCase();
+                    if (searchData.indexOf(value) > -1) { $(this).show(); visibleRows++; }
+                    else { $(this).hide(); }
+                });
+                if (visibleRows === 0 && $("#emptyDbRow").length === 0) { $("#noResultsRow").show(); }
+                else { $("#noResultsRow").hide(); }
+            });
+        });
+
+        // دالة اعتماد قسيمة واحدة
+        function approveSingle(id, name) {
+            Swal.fire({
+                title: 'تأكيد الاعتماد',
+                text: `هل أنت متأكد من اعتماد المطالبة للمحامي: ${name}؟`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#198754',
+                confirmButtonText: 'نعم، اعتماد الآن',
+                cancelButtonText: 'إلغاء'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.post('@Url.Action("ApproveSingle")', { id: id, __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val() }, function(res) {
+                        if(res.success) { Swal.fire('تم!', res.message, 'success').then(() => location.reload()); }
+                        else { Swal.fire('خطأ', res.message, 'error'); }
+                    });
+                }
+            });
+        }
+
+        // اعتماد جماعي
+        function approveAll() {
+            Swal.fire({
+                title: 'اعتماد جماعي 🚀',
+                text: 'اعتماد جميع المسودات دفعة واحدة وتحويلها إلى صادر؟',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#198754',
+                confirmButtonText: 'نعم، اعتماد الكل',
+                cancelButtonText: 'تراجع'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.post('@Url.Action("ApproveAllDrafts")', { __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val() }, function(res) {
+                        if(res.success) { location.href = '@Url.Action("Index", new { status = "صادر" })'; }
+                        else { Swal.fire('خطأ', res.message, 'error'); }
+                    });
+                }
+            });
+        }
+    </script>
+}

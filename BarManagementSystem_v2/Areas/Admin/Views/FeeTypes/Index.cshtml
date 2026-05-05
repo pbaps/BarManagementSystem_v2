@@ -1,0 +1,72 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.FeeType>
+@{
+    ViewBag.Title = "إدارة أنواع الرسوم";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="mb-0 text-primary fw-bold"><i class="bi bi-tags-fill me-2"></i> @ViewBag.Title</h4>
+            <p class="text-muted small mb-0">تعيين أنواع الرسوم، قيمها، وربطها بالحسابات البنكية.</p>
+        </div>
+        <a href="@Url.Action("Create")" class="btn btn-primary fw-bold shadow-sm">
+            <i class="bi bi-plus-circle me-1"></i> إضافة رسم جديد
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {<div class="alert alert-success shadow-sm">@TempData["SuccessMessage"]</div>}
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">اسم الرسم</th>
+                            <th>القيمة الافتراضية</th>
+                            <th>الحساب البنكي (التحصيل)</th>
+                            <th>حساب الإيراد (المحاسبة)</th>
+                            <th>الحالة</th>
+                            <th class="text-end pe-4">إجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="ps-4 fw-bold text-dark">@item.Name</td>
+                                <td>
+                                    <span class="badge bg-success fs-6">@item.DefaultAmount.ToString("N2") @(item.BankAccount?.Currency?.Symbol ?? "")</span>
+                                </td>
+                                <td>
+                                    <div class="small fw-bold"><i class="bi bi-bank text-secondary me-1"></i> @(item.BankAccount?.BankName ?? "غير محدد")</div>
+                                    <div class="text-muted" style="font-size: 0.8rem;">ح/ @(item.BankAccount?.AccountNumber)</div>
+                                </td>
+                                <td>
+                                    <span class="text-secondary small fw-bold"><i class="bi bi-journal-text me-1"></i> @(item.RevenueAccount?.Name ?? "غير مربوط")</span>
+                                </td>
+                                <td>
+                                    @if (item.IsActive)
+                                    {<span class="badge bg-success">فعال</span> }
+                                    else
+                                    { <span class="badge bg-danger">معطل</span>}
+                                </td>
+                                <td class="text-end pe-4">
+                                    <a href="@Url.Action("Edit", new { id = item.Id })" class="btn btn-sm btn-outline-primary fw-bold">
+                                        <i class="bi bi-pencil-square"></i> تعديل
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                        @if (!Model.Any())
+                        {
+                            <tr><td colspan="6" class="text-center py-5 text-muted fw-bold">لا توجد رسوم معرفة حالياً.</td></tr>
+}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,59 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.Committee>
+@{
+    ViewBag.Title = "إدارة اللجان";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold mb-1 text-warning"><i class="bi bi-bookmark-check-fill me-2"></i> إدارة اللجان التأديبية والمهنية</h4>
+            <p class="text-muted small mb-0">إدارة اللجان، أعضائها، ومتابعة ملفات الشكاوى والتحقيق.</p>
+        </div>
+        <div>
+            <a href="@Url.Action("Create")" class="btn btn-warning fw-bold shadow-sm">
+                <i class="bi bi-plus-lg me-1"></i> تأسيس لجنة جديدة
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        @foreach (var item in Model)
+        {
+            <div class="col-md-6 col-xl-4">
+                <div class="card h-100 shadow-sm border-0 rounded-4">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <h5 class="fw-bold text-dark mb-0">@item.Name</h5>
+                            @if (item.IsActive)
+                            {
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success"><i class="bi bi-check-circle-fill me-1"></i> فعالة</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger bg-opacity-10 text-danger border border-danger"><i class="bi bi-x-circle-fill me-1"></i> معطلة</span>
+                            }
+                        </div>
+                        <p class="text-muted small mb-4" style="min-height: 40px;">@item.Description</p>
+
+                        <div class="d-flex justify-content-between align-items-center bg-light p-2 rounded mb-3 border">
+                            <span class="fw-bold small text-muted"><i class="bi bi-people-fill me-1"></i> الأعضاء: @(item.PanelMembers?.Count ?? 0)</span>
+                            <span class="fw-bold small text-muted"><i class="bi bi-folder2-open me-1"></i> الملفات: @(item.Cases?.Count ?? 0)</span>
+                        </div>
+
+                        <a href="@Url.Action("Details", new { id = item.Id })" class="btn btn-outline-primary w-100 fw-bold">
+                            <i class="bi bi-gear-fill me-1"></i> إدارة ومتابعة اللجنة
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+        @if (!Model.Any())
+        {
+            <div class="col-12 text-center py-5">
+                <i class="bi bi-inbox fs-1 text-muted opacity-50 d-block mb-3"></i>
+                <h5 class="text-muted fw-bold">لا يوجد لجان مسجلة</h5>
+            </div>
+        }
+    </div>
+</div>

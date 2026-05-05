@@ -1,0 +1,49 @@
+﻿@model int?
+
+@{
+    int count = Model ?? 0;
+}
+
+<li class="nav-item align-self-center mx-2 me-4">
+    <a class="nav-link position-relative d-flex align-items-center justify-content-center" href="@Url.Action("Index", "CoordinatorInbox", new { area = "Admin" })" title="طلبات واردة بانتظار التنسيق" style="width: 40px; height: 40px; background: #f1f5f9; border-radius: 50%;">
+        <i class="bi bi-bell-fill fs-5 text-secondary"></i>
+
+        @if (count > 0)
+        {
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger shadow-sm border border-white" style="font-size: 0.7em; padding: 4px 6px;">
+                @count
+                <span class="visually-hidden">طلبات جديدة</span>
+            </span>
+
+            <style>
+                .bi-bell-fill {
+                    animation: swing 2s ease infinite;
+                    display: inline-block;
+                    color: #eab308 !important; /* لون ذهبي عند وجود تنبيهات */
+                }
+
+                @@keyframes swing {
+                    0%, 100% {
+                        transform: rotate(0deg);
+                    }
+
+                    20% {
+                        transform: rotate(15deg);
+                    }
+
+                    40% {
+                        transform: rotate(-10deg);
+                    }
+
+                    60% {
+                        transform: rotate(5deg);
+                    }
+
+                    80% {
+                        transform: rotate(-5deg);
+                    }
+                }
+            </style>
+        }
+    </a>
+</li>

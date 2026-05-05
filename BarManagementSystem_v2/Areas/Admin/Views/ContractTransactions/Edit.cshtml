@@ -1,0 +1,266 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.ContractTransactionViewModel
+@using System.Web.Script.Serialization
+@{
+    ViewBag.Title = "تعديل معاملة تصديق";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="card border-0 shadow-lg rounded-4">
+        <div class="card-header bg-primary text-white py-3 rounded-top-4">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-pencil-square me-2"></i> تعديل المعاملة رقم #@Model.Id</h5>
+                <span class="badge bg-light text-dark fs-6">التاريخ: @Model.TransactionDate.ToString("yyyy/MM/dd")</span>
+            </div>
+        </div>
+        <div class="card-body p-4 bg-light">
+            @using (Html.BeginForm("Edit", "ContractTransactions", FormMethod.Post, new { id = "contractForm" }))
+            {
+                @Html.AntiForgeryToken()
+                @Html.HiddenFor(m => m.Id)
+                @Html.ValidationSummary(true, "", new { @class = "text-danger" })
+
+                <div class="row g-4">
+                    <div class="col-12">
+                        <div class="p-3 bg-white rounded-3 shadow-sm border-end border-4 border-info">
+                            <h6 class="fw-bold mb-3"><i class="bi bi-person-badge text-info me-2"></i> المحامي المنظم</h6>
+                            <div class="row g-2">
+                                <div class="col-md-4">
+                                    <div class="input-group">
+                                        @Html.TextBoxFor(m => m.LawyerIdentifier, new { @class = "form-control fw-bold font-monospace", id = "lawyerIdInput" })
+                                        <button type="button" class="btn btn-dark" id="btnCheckLawyer"><i class="bi bi-search"></i> تحقق</button>
+                                    </div>
+                                </div>
+                                <div class="col-md-8">
+                                    <input type="text" id="lawyerNameDisplay" class="form-control bg-light fw-bold text-success" readonly value="@ViewBag.InitialLawyerName" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-8">
+                        <div class="p-3 bg-white rounded-3 shadow-sm h-100">
+                            <h6 class="fw-bold mb-3"><i class="bi bi-file-text text-secondary me-2"></i> تفاصيل العقد</h6>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold">نوع المعاملة</label>
+                                    @Html.DropDownListFor(m => m.ContractTypeId, ViewBag.ContractTypeId as SelectList, "-- اختر --", new { @class = "form-select fw-bold", id = "contractTypeSelect" })
+                                </div>
+                                <div class="col-md-6" id="contractValueDiv" style="display:none;">
+                                    <label class="form-label fw-bold text-warning">قيمة العقد</label>
+                                    @Html.TextBoxFor(m => m.ContractValue, new { @class = "form-control text-center fw-bold", type = "number", id = "contractValueInput" })
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check form-switch fs-6 mt-4">
+                                        @Html.CheckBoxFor(m => m.IsExempt, new { @class = "form-check-input", id = "isExemptToggle" })
+                                        <label class="form-check-label fw-bold text-danger">المعاملة معفاة</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6" id="exemptionDiv" style="display:none;">
+                                    <label class="form-label fw-bold text-danger">سبب الإعفاء</label>
+                                    @Html.DropDownListFor(m => m.ExemptionReasonId, ViewBag.ExemptionReasonId as SelectList, "-- اختر --", new { @class = "form-select border-danger" })
+                                </div>
+                                <div class="col-12 mt-3">
+                                    <label class="form-label fw-bold">الرسم النهائي</label>
+                                    @Html.TextBoxFor(m => m.FinalFee, new { @class = "form-control text-center fs-3 fw-bold text-success bg-success bg-opacity-10", @readonly = "readonly", id = "finalFeeInput" })
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="p-3 bg-white rounded-3 shadow-sm h-100">
+                            <h6 class="fw-bold mb-3"><i class="bi bi-person-gear text-secondary me-2"></i> إعدادات الموكل</h6>
+                            <div class="form-check form-switch mb-3">
+                                @Html.CheckBoxFor(m => m.IsActingForSelf, new { @class = "form-check-input", id = "actingForSelfToggle" })
+                                <label class="form-check-label fw-bold">الموكل يوقع عن نفسه</label>
+                            </div>
+                            <div id="legalCapacityDiv" style="display:none;">
+                                <label class="form-label fw-bold text-muted">صفة الموكل</label>
+                                @Html.TextBoxFor(m => m.AgentLegalCapacity, new { @class = "form-control" })
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="p-3 bg-white rounded-3 shadow-sm border-top border-4 border-dark">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h6 class="fw-bold mb-0">أطراف العقد</h6>
+                                <button type="button" class="btn btn-sm btn-dark fw-bold" onclick="addPartyRow()"><i class="bi bi-plus"></i> طرف جديد</button>
+                            </div>
+                            <div id="partiesContainer"></div>
+                        </div>
+                    </div>
+
+                    <div class="col-12" id="minorsSection" style="display:none;">
+                        <div class="p-3 bg-white rounded-3 shadow-sm border-top border-4 border-warning">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h6 class="fw-bold mb-0">بيانات القُصّر</h6>
+                                <button type="button" class="btn btn-sm btn-warning text-dark fw-bold" onclick="addMinorRow()"><i class="bi bi-plus"></i> قاصر جديد</button>
+                            </div>
+                            <div id="minorsContainer"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 text-center">
+                    <a href="@Url.Action("Index")" class="btn btn-light btn-lg px-4 fw-bold me-2 shadow-sm">إلغاء</a>
+                    <button type="submit" class="btn btn-primary btn-lg px-5 fw-bold shadow"><i class="bi bi-save me-2"></i> حفظ التعديلات</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<template id="partyTemplate">
+    <div class="row g-2 align-items-end mb-2 party-row p-2 bg-light rounded border border-secondary">
+        <div class="col-md-2">
+            <label class="form-label small fw-bold text-primary">موقع الطرف</label>
+            <select name="Parties[__INDEX__].PartyType" class="form-select form-select-sm fw-bold party-type-sel">
+                <option value="1">طرف أول (فريق أ)</option>
+                <option value="2">طرف ثاني (فريق ب)</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-bold">اسم الشخص / الجهة</label>
+            <input type="text" name="Parties[__INDEX__].PartyName" class="form-control form-control-sm party-name-inp" required />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-bold">رقم الهوية</label>
+            <input type="text" name="Parties[__INDEX__].PartyIDNumber" class="form-control form-control-sm font-monospace party-id-inp" required />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-bold text-success">الصفة القانونية</label>
+            @Html.DropDownList("Parties[__INDEX__].PartyRoleId", ViewBag.PartyRolesList as SelectList, new { @class = "form-select form-select-sm party-role-sel" })
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-bold">المحافظة</label>
+            @Html.DropDownList("Parties[__INDEX__].ProvinceId", ViewBag.ProvincesList as SelectList, new { @class = "form-select form-select-sm party-prov-sel" })
+        </div>
+        <div class="col-md-1 text-center">
+            <button type="button" class="btn btn-sm btn-outline-danger w-100" onclick="$(this).closest('.party-row').remove(); calculateFee && typeof calculateFee === 'function' ? calculateFee() : null;"><i class="bi bi-trash"></i></button>
+        </div>
+    </div>
+</template>
+
+<template id="minorTemplate">
+    <div class="row g-2 align-items-end mb-2 minor-row p-2 bg-light rounded border border-warning">
+        <div class="col-md-4">
+            <label class="form-label small fw-bold">الاسم</label>
+            <input type="text" name="Minors[__INDEX__].MinorName" class="form-control form-control-sm minor-name-inp" required />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-bold">الهوية</label>
+            <input type="text" name="Minors[__INDEX__].MinorIDNumber" class="form-control form-control-sm font-monospace minor-id-inp" required />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-bold">الصلة</label>
+            @Html.DropDownList("Minors[__INDEX__].MinorRelationshipId", ViewBag.MinorRelationshipsList as SelectList, new { @class = "form-select form-select-sm minor-rel-sel" })
+        </div>
+        <div class="col-md-1 text-center">
+            <button type="button" class="btn btn-sm btn-outline-danger w-100" onclick="$(this).closest('.minor-row').remove();"><i class="bi bi-trash"></i></button>
+        </div>
+    </div>
+</template>
+
+@section Scripts {
+    <script>
+        var partyIndex = 0;
+        var minorIndex = 0;
+        var currentFeeConfig = { hasRelative: false, baseFee: 0, percent: 0 };
+
+        // بيانات الأطراف المحفوظة في قاعدة البيانات (C# -> JS)
+        var existingParties = @Html.Raw(new JavaScriptSerializer().Serialize(Model.Parties));
+        var existingMinors = @Html.Raw(new JavaScriptSerializer().Serialize(Model.Minors));
+
+        function addPartyRow(data = null) {
+            var html = $('#partyTemplate').html().replace(/__INDEX__/g, partyIndex++);
+            var $row = $(html);
+            if(data) {
+                $row.find('.party-type-sel').val(data.PartyType);
+                $row.find('.party-name-inp').val(data.PartyName);
+                $row.find('.party-id-inp').val(data.PartyIDNumber);
+                $row.find('.party-role-sel').val(data.PartyRoleId);
+                $row.find('.party-prov-sel').val(data.ProvinceId);
+            }
+            $('#partiesContainer').append($row);
+        }
+
+        function addMinorRow(data = null) {
+            var html = $('#minorTemplate').html().replace(/__INDEX__/g, minorIndex++);
+            var $row = $(html);
+            if(data) {
+                $row.find('.minor-name-inp').val(data.MinorName);
+                $row.find('.minor-id-inp').val(data.MinorIDNumber);
+                $row.find('.minor-rel-sel').val(data.MinorRelationshipId);
+            }
+            $('#minorsContainer').append($row);
+        }
+
+        $(document).ready(function () {
+            // حقن الأطراف الموجودة أو إضافة أسطر فارغة
+            if(existingParties && existingParties.length > 0) {
+                existingParties.forEach(p => addPartyRow(p));
+            } else { addPartyRow(); addPartyRow(); }
+
+            if(existingMinors && existingMinors.length > 0) {
+                existingMinors.forEach(m => addMinorRow(m));
+            }
+
+            // التحقق والرسوم (نفس منطق الـ Create)
+            $('#btnCheckLawyer').click(function () {
+                var id = $('#lawyerIdInput').val();
+                if (!id) return;
+                $('#lawyerNameDisplay').val('جاري البحث...');
+                $.post('@Url.Action("CheckLawyerStatus")', { identifier: id }, function (res) {
+                    if (res.success) {
+                        $('#lawyerNameDisplay').val(res.name + " (" + res.status + ")").removeClass('text-danger').addClass(res.isActive ? 'text-success fw-bold' : 'text-warning');
+                        if (!res.isActive) Swal.fire('تنبيه', res.message, 'warning');
+                    } else {
+                        $('#lawyerNameDisplay').val('غير موجود!').addClass('text-danger');
+                    }
+                });
+            });
+
+            $('#actingForSelfToggle').change(function () {
+                if ($(this).is(':checked')) $('#legalCapacityDiv').slideUp();
+                else $('#legalCapacityDiv').slideDown();
+            }).trigger('change');
+
+            $('#isExemptToggle').change(function () {
+                if ($(this).is(':checked')) {
+                    $('#exemptionDiv').slideDown(); $('#finalFeeInput').val('0');
+                } else {
+                    $('#exemptionDiv').slideUp(); calculateFee();
+                }
+            }).trigger('change');
+
+            $('#contractTypeSelect').change(function () {
+                var typeId = $(this).val();
+                var typeName = $("#contractTypeSelect option:selected").text();
+                if (typeName.includes('جواز')) $('#minorsSection').slideDown(); else $('#minorsSection').slideUp();
+                if (!typeId) return;
+
+                $.get('@Url.Action("GetContractFee")', { id: typeId }, function (res) {
+                    if (res.success) {
+                        currentFeeConfig = res;
+                        if (res.hasRelative) $('#contractValueDiv').slideDown(); else $('#contractValueDiv').slideUp();
+                        calculateFee();
+                    }
+                });
+            }).trigger('change');
+
+            $('#contractValueInput').on('input', calculateFee);
+
+            function calculateFee() {
+                if ($('#isExemptToggle').is(':checked')) { $('#finalFeeInput').val('0'); return; }
+                var fee = currentFeeConfig.baseFee;
+                if (currentFeeConfig.hasRelative) {
+                    var val = parseFloat($('#contractValueInput').val()) || 0;
+                    fee += (val * currentFeeConfig.percent);
+                }
+                $('#finalFeeInput').val(fee.toFixed(2));
+            }
+        });
+    </script>
+}

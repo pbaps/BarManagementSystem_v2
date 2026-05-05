@@ -1,0 +1,343 @@
+﻿@model BarManagementSystem_v2.Models.LoanApplication
+@{
+    Layout = null; // نلغي اللي آوت لأن هذه صفحة مخصصة للطباعة فقط
+}
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>طباعة حزمة القرض - @Model.Lawyer.ArabicName</title>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root { --pba-red: #d32f2f; --pba-black: #000000; }
+        body { font-family: 'Cairo', sans-serif; background-color: #525659; font-size: 13px; color: var(--pba-black); margin: 0; padding: 0; }
+        .print-toolbar { background-color: #f8f9fa; padding: 15px; border-bottom: 2px solid #dee2e6; position: sticky; top: 0; z-index: 1000; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .a4-page { width: 210mm; height: 297mm; background: white; margin: 20mm auto; padding: 15mm 15mm 20mm 15mm; box-shadow: 0 0 10px rgba(0,0,0,0.3); position: relative; box-sizing: border-box; overflow: hidden; page-break-after: always; }
+        .watermark { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-30deg); font-size: 100px; color: rgba(0, 0, 0, 0.03); font-weight: 900; z-index: 0; white-space: nowrap; pointer-events: none; }
+        .content-wrapper { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; }
+        .pba-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--pba-red); padding-bottom: 10px; margin-bottom: 20px; position: relative; }
+        .header-logo img { width: 80px; }
+        .header-text { text-align: center; flex-grow: 1; }
+        .header-text h3 { font-weight: 800; margin: 0; font-size: 20px; }
+        .header-text h5 { font-weight: 700; margin: 0; font-size: 16px; letter-spacing: 1px; }
+        .loan-number-box { border: 2px solid var(--pba-red); padding: 5px 15px; font-weight: bold; font-size: 14px; color: var(--pba-red); min-width: 150px; text-align: center; }
+        .doc-title { text-align: center; font-weight: 800; text-decoration: underline; margin-bottom: 30px; font-size: 18px; }
+        .table-custom { width: 100%; border-collapse: collapse; margin-bottom: 20px; background-color: transparent !important; }
+        .table-custom th, .table-custom td { border: 1px solid #000; padding: 8px; text-align: right; background-color: transparent !important; }
+        .table-custom th { background-color: #f8f9fa !important; font-weight: 700; width: 20%; }
+        .flex-row-input { display: flex; align-items: center; margin-bottom: 15px; }
+        .flex-row-input > div { flex-grow: 1; border-bottom: 1px dotted #000; margin-right: 10px; font-weight: bold; text-align: center; }
+        .legal-text { line-height: 1.8; text-align: justify; margin-bottom: 30px; font-size: 13px; }
+        .signatures { margin-top: auto; display: flex; justify-content: space-between; text-align: center; font-weight: bold; }
+        .signature-box { width: 25%; margin-top: 50px; border-top: 1px dotted #000; padding-top: 5px; }
+        .pba-footer { border-top: 3px solid var(--pba-red); padding-top: 10px; margin-top: 20px; font-size: 10px; text-align: center; display: flex; justify-content: space-evenly; font-weight: bold; }
+
+        @@media print {
+            body { background-color: white; margin: 0; padding: 0; }
+            .a4-page { margin: 0; box-shadow: none; border: none; }
+            .print-toolbar { display: none !important; }
+            * { -webkit-print-color-adjust: exact !important; color-adjust: exact !important; }
+            body.print-mode-specific .a4-page { display: none !important; }
+            body.print-mode-specific .a4-page.print-active { display: block !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="print-toolbar text-center">
+        <h5 class="fw-bold mb-3 text-primary"><i class="bi bi-printer"></i> خيارات طباعة نماذج القرض</h5>
+        <div class="btn-group mb-3" role="group">
+            <button onclick="printAll()" class="btn btn-primary fw-bold px-4"><i class="bi bi-files"></i> طباعة الحزمة كاملة</button>
+            <button onclick="printSpecific('page-report')" class="btn btn-outline-primary fw-bold">تقرير القرض</button>
+            <button onclick="printSpecific('page-decision')" class="btn btn-outline-primary fw-bold">قرار المجلس</button>
+            <button onclick="printSpecific('page-guarantee')" class="btn btn-outline-primary fw-bold">الكفالات</button>
+            <button onclick="printSpecific('page-bond')" class="btn btn-outline-primary fw-bold">سند الإقرار</button>
+            <button onclick="printSpecific('page-bill')" class="btn btn-outline-primary fw-bold">الكمبيالة</button>
+        </div>
+        <div><a href="@Url.Action("Details", new { id = Model.Id })" class="btn btn-sm btn-secondary fw-bold"><i class="bi bi-arrow-return-right me-1"></i> عودة لملف القرض</a></div>
+    </div>
+
+    <!-- 1: تقرير طلب قرض حسن -->
+    <div class="a4-page page-report">
+        <div class="watermark">PALESTINIAN BAR ASSOCIATION</div>
+        <div class="content-wrapper">
+            <div class="pba-header">
+                <div class="loan-number-box">رقم القرض / @Model.Id.ToString("D5")</div>
+                <div class="header-text"><h3>نقابة المحامين الفلسطينيين</h3><h5>PALESTINIAN BAR ASSOCIATION</h5></div>
+                <div class="header-logo"><img src="~/Content/images/logo.png" alt="Logo" style="border-radius:50%;"></div>
+            </div>
+
+            <div class="doc-title">تقرير طلب قرض حسن</div>
+            <h6 class="fw-bold mb-2">المعلومات الشخصية</h6>
+            <table class="table-custom">
+                <tr>
+                    <th>اسم المحامي</th>
+                    <td colspan="3" class="fw-bold">@Model.Lawyer.ArabicName</td>
+                </tr>
+                <tr>
+                    <th>رقم الهوية</th>
+                    <td>@Model.Lawyer.NationalIdNumber</td>
+                    <th>رقم العضوية</th>
+                    <td>@Model.Lawyer.MembershipId</td>
+                </tr>
+                <tr>
+                    <th>الحالة المهنية</th>
+                    <td>@Model.Lawyer.ApplicationStatus.Name</td>
+                    <th>تاريخ المزاولة</th>
+                    <td>@(Model.Lawyer.PracticeStartDate?.ToString("yyyy/MM/dd") ?? "---")</td>
+                </tr>
+                <tr>
+                    <th>الهاتف/الجوال</th>
+                    <td>@(Model.Lawyer.ContactInfo?.MobileNumber ?? "---")</td>
+                    <th>المحافظة</th>
+                    <td>@(Model.Governorate ?? "---")</td>
+                </tr>
+            </table>
+
+            <h6 class="fw-bold mb-2 mt-4">معلومات القرض</h6>
+            <table class="table-custom">
+                <tr>
+                    <th>رقم القرض</th>
+                    <td>@Model.Id.ToString("D5")</td>
+                    <th>تاريخ تقديم القرض</th>
+                    <td>@Model.ApplicationDate.ToString("yyyy/MM/dd")</td>
+                </tr>
+                <tr>
+                    <th>قيمة القرض</th>
+                    <td class="fw-bold">@Model.Amount.ToString("N2") ₪</td>
+                    <th>عدد الأقساط</th>
+                    <td>@Model.InstallmentCount</td>
+                </tr>
+                <tr>
+                    <th>القسط الشهري</th>
+                    <td>@((Model.Amount / Model.InstallmentCount).ToString("N2")) ₪</td>
+                    <th>تاريخ الحصول على القرض</th>
+                    <td>@Model.StartDate.ToString("yyyy/MM/dd")</td>
+                </tr>
+                <tr>
+                    <th>سبب القرض</th>
+                    <td colspan="3">@(Model.LoanReason ?? "---")</td>
+                </tr>
+            </table>
+
+            <h6 class="fw-bold mb-2 mt-4">معلومات الكفلاء</h6>
+            <table class="table-custom text-center">
+                <tr>
+                    <th style="width:30%; text-align:center;">اسم الكفيل</th>
+                    <th style="width:20%; text-align:center;">الحالة</th>
+                    <th style="width:20%; text-align:center;">تاريخ المزاولة</th>
+                    <th style="width:30%; text-align:center;">توقيع الكفيل</th>
+                </tr>
+                @foreach (var g in Model.Guarantors)
+                {
+                    <tr>
+                        <td>@(g.GuarantorType == "Lawyer" ? g.LawyerGuarantor?.ArabicName : g.ExternalName)</td>
+                        <td>@(g.GuarantorType == "Lawyer" ? "محامي مزاول" : "خارجي")</td>
+                        <td>@(g.GuarantorType == "Lawyer" ? g.LawyerGuarantor?.PracticeStartDate?.ToString("yyyy") : "---")</td>
+                        <td style="height: 40px;"></td>
+                    </tr>
+                }
+            </table>
+            <div class="signatures mt-5 pt-5"><div class="signature-box">توقيع الموظف المختص</div></div>
+            <div class="pba-footer mt-auto"><span>📍 المركز الرئيسي: القدس</span> <span>📍 رام الله: شارع الإرسال</span> <span>📍 غزة: دوار أنصار</span> <span>📞 08-2641960</span></div>
+        </div>
+    </div>
+
+    <!-- 2: قرار مجلس -->
+    <div class="a4-page page-decision">
+        <div class="watermark">PALESTINIAN BAR ASSOCIATION</div>
+        <div class="content-wrapper">
+            <div class="pba-header">
+                <div class="loan-number-box">رقم القرض / @Model.Id.ToString("D5")</div>
+                <div class="header-text"><h3>نقابة المحامين الفلسطينيين</h3><h5>PALESTINIAN BAR ASSOCIATION</h5></div>
+                <div class="header-logo"><img src="~/Content/images/logo.png" alt="Logo" style="border-radius:50%;"></div>
+            </div>
+            <div class="doc-title">قرار مجلس</div>
+            <div style="font-size: 16px; line-height: 2.5; margin-top: 40px;">
+                <div class="flex-row-input"><span>قرر مجلس النقابة منح مقدم الطلب الأستاذ/ة:</span><div style="flex-grow: 2;">@Model.Lawyer.ArabicName</div><span>المحامي</span></div>
+                <div class="flex-row-input"><span>مبلغ وقدره /</span><div>@Model.Amount.ToString("N2") ₪</div><span>على برنامج القرض الحسن بعد ان يتم مراجعة وتدقيق الطلب</span></div>
+                <div class="mb-3">واستيفاء اي نقص فيه ويوقع الكفلاء وتستكمل الاجراءات الاخرى ,على ان يسدد القرض على اقساط</div>
+                <div class="flex-row-input"><span>شهرية بواقع /</span><div>@((Model.Amount / Model.InstallmentCount).ToString("N2")) ₪</div><span>شهرياً وعلى ان تبدا من تاريخ /</span><div>@Model.StartDate.ToString("yyyy/MM/dd")</div><span>وحتى الوفاء التام.</span></div>
+            </div>
+
+            <!-- منطقة التواقيع الديناميكية لأعضاء المجلس -->
+            <div class="d-flex justify-content-between flex-wrap text-center" style="margin-top: 100px;">
+                @if (ViewBag.BoardMembers != null)
+                {
+                    foreach (var member in ViewBag.BoardMembers)
+                    {
+                        <div style="width: 30%; margin-bottom: 70px;">
+                            <!-- 💡 التعديل هنا: استخدام Title بدلاً من Position -->
+                            <div style="font-size:16px; font-weight:bold; margin-bottom: 50px; color: var(--pba-red);">
+                                @member.Title
+                            </div>
+                            <div style="font-size:15px; font-weight:bold; border-top: 1px dotted #000; padding-top: 10px; width: 85%; margin: 0 auto;">
+                                @member.Name
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="signatures w-100" style="margin-top: 100px;">
+                        <div class="signature-box" style="border:none; font-size:16px;">نائب النقيب<br>...................</div>
+                        <div class="signature-box" style="border:none; font-size:16px;">أمين السر<br>...................</div>
+                        <div class="signature-box" style="border:none; font-size:16px;">أمين الصندوق<br>...................</div>
+                    </div>
+                }
+            </div>
+
+            <div class="pba-footer mt-auto"><span>📍 المركز الرئيسي: القدس</span> <span>📍 رام الله: شارع الإرسال</span> <span>📍 غزة: دوار أنصار</span> <span>📞 08-2641960</span></div>
+        </div>
+    </div>
+
+    <!-- 3: كفالة شخصية (تكرار لكل كفيل) -->
+    @if (Model.Guarantors.Any())
+    {
+        foreach (var guarantor in Model.Guarantors)
+        {
+            var gName = guarantor.GuarantorType == "Lawyer" ? guarantor.LawyerGuarantor?.ArabicName : guarantor.ExternalName;
+            var gId = guarantor.GuarantorType == "Lawyer" ? guarantor.LawyerGuarantor?.NationalIdNumber : guarantor.ExternalIdNumber;
+            var gJob = guarantor.GuarantorType == "Lawyer" ? "محامي مزاول" : guarantor.JobTitle;
+            var gWork = guarantor.GuarantorType == "Lawyer" ? "نقابة المحامين" : guarantor.Workplace;
+
+            string gAddress = "---";
+            if (guarantor.GuarantorType == "Lawyer" && guarantor.LawyerGuarantor?.ContactInfo != null)
+            {
+                gAddress = guarantor.LawyerGuarantor.ContactInfo.Governorate + " - " + guarantor.LawyerGuarantor.ContactInfo.City;
+            }
+            else if (guarantor.GuarantorType == "External")
+            {
+                gAddress = guarantor.HomeAddress ?? "---";
+            }
+
+            var gBirthDate = guarantor.GuarantorType == "Lawyer" ? guarantor.LawyerGuarantor?.BirthDate.ToString("yyyy/MM/dd") : guarantor.BirthDate?.ToString("yyyy/MM/dd");
+            var gMobile = guarantor.GuarantorType == "Lawyer" ? guarantor.LawyerGuarantor?.ContactInfo?.MobileNumber : guarantor.MobileNumber;
+
+            <div class="a4-page page-guarantee">
+                <div class="watermark">PALESTINIAN BAR ASSOCIATION</div>
+                <div class="content-wrapper">
+                    <div class="pba-header">
+                        <div class="loan-number-box">رقم القرض / @Model.Id.ToString("D5")</div>
+                        <div class="header-text"><h3>نقابة المحامين الفلسطينيين</h3><h5>PALESTINIAN BAR ASSOCIATION</h5></div>
+                        <div class="header-logo"><img src="~/Content/images/logo.png" alt="Logo" style="border-radius:50%;"></div>
+                    </div>
+                    <div class="doc-title">كفالة شخصية</div>
+                    <div style="line-height: 2.2;">
+                        <div class="flex-row-input"><span>نعم انا /</span><div>@gName</div><span>احمل هوية رقم/</span><div>@gId</div></div>
+                        <div class="flex-row-input"><span>تاريخ الميلاد /</span><div>@(gBirthDate ?? "........")</div><span>الجوال /</span><div>@(gMobile ?? "........")</div></div>
+                        <div class="flex-row-input"><span>بوظيفة /</span><div>@gJob</div><span>اعمل في /</span><div>@gWork</div></div>
+                        <div class="flex-row-input"><span>براتب اساسي /</span><div>@(guarantor.BasicSalary?.ToString("N2") ?? "........")</div><span>صافي الراتب /</span><div>@(guarantor.NetSalary?.ToString("N2") ?? "........")</div></div>
+                        <div class="flex-row-input"><span>اسم البنك /</span><div>@(guarantor.BankName ?? "........")</div><span>رقم حساب /</span><div>@(guarantor.BankAccountNumber ?? "........")</div></div>
+                        <div class="flex-row-input"><span>عنوان السكن /</span><div style="flex-grow:3;">@gAddress</div></div>
+                    </div>
+                    <h6 class="fw-bold mt-4 text-decoration-underline">إقرار الكفيل بالكفالة</h6>
+                    <div class="legal-text">
+                        اقر بأنني فوضت جهة عملي بخصم اية مبالغ مستحقة لنقابة المحامين الفلسطينيين بدون قيد او شرط فور طلبت النقابة ذلك مقابل كفالة غرم واداء للمقترض الموضحة بياناته ادناه بحد اقصي قيمة القرض وفق الشروط المقررة في النقابة ، وفي حال انهاء خدماتي من عملي الحالي لاي سبب فأنني اقبل بحسم جميع مستحقات النقابة دفعة واحدة من استحقاقاتي لدي جهة عملي او المؤسسة العامة للتقاعد او التأمينات الاجتماعية واتخاذ جميع الاجراءات النظامية والقانونية واقر بالموافقة علي مشاركة بياناتي الائتمائية مع نقابة المحاميين الفلسطينيين ، كما اقر بعدم المطالبة بالغاء هذه الكفالة او تخفيض القسط او المطالبة بايقاف الخصم من راتبي بعد تأخر مكفولي حتي سداد كامل القرض واخلاء مسؤولية نقابة المحامين من أي مطالبات بيني وبين المقترض ويحق لنقابة المحامين تحويل أي مبلغ يخص الكفيل لحساب نقابة المحامين الفلسطينيين ويحق للنقابة قبضه وصرفه واستلامه ايضا باي وسيلة كانت دون معارضة مني.
+                    </div>
+                    <h6 class="fw-bold mt-3 text-decoration-underline">معلومات القرض</h6>
+                    <div class="flex-row-input"><span>اسم المقترض /</span><div style="flex-grow:2;">@Model.Lawyer.ArabicName</div><span>هوية رقم/</span><div>@Model.Lawyer.NationalIdNumber</div></div>
+                    <table class="table-custom mt-2 text-center">
+                        <tr><th style="text-align:center;">نوع القرض</th><th style="text-align:center;">قيمة المبلغ المكفول</th><th style="text-align:center;">العملة</th><th style="text-align:center;">مدة السداد بالسنوات</th></tr>
+                        <tr><td class="fw-bold">@Model.LoanType.Name</td><td class="fw-bold">@Model.Amount.ToString("N2")</td><td class="fw-bold">شيكل</td><td class="fw-bold">@(Math.Round((decimal)Model.InstallmentCount / 12, 1)) سنة</td></tr>
+                    </table>
+                    <div class="signatures mt-5"><div class="signature-box" style="border:none;">التاريخ/ ....................</div><div class="signature-box">توقيع الكفيل/</div></div>
+                    <div class="pba-footer mt-auto"><span>📍 المركز الرئيسي: القدس</span> <span>📍 رام الله: شارع الإرسال</span> <span>📍 غزة: دوار أنصار</span> <span>📞 08-2641960</span></div>
+                </div>
+            </div>
+        }
+    }
+
+    <!-- 4: سند إقرار ومديونية -->
+    <div class="a4-page page-bond">
+        <div class="watermark">PALESTINIAN BAR ASSOCIATION</div>
+        <div class="content-wrapper">
+            <div class="pba-header">
+                <div class="loan-number-box">رقم القرض / @Model.Id.ToString("D5")</div>
+                <div class="header-text"><h3>نقابة المحامين الفلسطينيين</h3><h5>PALESTINIAN BAR ASSOCIATION</h5></div>
+                <div class="header-logo"><img src="~/Content/images/logo.png" alt="Logo" style="border-radius:50%;"></div>
+            </div>
+            <div class="doc-title">سند إقرار ومديونية</div>
+            <div class="flex-row-input mt-4" style="font-size: 15px;"><span>نعم انا الموقع ادناه المحامي/ة</span><div style="flex-grow:2;">@Model.Lawyer.ArabicName</div><span>احمل هوية رقم/</span><div>@Model.Lawyer.NationalIdNumber</div></div>
+            <div class="legal-text fs-6 mt-3">
+                اقر بانني استفيد من برنامج القرض الحسن بنقابة المحامين وذلك بمبلغ وقدره / <span class="fw-bold">@Model.Amount.ToString("N2") شيكل</span> <br>
+                على ان اقوم بسداد هذا المبلغ على دفعات شهريه محرر بها كمبيالات ، وفي حال تخلفي عن سداد اى دفعه فى موعد المحدد لها تعتبر جميع الدفعات مستحقة الاداء.<br>
+                ويحق لنقابه المحامين تنفيذ جميع الكمبيالات او الكمبيالة الاجمالية وفقا للأصول القانونية.<br>
+                كما واننى اقر بانه يعمل بهذا السند اما دائرة التنفيذ ولا يحق لى ان اعترض على التنفيذ وأسقط حقى بالاعتراض على التنفيذ مستقبلا .
+            </div>
+            <div class="signatures mt-4"><div class="signature-box" style="border:none;">كفيل<br>........................</div><div class="signature-box" style="border:none;">كفيل<br>........................</div><div class="signature-box" style="border:none;">كفيل<br>........................</div><div class="signature-box" style="border:none;">المقر بما جاء فيه<br>@Model.Lawyer.ArabicName</div></div>
+            <div class="signatures mt-4 mb-5"><div class="signature-box" style="border:none;">شاهد<br>........................</div><div class="signature-box" style="border:none;">شاهد<br>........................</div><div class="signature-box" style="border:none; width: 50%;">الموظف المختص<br>........................</div></div>
+            <h6 class="fw-bold mt-4 text-decoration-underline">تفويض</h6>
+            <div class="legal-text fs-6">
+                كما وانني والكفلاء من الاساتذة المحامين وبموجب توقيعنا على هذا السند فاننا نفوض نقابة المحامين بالتصرف باى مبالغ مستحقة لنا او قد تستحق نظير اى عمل او حقوق لنا بموجب انظمة النقابة تصرفا لسداد قيمة أي قسط او قيمة القرض بالكامل حتى سداده وهذا حال عدم التزامنا بسداد اى قسط من الاقساط فى موعده.
+            </div>
+            <div class="signatures mt-4"><div class="signature-box" style="border:none;">كفيل<br>........................</div><div class="signature-box" style="border:none;">كفيل<br>........................</div><div class="signature-box" style="border:none;">المقر بما جاء فيه<br>@Model.Lawyer.ArabicName</div></div>
+            <div class="signatures mt-4"><div class="signature-box" style="border:none;">شاهد<br>........................</div><div class="signature-box" style="border:none;">شاهد<br>........................</div><div class="signature-box" style="border:none; width: 50%;">الموظف المختص<br>........................</div></div>
+            <div class="pba-footer mt-auto"><span>📍 المركز الرئيسي: القدس</span> <span>📍 رام الله: شارع الإرسال</span> <span>📍 غزة: دوار أنصار</span> <span>📞 08-2641960</span></div>
+        </div>
+    </div>
+
+    <!-- 5: كمبيالة والدفع بها -->
+    @{
+        string lawyerAddress = "---";
+        if (Model.Lawyer.ContactInfo != null)
+        {
+            lawyerAddress = Model.Lawyer.ContactInfo.Governorate + " - " + Model.Lawyer.ContactInfo.City;
+        }
+    }
+    <div class="a4-page page-bill">
+        <div class="watermark">PALESTINIAN BAR ASSOCIATION</div>
+        <div class="content-wrapper">
+            <div class="pba-header">
+                <div class="loan-number-box">رقم القرض / @Model.Id.ToString("D5")</div>
+                <div class="header-text"><h3>نقابة المحامين الفلسطينيين</h3><h5>PALESTINIAN BAR ASSOCIATION</h5></div>
+                <div class="header-logo"><img src="~/Content/images/logo.png" alt="Logo" style="border-radius:50%;"></div>
+            </div>
+            <div class="doc-title">كمبيالة والدفع بها</div>
+            <div class="flex-row-input mt-4 fw-bold"><span>المبلغ/</span><div>@Model.Amount.ToString("N2")</div><span>العملة/</span><div>شيكل</div><span>تستحق بتاريخ/</span><div>عند الطلب</div></div>
+            <div class="flex-row-input mt-3 fw-bold"><span>اقر انا الموقع ادناه/</span><div style="flex-grow:2;">@Model.Lawyer.ArabicName</div><span>من سكان/</span><div style="flex-grow:2;">@lawyerAddress</div><span>هوية رقم /</span><div>@Model.Lawyer.NationalIdNumber</div></div>
+            <div class="fw-bold mt-3 fs-6">اتعهد و التزم ان ادفع بموجب هذه الكمبيالة الى/ نقابة المحاميين الفلسطينيين</div>
+            <div class="flex-row-input mt-2 fw-bold"><span>المبلغ المرقوم اعلاه / </span><div style="flex-grow: 1;">فقط @BarManagementSystem_v2.Helpers.TafqeetHelper.ConvertToArabic(Model.Amount, "شيكل") لا غير.</div></div>
+            <div class="legal-text mt-4 text-justify" style="font-size: 14px;">
+                وذلك مقابل قرض حسن استلمته من النقابة اعلاه عداً ونقداً . و أتعهد بدفع المبلغ المذكور لها جملة واحدة و بتاريخ الاستحقاق و عند طلبها دفعة واحدة و دون تأخير و دون تقسيط و اقر بانني قادر و مقتدر على دفع المبلغ جملة واحدة دون تقسيط في موعد استحقاقه عند الطلب و دون أي طعن .<br>
+                و كما اقر بانه لا يجوز لي الاعتراض على تنفيذ هذه الكمبيالة امام دوائر التنفيذ و مقر بصحتها امام جميع الجهات الرسمية و العرفية و القضائية و دوائر التنفيذ و جميع المحاكم و مقر بصحة توقيعي عليها و مقر باستمرار المبلغ في ذمتي و انه لا يجوز لي الاعتراض عليها و انني قادر و مقتدر على دفع المبلغ المبين فيها في موعده دفعة واحدة و لا يحق لي طلب تقسيط المبلغ .<br>
+                و كما اقر بانه لا يجوز لي طلب وقف تنفيذها او الطعن فيها ولا يجوز لي انكار الدين فيها او الدفع باي دفع حيث ان القرض و المبلغ ثابت قطعا في ذمتي لها ولا يوجد لي أي طعن في المبلغ ولا القرض ولا هذه الكمبيالة .<br>
+                و التزم بالإقرار بها امام جميع الجهات الرسمية و العرفية و القضائية و دوائر التنفيذ و جميع الجهات و المحاكم .<br>
+                و كما اقر بان الوفاء بقيمتها لا يثبت الا بالسندات الخطية الموقعة منها و ان بقائها بحوزة النقابة قرينة على بقاء المبلغ و القرض و قيامه في ذمتي و كما اقر بانه لا يجوز لي رفع أي دعوى او طلب لعرقلة تنفيذ هذه الكمبيالة و هذا اقرار مطلق مني بذلك . ولا يجوز لي الدفع بالتقادم باي وقت كان .
+            </div>
+            <h6 class="fw-bold mt-4">و نقر نحن الكفلاء:</h6>
+            <div class="legal-text fw-bold">الموقعين على هذه الكمبيالة باننا كفلاء ضامنين متضامنين مع المدين بما جاء اعلاه بدفع المبلغ للنقابة ولا يجوز لنا الدفع باي دفع او انكار</div>
+            <div class="signatures mt-5"><div class="signature-box" style="border:none;">توقيع المدين<br>@Model.Lawyer.ArabicName</div><div class="signature-box" style="border:none;">شاهد<br>........................</div><div class="signature-box" style="border:none;">شاهد<br>........................</div></div>
+            <div class="flex-row-input mt-5 w-50 mx-auto"><span>تحريرا في </span><div>........................</div><span>توقيع الكفلاء المتضامنين</span><div>........................</div></div>
+            <div class="text-center mt-5 fw-bold text-danger border-top border-2 border-danger pt-2">تم انشاء هذه الكمبيالة في مقر نقابة المحامي بغزة الرئيسي و بحضور المقر فيه و ممثلي النقابة و الكفلاء و ممثل لجنة القروض و الشهود و تم الاتفاق ان الوفاء بالكمبيالة يكون بمقر النقابة الرئيسي .</div>
+            <div class="pba-footer mt-auto"><span>📍 المركز الرئيسي: القدس</span> <span>📍 رام الله: شارع الإرسال</span> <span>📍 غزة: دوار أنصار</span> <span>📞 08-2641960</span></div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function printAll() {
+            document.body.classList.remove('print-mode-specific');
+            document.querySelectorAll('.a4-page').forEach(el => el.classList.remove('print-active'));
+            window.print();
+        }
+
+        function printSpecific(pageClass) {
+            document.body.classList.add('print-mode-specific');
+            document.querySelectorAll('.a4-page').forEach(el => el.classList.remove('print-active'));
+            document.querySelectorAll('.' + pageClass).forEach(el => el.classList.add('print-active'));
+            window.print();
+            setTimeout(() => {
+                document.body.classList.remove('print-mode-specific');
+                document.querySelectorAll('.a4-page').forEach(el => el.classList.remove('print-active'));
+            }, 1000);
+        }
+    </script>
+</body>
+</html>

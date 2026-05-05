@@ -1,0 +1,139 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.LegalResearch>
+@{
+    ViewBag.Title = "إدارة الأبحاث القانونية";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+
+    // جلب الحالات المتاحة من الـ ViewBag
+    var statuses = (ViewBag.Statuses as List<string>) ?? new List<string>();
+}
+
+<div class="container-fluid pt-4 px-4">
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm">
+            <i class="bi bi-check-circle-fill me-2"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="text-primary fw-bold"><i class="bi bi-journal-text me-2"></i> @ViewBag.Title</h4>
+
+        <a href="@Url.Action("Index", "CommitteeManagement", new { area = "Admin" })" class="btn btn-success shadow-sm fw-bold">
+            <i class="bi bi-people-fill me-1"></i> إدارة لجان المناقشة
+        </a>
+    </div>
+
+    <div class="card mb-4 border-0 shadow-sm rounded-4">
+        <div class="card-body bg-light p-4">
+            @using (Html.BeginForm("Index", "LegalResearch", FormMethod.Get, new { @class = "row g-3 align-items-end" }))
+            {
+                <div class="col-md-5">
+                    <label for="searchTerm" class="form-label fw-bold text-secondary">بحث بالعنوان أو اسم المتدرب:</label>
+                    <div class="input-group shadow-sm">
+                        <span class="input-group-text bg-white border-end-0 text-primary"><i class="bi bi-search"></i></span>
+                        <input class="form-control border-start-0" type="search" id="searchTerm" name="searchTerm" value="@ViewBag.SearchTerm" placeholder="أدخل كلمة البحث هنا...">
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <label for="statusFilter" class="form-label fw-bold text-secondary">فلترة حسب الحالة:</label>
+                    <select name="statusFilter" id="statusFilter" class="form-select shadow-sm fw-bold">
+                        <option value="">-- عرض جميع الحالات --</option>
+                        @foreach (var status in statuses)
+                        {
+                            <option value="@status" selected="@(ViewBag.StatusFilter == status ? "selected" : null)">@status</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button class="btn btn-primary w-100 fw-bold shadow-sm" type="submit"><i class="bi bi-funnel-fill me-1"></i> تطبيق</button>
+                    <a href="@Url.Action("Index", "LegalResearch")" class="btn btn-outline-secondary w-100 fw-bold shadow-sm"><i class="bi bi-arrow-counterclockwise me-1"></i> إعادة ضبط</a>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light text-secondary">
+                        <tr>
+                            <th class="ps-4">عنوان البحث</th>
+                            <th>اسم المتدرب (الباحث)</th>
+                            <th>تاريخ التقديم</th>
+                            <th>الحالة</th>
+                            <th>آخر قرار للجنة</th>
+                            <th class="text-end pe-4">إجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="ps-4 fw-bold text-dark" style="max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="@item.Title">
+                                    <i class="bi bi-journal-bookmark text-primary me-1"></i> @item.Title
+                                </td>
+                                <td class="fw-bold">
+                                    @(item.Trainee?.ArabicName ?? "غير محدد")
+                                </td>
+                                <td class="font-monospace text-muted small">@item.SubmissionDate.ToString("yyyy-MM-dd")</td>
+                                <td>
+                                    @{
+                                        string badgeClass = "bg-secondary";
+                                        if (item.Status == "مُقدم") { badgeClass = "bg-primary"; }
+                                        else if (item.Status == "تم تعيين لجنة") { badgeClass = "bg-info text-dark"; }
+                                        else if (item.Status == "مقبول" || item.Status == "مكتمل") { badgeClass = "bg-success"; }
+                                        else if (item.Status == "مرفوض") { badgeClass = "bg-danger"; }
+                                        else if (item.Status == "تعديلات مطلوبة") { badgeClass = "bg-warning text-dark"; }
+                                    }
+                                    <span class="badge @badgeClass px-3 py-2 shadow-sm">@item.Status</span>
+                                </td>
+                                <td>
+                                    @{
+                                        var lastDecision = item.Decisions?.OrderByDescending(d => d.DecisionDate).FirstOrDefault()?.Result;
+                                        if (string.IsNullOrEmpty(lastDecision))
+                                        {
+                                            <span class="text-muted small">---</span>
+                                        }
+                                        else
+                                        {
+                                            string decColor = lastDecision == "ناجح" ? "text-success" : (lastDecision == "راسب" ? "text-danger" : "text-warning");
+                                            <span class="fw-bold @decColor"><i class="bi bi-caret-left-fill small"></i> @lastDecision</span>
+                                        }
+                                    }
+                                </td>
+                                <td class="text-end pe-4">
+                                    <a href="@Url.Action("Details", new { id = item.Id })" class="btn btn-sm btn-dark fw-bold shadow-sm">
+                                        <i class="bi bi-eye ms-1"></i> عرض الملف
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+
+                        @if (!Model.Any())
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center py-5 text-muted">
+                                    <i class="bi bi-journal-x fs-1 d-block mb-3 opacity-25"></i>
+                                    <h5>لا توجد أبحاث قانونية مسجلة حالياً تطابق معايير البحث.</h5>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer bg-white border-top py-3 text-muted small fw-bold">
+            إجمالي الأبحاث المعروضة: <span class="text-primary fs-6">@(Model?.Count() ?? 0)</span>
+        </div>
+    </div>
+</div>

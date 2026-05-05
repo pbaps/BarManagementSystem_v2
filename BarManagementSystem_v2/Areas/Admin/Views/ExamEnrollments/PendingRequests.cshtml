@@ -1,0 +1,86 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.ExamEnrollment>
+@{
+    ViewBag.Title = "طلبات التسجيل بانتظار الموافقة";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold text-dark mb-1"><i class="bi bi-person-lines-fill text-warning me-2"></i> @ViewBag.Title</h4>
+            <p class="text-muted small mb-0">الاختبار الوظيفي: <strong class="text-primary">@ViewBag.ExamTitle</strong></p>
+        </div>
+        <a href="@Url.Action("Index", "Exams")" class="btn btn-outline-secondary fw-bold shadow-sm">
+            <i class="bi bi-arrow-return-right me-1"></i> العودة للامتحانات
+        </a>
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 text-center">
+                <thead class="table-light text-muted">
+                    <tr>
+                        <th class="ps-4 text-start">اسم المحامي المزاول</th>
+                        <th>رقم الهوية</th>
+                        <th>الحالة النقابية</th>
+                        <th class="pe-4 text-end">الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr id="row_@item.Id">
+                            <td class="ps-4 text-start fw-bold text-dark">
+                                <i class="bi bi-person-badge text-primary me-2"></i> @item.GraduateApplication.ArabicName
+                            </td>
+                            <td class="font-monospace">@item.GraduateApplication.NationalIdNumber</td>
+                            <td><span class="badge bg-primary px-3 py-2 rounded-pill">محامي مزاول</span></td>
+                            <td class="pe-4 text-end">
+                                <button class="btn btn-sm btn-success fw-bold px-3 shadow-sm" onclick="handleRequest(@item.Id, 'ApproveFunctionalRequest', 'اعتماد')">
+                                    <i class="bi bi-check-circle me-1"></i> اعتماد
+                                </button>
+                                <button class="btn btn-sm btn-danger fw-bold px-3 shadow-sm ms-1" onclick="handleRequest(@item.Id, 'RejectFunctionalRequest', 'رفض')">
+                                    <i class="bi bi-x-circle me-1"></i> رفض
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Any())
+                    {
+                        <tr><td colspan="4" class="py-5 text-muted fw-bold"><i class="bi bi-check2-all fs-1 d-block mb-3 text-success opacity-50"></i> لا توجد طلبات معلقة بانتظار الموافقة حالياً.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function handleRequest(id, actionName, actionText) {
+            var isApprove = actionName.includes("Approve");
+            Swal.fire({
+                title: 'تأكيد الـ' + actionText,
+                text: 'هل أنت متأكد من رغبتك في ' + actionText + ' طلب هذا المحامي؟',
+                icon: isApprove ? 'question' : 'warning',
+                showCancelButton: true,
+                confirmButtonColor: isApprove ? '#198754' : '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'نعم، ' + actionText,
+                cancelButtonText: 'إلغاء'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.post('/Admin/ExamEnrollments/' + actionName, { id: id }, function(res) {
+                        if(res.success) {
+                            Swal.fire('تم!', res.message, 'success');
+                            $('#row_' + id).fadeOut(300, function() { $(this).remove(); });
+                        } else {
+                            Swal.fire('خطأ', res.message, 'error');
+                        }
+                    });
+                }
+            });
+        }
+    </script>
+}

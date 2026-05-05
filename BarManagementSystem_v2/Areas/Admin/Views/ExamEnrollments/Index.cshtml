@@ -1,0 +1,130 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.ExamEnrollmentViewModel
+
+@{
+    ViewBag.Title = "تسجيل المتقدمين";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold mb-1">
+                <i class="bi bi-person-plus-fill text-primary me-2"></i> تسجيل المتقدمين
+            </h4>
+            <p class="text-muted small mb-0">
+                الامتحان: <strong class="text-dark">@Model.ExamTitle</strong> <span class="badge bg-info bg-opacity-10 text-info mx-2">@Model.ExamTypeName</span>
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            @using (Html.BeginForm("ExportApplicantsList", "ExamEnrollments", FormMethod.Post, new { @class = "m-0" }))
+            {
+                @Html.AntiForgeryToken()
+                @Html.Hidden("examId", Model.ExamId)
+            <a href="@Url.Action("ExportApplicantsList", "ExamEnrollments", new { area = "Admin", examId = Model.ExamId })" class="btn btn-success fw-bold shadow-sm">
+                <i class="bi bi-file-earmark-excel me-1"></i> تصدير كشف المتقدمين
+            </a>
+            }
+            <a href="@Url.Action("Create", new { examId = Model.ExamId })" class="btn btn-warning fw-bold shadow-sm">
+                <i class="bi bi-plus-circle me-1"></i> إضافة يدوية
+            </a>
+            <a href="@Url.Action("Index", "Exams")" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i> عودة
+            </a>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body bg-light">
+            @using (Html.BeginForm("Index", "ExamEnrollments", FormMethod.Get, new { @class = "row g-3" }))
+            {
+                <input type="hidden" name="examId" value="@Model.ExamId" />
+                <div class="col-md-10">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0"><i class="bi bi-search"></i></span>
+                        <input type="text" name="searchTerm" class="form-control border-start-0" placeholder="ابحث بالاسم أو رقم الهوية..." value="@ViewBag.SearchTerm">
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100 fw-bold">بحث</button>
+                </div>
+            }
+        </div>
+    </div>
+
+    @if (Model.Candidates.Any())
+    {
+        using (Html.BeginForm("Index", "ExamEnrollments", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            @Html.HiddenFor(m => m.ExamId)
+            @Html.HiddenFor(m => m.ExamTitle)
+            @Html.HiddenFor(m => m.ExamTypeName)
+
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 fw-bold text-muted">قائمة المرشحين (@Model.Candidates.Count)</h6>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="selectAll">
+                        <label class="form-check-label fw-bold small" for="selectAll">تحديد الكل</label>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="ps-4">الحالة</th>
+                                <th>الاسم</th>
+                                <th>رقم الهوية / العضوية</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (int i = 0; i < Model.Candidates.Count; i++)
+                            {
+                                @Html.HiddenFor(m => m.Candidates[i].ApplicantId)
+                                @Html.HiddenFor(m => m.Candidates[i].Name)
+                                @Html.HiddenFor(m => m.Candidates[i].Identifier)
+
+                                <tr class="@(Model.Candidates[i].IsEnrolled ? "table-success bg-opacity-10" : "")">
+                                    <td class="ps-4" style="width: 50px;">
+                                        @Html.CheckBoxFor(m => m.Candidates[i].IsEnrolled, new { @class = "form-check-input candidate-chk", style = "transform: scale(1.2); cursor: pointer;" })
+                                    </td>
+                                    <td>
+                                        <div class="fw-bold">@Model.Candidates[i].Name</div>
+                                    </td>
+                                    <td class="font-monospace text-secondary">
+                                        @Model.Candidates[i].Identifier
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card-footer bg-white py-3 d-flex justify-content-between align-items-center">
+                    <small class="text-muted">تأكد من تحديد جميع المتقدمين المطلوبين قبل الحفظ.</small>
+                    <button type="submit" class="btn btn-success px-5 fw-bold shadow-sm">
+                        <i class="bi bi-save me-2"></i> حفظ التغييرات
+                    </button>
+                </div>
+            </div>
+        }
+    }
+    else
+    {
+        <div class="text-center py-5">
+            <div class="mb-3 text-muted opacity-25"><i class="bi bi-people display-1"></i></div>
+            <h5 class="text-muted">@ViewBag.NoResultsMessage</h5>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        // تحديد الكل
+        document.getElementById('selectAll').addEventListener('change', function () {
+            var checkboxes = document.querySelectorAll('.candidate-chk');
+            for (var checkbox of checkboxes) {
+                checkbox.checked = this.checked;
+            }
+        });
+    </script>
+}

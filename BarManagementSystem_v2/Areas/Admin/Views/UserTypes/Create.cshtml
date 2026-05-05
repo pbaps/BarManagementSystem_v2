@@ -1,0 +1,47 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.UserTypeViewModel
+
+@{
+    ViewBag.Title = "إضافة نوع صلاحية";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="fw-bold text-dark">إضافة نوع صلاحية جديد</h4>
+    <a href="@Url.Action("Index")" class="btn btn-outline-secondary">عودة للقائمة</a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                @using (Html.BeginForm())
+                {
+                    @Html.AntiForgeryToken()
+
+                    if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="alert alert-danger">
+                            @Html.ValidationSummary(false, "", new { @class = "mb-0" })
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        @Html.LabelFor(m => m.NameArabic, new { @class = "form-label fw-bold" })
+                        @Html.TextBoxFor(m => m.NameArabic, new { @class = "form-control", placeholder = "مثال: مدير النظام" })
+                        @Html.ValidationMessageFor(m => m.NameArabic, "", new { @class = "text-danger small" })
+                    </div>
+
+                    <div class="mb-4">
+                        @Html.LabelFor(m => m.NameEnglish, new { @class = "form-label fw-bold" })
+                        @Html.TextBoxFor(m => m.NameEnglish, new { @class = "form-control", placeholder = "Example: Admin" })
+                        @Html.ValidationMessageFor(m => m.NameEnglish, "", new { @class = "text-danger small" })
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-success">حفظ البيانات</button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,119 @@
+﻿@{
+    ViewBag.Title = "ترحيل البيانات (Data Migration)";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex align-items-center mb-4">
+        <div class="bg-primary bg-opacity-10 p-3 rounded-circle me-3">
+            <i class="bi bi-database-fill-up fs-2 text-primary"></i>
+        </div>
+        <div>
+            <h4 class="fw-bold mb-1">معالج استيراد البيانات التاريخية</h4>
+            <p class="text-muted small mb-0">استيراد بيانات المحامين المزاولين وأرصدتهم المالية من ملفات Excel وفقاً للقوالب المعتمدة.</p>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0 rounded-4 h-100 border-top border-4 border-primary">
+                <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0 text-primary"><i class="bi bi-people-fill me-2"></i> استيراد المحامين المزاولين</h6>
+                    <a href="@Url.Action("DownloadLawyersTemplate")" class="btn btn-sm btn-outline-primary fw-bold">
+                        <i class="bi bi-cloud-arrow-down me-1"></i> تحميل القالب
+                    </a>
+                </div>
+                <div class="card-body p-4 text-center">
+                    <p class="text-muted small mb-4">يرجى تحميل القالب المعتمد وتعبئته بالبيانات، ثم رفعه هنا ليتم إنشاء حسابات وملفات للمحامين آلياً.</p>
+
+                    @using (Html.BeginForm("ImportLawyers", "DataMigration", FormMethod.Post, new { id = "formLawyers", enctype = "multipart/form-data" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="file" name="file" class="form-control form-control-lg mb-3 bg-light border-primary" accept=".xlsx" required />
+                        <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold shadow-sm">
+                            <i class="bi bi-upload me-2"></i> بدء استيراد المحامين
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0 rounded-4 h-100 border-top border-4 border-success">
+                <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0 text-success"><i class="bi bi-cash-coin me-2"></i> استيراد الرسوم المالية السابقة</h6>
+                    <a href="@Url.Action("DownloadFeesTemplate")" class="btn btn-sm btn-outline-success fw-bold">
+                        <i class="bi bi-cloud-arrow-down me-1"></i> تحميل القالب
+                    </a>
+                </div>
+                <div class="card-body p-4 text-center">
+                    <p class="text-muted small mb-4">قم بتحميل قالب الرسوم لتسجيل الأرصدة الافتتاحية والإيصالات التاريخية للمحامين الموجودين مسبقاً بالنظام.</p>
+
+                    @using (Html.BeginForm("ImportHistoricalFees", "DataMigration", FormMethod.Post, new { id = "formFees", enctype = "multipart/form-data" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="file" name="file" class="form-control form-control-lg mb-3 bg-light border-success" accept=".xlsx" required />
+                        <button type="submit" class="btn btn-success btn-lg w-100 fw-bold shadow-sm">
+                            <i class="bi bi-upload me-2"></i> بدء استيراد الرسوم المالية
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function handleAjaxUpload(formId, loadingText) {
+            $('#' + formId).on('submit', function (e) {
+                e.preventDefault();
+                var formData = new FormData(this);
+
+                Swal.fire({
+                    title: loadingText,
+                    html: 'الرجاء عدم إغلاق الصفحة. قد تستغرق العملية بضع دقائق بناءً على حجم البيانات...',
+                    allowOutsideClick: false,
+                    didOpen: () => { Swal.showLoading(); }
+                });
+
+                $.ajax({
+                    url: this.action,
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function (res) {
+                        if (res.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'نجاح!',
+                                html: res.message,
+                                confirmButtonColor: '#198754'
+                            }).then(() => {
+                                document.getElementById(formId).reset();
+                            });
+                        } else {
+                            // 💡 رسالة الخطأ أصبحت دقيقة وتخبرك بالحقل المسبب للمشكلة 💡
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'تنبيه: توقف الاستيراد',
+                                html: `<div class="text-start" dir="ltr" style="max-height: 200px; overflow-y: auto;">${res.message}</div>`,
+                                confirmButtonColor: '#dc3545'
+                            });
+                        }
+                    },
+                    error: function () {
+                        Swal.fire('خطأ بالاتصال', 'حدث خطأ أثناء إرسال الملف للخادم.', 'error');
+                    }
+                });
+            });
+        }
+
+        $(document).ready(function () {
+            handleAjaxUpload('formLawyers', 'جاري معالجة ورفع بيانات المحامين...');
+            handleAjaxUpload('formFees', 'جاري معالجة القيود المالية والرسوم...');
+        });
+    </script>
+}

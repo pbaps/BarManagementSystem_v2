@@ -1,0 +1,62 @@
+﻿@{
+    ViewBag.Title = "انتهت الجلسة";
+    Layout = null; // لا نستخدم التخطيط الرئيسي هنا
+}
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>انتهت الجلسة</title>
+    <link href="~/Content/bootstrap.min.css" rel="stylesheet" />
+    <style>
+        body {
+            background-color: #f8f9fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            font-family: 'Cairo', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .session-card {
+            max-width: 450px;
+            width: 90%;
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            text-align: center;
+            border-top: 5px solid #ffc107;
+        }
+
+        .icon-box {
+            width: 80px;
+            height: 80px;
+            background: #fff3cd;
+            color: #ffc107;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            margin: 0 auto 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="session-card">
+        <div class="icon-box">
+            <span>⚠️</span>
+        </div>
+        <h3 class="fw-bold mb-3">انتهت صلاحية الجلسة</h3>
+        <p class="text-muted mb-4">
+            لقد انتهت جلستك بسبب عدم النشاط لفترة طويلة حفاظاً على أمان النظام. يرجى تسجيل الدخول مرة أخرى للمتابعة.
+        </p>
+        <a href="@Url.Action("Login", "AdminLogin", new { area = "Admin" })" class="btn btn-primary w-100 py-2 fw-bold">
+            تسجيل الدخول مرة أخرى
+        </a>
+    </div>
+</body>
+</html>

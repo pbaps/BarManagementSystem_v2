@@ -1,0 +1,136 @@
+﻿@model BarManagementSystem_v2.Models.Exam
+
+@{
+    ViewBag.Title = "تعديل الامتحان";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-warning text-dark py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-pencil-square me-2"></i> تعديل بيانات الامتحان</h5>
+                    <a href="@Url.Action("Index")" class="btn btn-sm btn-outline-dark fw-bold border-2">
+                        <i class="bi bi-arrow-right"></i> عودة للقائمة
+                    </a>
+                </div>
+
+                <div class="card-body p-4">
+                    @using (Html.BeginForm())
+                    {
+                        @Html.AntiForgeryToken()
+                        @Html.HiddenFor(model => model.Id)
+
+                        <div class="row g-3">
+                            <div class="col-md-8">
+                                @Html.LabelFor(m => m.Title, new { @class = "form-label fw-bold" })
+                                @Html.TextBoxFor(m => m.Title, new { @class = "form-control", placeholder = "عنوان الامتحان" })
+                                @Html.ValidationMessageFor(m => m.Title, "", new { @class = "text-danger small" })
+                            </div>
+                            <div class="col-md-4">
+                                @Html.LabelFor(m => m.ExamTypeId, "نوع الامتحان", new { @class = "form-label fw-bold" })
+                                @Html.DropDownList("ExamTypeId", null, "--- اختر النوع ---", new { @class = "form-select" })
+                                @Html.ValidationMessageFor(m => m.ExamTypeId, "", new { @class = "text-danger small" })
+                            </div>
+
+                            <hr class="text-muted opacity-25 my-4">
+
+                            <div class="col-md-6">
+                                @Html.LabelFor(m => m.StartTime, new { @class = "form-label fw-bold" })
+                                @Html.TextBoxFor(m => m.StartTime, "{0:yyyy-MM-ddTHH:mm}", new { @class = "form-control", type = "datetime-local", id = "startTime" })
+                                @Html.ValidationMessageFor(m => m.StartTime, "", new { @class = "text-danger small" })
+                            </div>
+                            <div class="col-md-6">
+                                @Html.LabelFor(m => m.EndTime, new { @class = "form-label fw-bold" })
+                                @Html.TextBoxFor(m => m.EndTime, "{0:yyyy-MM-ddTHH:mm}", new { @class = "form-control", type = "datetime-local", id = "endTime" })
+                                @Html.ValidationMessageFor(m => m.EndTime, "", new { @class = "text-danger small" })
+                            </div>
+
+                            <div class="col-md-6">
+                                @Html.LabelFor(m => m.DurationInMinutes, new { @class = "form-label fw-bold" })
+                                <div class="input-group">
+                                    @Html.TextBoxFor(m => m.DurationInMinutes, new { @class = "form-control", type = "number", id = "duration" })
+                                    <span class="input-group-text bg-light">دقيقة</span>
+                                </div>
+                                @Html.ValidationMessageFor(m => m.DurationInMinutes, "", new { @class = "text-danger small" })
+                            </div>
+                            <div class="col-md-6">
+                                @Html.LabelFor(m => m.PassingPercentage, new { @class = "form-label fw-bold" })
+                                <div class="input-group">
+                                    @Html.TextBoxFor(m => m.PassingPercentage, new { @class = "form-control", type = "number" })
+                                    <span class="input-group-text bg-light">%</span>
+                                </div>
+                                @Html.ValidationMessageFor(m => m.PassingPercentage, "", new { @class = "text-danger small" })
+                            </div>
+
+                            <div class="col-12 mt-4">
+                                <div class="card bg-light border p-3">
+                                    <div class="form-check form-switch mb-3">
+                                        @Html.CheckBoxFor(m => m.IsActive, new { @class = "form-check-input", role = "switch", style = "cursor: pointer;" })
+                                        <label class="form-check-label fw-bold" for="IsActive">تفعيل الامتحان (يظهر للمتقدمين)</label>
+                                    </div>
+                                    <div class="form-check form-switch">
+                                        @Html.CheckBoxFor(m => m.ShowResultInstantly, new { @class = "form-check-input", role = "switch", style = "cursor: pointer;" })
+                                        <label class="form-check-label fw-bold" for="ShowResultInstantly">إظهار النتيجة فوراً بعد التسليم</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-12 mt-3">
+                                <a class="text-decoration-none fw-bold small text-primary" data-bs-toggle="collapse" href="#advancedSettings" role="button">
+                                    <i class="bi bi-gear-fill me-1"></i> إعدادات متقدمة (شروط الاختبار الوظيفي)
+                                </a>
+                                <div class="collapse mt-3" id="advancedSettings">
+                                    <div class="card card-body shadow-sm border-0 bg-light">
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                @Html.LabelFor(model => model.MinPracticeYears, new { @class = "form-label small fw-bold" })
+                                                @Html.EditorFor(model => model.MinPracticeYears, new { htmlAttributes = new { @class = "form-control form-control-sm", type = "number" } })
+                                            </div>
+                                            <div class="col-md-6">
+                                                @Html.LabelFor(model => model.RequiredApplicationStatusId, new { @class = "form-label small fw-bold" })
+                                                @Html.DropDownList("RequiredApplicationStatusId", null, "--- اختياري ---", new { @class = "form-select form-select-sm" })
+                                            </div>
+                                            <div class="col-12">
+                                                @Html.LabelFor(model => model.RequirementsNote, new { @class = "form-label small fw-bold" })
+                                                @Html.TextAreaFor(model => model.RequirementsNote, new { @class = "form-control form-control-sm", rows = "2" })
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-grid mt-5 d-md-flex justify-content-md-end gap-2">
+                            <a href="@Url.Action("Index")" class="btn btn-light border fw-bold px-4">إلغاء</a>
+                            <button type="submit" class="btn btn-warning fw-bold px-5 shadow-sm">
+                                <i class="bi bi-save me-2"></i> حفظ التعديلات
+                            </button>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @Scripts.Render("~/bundles/jqueryval")
+    <script>
+        $(document).ready(function () {
+            // إعادة حساب المدة عند تغيير التواريخ
+            $('#startTime, #endTime').on('change', function () {
+                var start = new Date($('#startTime').val());
+                var end = new Date($('#endTime').val());
+
+                if (start && end && end > start) {
+                    var diffMinutes = Math.round((end - start) / 60000);
+                    // نحدث المدة فقط إذا كانت فارغة أو صفر، أو إذا أراد المستخدم التحديث التلقائي
+                    // هنا سنجعلها اختيارية للمستخدم عبر عدم فرض القيمة دائماً
+                    // $('#duration').val(diffMinutes);
+                }
+            });
+        });
+    </script>
+}

@@ -1,0 +1,685 @@
+﻿@model BarManagementSystem_v2.Models.GraduateApplication
+@{
+    Layout = null;
+
+    // استخراج بيانات المؤهل العلمي
+    var bachelorQual = Model.Qualifications?.OrderByDescending(q => q.GraduationYear).FirstOrDefault();
+    string uniName = bachelorQual?.UniversityName ?? "";
+    string gradYear = bachelorQual?.GraduationYear.ToString() ?? "";
+    string qualDegree = bachelorQual?.QualificationType?.Name ?? "";
+    string grade = bachelorQual?.GradePercentage.ToString() ?? "";
+
+    // جلب أعضاء المجلس من قاعدة البيانات
+    var boardMembers = ViewBag.BoardMembers as IEnumerable<BarManagementSystem_v2.Models.BoardMember> ?? new List<BarManagementSystem_v2.Models.BoardMember>();
+}
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <title>نموذج التدريب - @Model.ArabicName</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <style>
+        :root { --pba-red: #da251c; }
+
+        @@page {
+            size: A4;
+            margin: 0; /* منع المتصفح من إضافة هوامش تتسبب في صفحات بيضاء */
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif; background: #e9ecef; margin: 0; padding: 0; color: #000;
+            -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important;
+        }
+
+        .no-print-zone {
+            background: #212529; padding: 15px; text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 1000;
+        }
+
+        /* الضبط الدقيق لصفحة A4 */
+        .a4-page {
+            width: 21cm;
+            height: 29.5cm; /* تم تقليلها شعرة لمنع ترحيل أي بكسل لصفحة جديدة */
+            background: #fff; margin: 0 auto; position: relative;
+            box-shadow: 0 0 15px rgba(0,0,0,0.15); page-break-after: always;
+            page-break-inside: avoid; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box;
+        }
+
+        .page-content {
+            padding: 0.8cm 1.5cm 0 1.5cm; /* تقليل الهامش العلوي قليلاً */
+            flex-grow: 1; position: relative; z-index: 2; display: flex; flex-direction: column;
+        }
+
+        .watermark {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 75%; opacity: 0.04; z-index: 1; pointer-events: none;
+        }
+
+        /* الترويسة العلوية */
+        .header-container { display: flex; align-items: center; margin-bottom: 15px; }
+        .header-red-bar { height: 12px; background-color: var(--pba-red); flex-grow: 1; margin-left: 20px; }
+        .header-text { text-align: right; padding-right: 15px; line-height: 1.1; }
+        .header-text h4 { font-weight: 800; margin: 0; font-size: 20px; }
+        .header-text span { font-weight: 700; font-size: 13px; letter-spacing: 0.5px; }
+        .header-logo { height: 80px; }
+
+        .form-title-container { text-align: center; margin: 0 0 15px 0; }
+        .form-title { font-size: 18px; font-weight: 800; display: inline-block; border-bottom: 2px solid #000; padding: 0 15px 3px 15px; }
+
+        /* الجداول - تصغير المسافات */
+        .table-pba { width: 100%; border-collapse: collapse; margin-bottom: 10px; background-color: transparent !important; }
+        .table-pba th, .table-pba td { border: 1px solid #a0a0a0; padding: 4px 8px; font-size: 13px; vertical-align: middle; }
+        .table-pba th { font-weight: 700; width: 18%; }
+
+        .section-title { text-align: center; font-weight: 800; font-size: 16px; margin: 10px 0; }
+        .section-title-line { display: inline-block; border-bottom: 2px solid #000; padding: 0 15px; }
+        .section-title-right { text-align: right; font-weight: 700; color: #888; font-size: 14px; margin-bottom: 5px; }
+
+        /* النصوص */
+        p { font-size: 14px; line-height: 1.8; text-align: justify; font-weight: 600; margin-bottom: 8px; }
+        .input-line { display: inline-block; border-bottom: 1px solid #000; min-width: 100px; text-align: center; font-weight: 700; padding: 0 5px; }
+
+        /* المرفقات (الصفحة 7) */
+        .attachment-item { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+        .attachment-box { width: 45px; height: 20px; border: 1px solid #333; border-radius: 4px; }
+
+        /* التذييل السفلي (Footer) */
+        .footer-container { width: 100%; padding-bottom: 10px; z-index: 2; background: #fff; margin-top: auto; }
+        .footer-red-bar { height: 5px; background-color: var(--pba-red); width: 100%; margin-bottom: 5px; }
+        .footer-content { padding: 0 1.5cm; }
+        .footer-en { display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; direction: ltr; }
+        .footer-ar { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; margin-top: 3px; }
+        .footer-icon { color: var(--pba-red); margin-right: 3px; }
+        .footer-empty-box { display: inline-block; width: 35px; height: 14px; border: 1px solid var(--pba-red); border-radius: 6px; margin-right: 5px; vertical-align: middle; }
+
+        @@media print {
+            body { background: white; }
+            .no-print-zone, .no-print { display: none; }
+            .a4-page { margin: 0; box-shadow: none; border: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="no-print-zone">
+        <button onclick="window.print()" class="btn btn-light fw-bold px-5 text-danger"><i class="bi bi-printer-fill me-2"></i> طباعة النموذج بالكامل (7 صفحات)</button>
+    </div>
+
+    <div class="a4-page">
+        <img src="/Content/Images/logo.png" class="watermark">
+        <div class="page-content">
+            <div class="header-container">
+                <div class="header-red-bar"></div>
+                <div class="header-text">
+                    <h4>نقابة المحامين الفلسطينيين</h4>
+                    <span>PALESTINIAN BAR ASSOCIATION</span>
+                </div>
+                <img src="/Content/Images/logo.png" class="header-logo" alt="Logo">
+            </div>
+
+            <div class="form-title-container">
+                <span class="form-title">نموذج تسجيل في سجل المحامين المتدربين</span>
+            </div>
+
+            <table class="table-pba">
+                <tr>
+                    <th>رقم الهوية</th>
+                    <td style="width: 32%;" class="font-monospace">@Model.NationalIdNumber</td>
+                    <th>تاريخ الطباعة</th>
+                    <td class="font-monospace">@DateTime.Now.ToString("yyyy/MM/dd")</td>
+                </tr>
+                <tr>
+                    <th>الإسم رباعي</th>
+                    <td colspan="3">@Model.ArabicName</td>
+                </tr>
+                <tr>
+                    <th>مكان الميلاد</th>
+                    <td>@Model.BirthPlace</td>
+                    <th>تاريخ الميلاد</th>
+                    <td class="font-monospace">@Model.BirthDate.ToString("yyyy/MM/dd")</td>
+                </tr>
+                <tr>
+                    <th>الجنس</th>
+                    <td>@(Model.Gender?.Name)</td>
+                    <th>الحالة الاجتماعية</th>
+                    <td></td>
+                </tr>
+                <tr>
+                    <th>جوال</th>
+                    <td class="font-monospace">@(Model.ContactInfo?.MobileNumber)</td>
+                    <th>تليفون المنزل</th>
+                    <td></td>
+                </tr>
+                <tr>
+                    <th>عنوان المنزل</th>
+                    <td colspan="3">@(Model.ContactInfo?.Governorate) - @(Model.ContactInfo?.City) - @(Model.ContactInfo?.Street)</td>
+                </tr>
+                <tr>
+                    <th>الجامعة</th>
+                    <td>@uniName</td>
+                    <th>سنة التخرج</th>
+                    <td class="font-monospace">@gradYear</td>
+                </tr>
+                <tr>
+                    <th>الأستاذ المدرب</th>
+                    <td colspan="3">@(Model.Supervisor?.ArabicName)</td>
+                </tr>
+            </table>
+
+            <div class="section-title"><span class="section-title-line">لاستخدام نقابة المحامين</span></div>
+
+            <div class="d-flex justify-content-between text-center fw-bold px-3 small">
+                <div>تم استلام النموذج في يوم</div>
+                <div>الموافق:</div>
+                <div>وتم تدقيق الطلب حسب الأصول</div>
+            </div>
+            <div class="text-start mt-2 fw-bold px-3 small">مدير عام النقابة</div>
+
+            <div class="section-title mt-3"><span class="section-title-line">قرار المجلس</span></div>
+            <p class="text-center small" style="line-height: 1.5;">يتم إدراج اسم مقدم/ة الطلب في سجل المحامين المتدربين وفقا للقانون والنظام لدى مكتب الاستاذ المذكور أعلاه وبعد دفع الرسوم خلال اسبوع من تاريخه وإلا اعتبر القرار كأن لم يكن دونما أن يرتب أي أثراً قانونياً إتجاه أحد وحسب الأصول</p>
+
+            <div class="row text-center mt-4 mb-2">
+                @foreach (var member in boardMembers.Take(3))
+                {
+                    <div class="col-4">
+                        <span class="fw-bold d-block mb-1" style="font-size:13px;">@member.Name</span>
+                        <span class="text-muted small">@member.Title</span>
+                    </div>
+                }
+            </div>
+            <div class="row text-center mb-1 mt-4">
+                @foreach (var member in boardMembers.Skip(3).Take(3))
+                {
+                    <div class="col-4">
+                        <span class="fw-bold d-block mb-1" style="font-size:13px;">@member.Name</span>
+                        <span class="text-muted small">@member.Title</span>
+                    </div>
+                }
+            </div>
+            <div class="row text-center mb-1">
+                @foreach (var member in boardMembers.Skip(3).Take(3))
+                {
+                    <div class="col-4">
+                        <span class="fw-bold d-block mb-1" style="font-size:13px;">@member.Name</span>
+                        <span class="text-muted small">@member.Title</span>
+                    </div>
+                }
+            </div>
+
+        </div>
+        <div class="footer-container">
+            <div class="footer-red-bar"></div>
+            <div class="footer-content">
+                <div class="footer-en">
+                    <span><i class="bi bi-geo-alt footer-icon"></i> Head Office: Jerusalem</span>
+                    <span><i class="bi bi-geo-alt footer-icon"></i> Ramallah: Al-Irsal St.</span>
+                    <span><i class="bi bi-geo-alt footer-icon"></i> Gaza: Anser Square - El khartom St.</span>
+                    <span><i class="bi bi-telephone footer-icon"></i> 08-2641960</span>
+                    <span><i class="bi bi-printer footer-icon"></i> 08-2641783</span>
+                </div>
+                <div class="footer-ar">
+                    <span><i class="bi bi-geo-alt footer-icon"></i> المركز الرئيسي: القدس <span class="footer-empty-box"></span></span>
+                    <span><i class="bi bi-geo-alt footer-icon"></i> رام الله: شارع الإرسال <span class="footer-empty-box"></span></span>
+                    <span><i class="bi bi-geo-alt footer-icon"></i> غزة: دوار انصار - شارع الخرطوم <span class="footer-empty-box"></span></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="a4-page">
+        <img src="/Content/Images/logo.png" class="watermark">
+        <div class="page-content">
+            <div class="header-container">
+                <div class="header-red-bar"></div>
+                <div class="header-text">
+                    <h4>نقابة المحامين الفلسطينيين</h4>
+                    <span>PALESTINIAN BAR ASSOCIATION</span>
+                </div>
+                <img src="/Content/Images/logo.png" class="header-logo" alt="Logo">
+            </div>
+
+            <div class="form-title-container">
+                <span class="form-title">طلب موافقة على التسجيل في سجل المحامين المتدربين</span>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mt-2">
+                <p class="mb-0 fw-bold">السادة / نقيب وأعضاء مجلس نقابة المحامين الفلسطينيين</p>
+                <p class="mb-0 fw-bold">المحترمين</p>
+            </div>
+            <p class="text-center fw-bold mt-2 mb-3">تحية الحق والعدل وبعد ،،،</p>
+
+            <p>مقدم/ة الطلب/ <span class="input-line" style="width: 40%;">@Model.ArabicName</span> هوية رقم/ <span class="input-line" style="width: 25%;">@Model.NationalIdNumber</span></p>
+
+            <p>أرجو التكرم بالعلم بأنني حاصل/ة على شهادة <span class="input-line" style="width: 60%;">@qualDegree في القانون</span></p>
+
+            <p>بتقدير <span class="input-line" style="width: 20%;">@(string.IsNullOrEmpty(grade) ? "________" : grade + "%")</span> من جامعة <span class="input-line" style="width: 30%;">@(string.IsNullOrEmpty(uniName) ? "________________" : uniName)</span> لعام <span class="input-line" style="width: 15%;">@(string.IsNullOrEmpty(gradYear) ? "_____" : gradYear)</span> م.</p>
+
+            <p>وأرغب بالتدريب لدى مكتب الأستاذ/ة <span class="input-line" style="width: 65%;">@(Model.Supervisor?.ArabicName)</span></p>
+
+            <p class="mt-3 fw-bold text-center">لذلك أرجو الموافقة على تسجيل اسمي في سجل المتدربين ومرفق الأوراق المطلوبة حسب الأصول.</p>
+            <p class="text-center mt-2 fw-bold">وتفضلوا بقبول فائق الاحترام والتقدير</p>
+
+            <div class="fw-bold mt-3 text-end px-4">
+                مرفقات الطلب
+                <hr style="width: 150px; margin-right: 0; margin-top: 5px; border-top: 2px solid #000; opacity: 1;">
+            </div>
+
+            <ol class="fw-bold small" style="line-height: 1.6; margin-right: 20px;">
+                <li>صورة عن بطاقة الهوية.</li>
+                <li>صورة عن شهادة الميلاد.</li>
+                <li>عدد 4 صور شخصية بربط العنق.</li>
+                <li>صورة عن شهادة الثانوية العامة مصدقة من وزارة التعليم العالي.</li>
+                <li>صورة عن الشهادة الجامعية وكشف الدرجات مصدقة من وزارة التعليم العالي.</li>
+                <li>إفادتين من وزارة المالية تفيد بخلو المتقدم من وجود قيد له في الكادر العسكري والمدني الأصل.</li>
+                <li>شهادة حسن سير وسلوك من وزارة الداخلية الأصل.</li>
+                <li>شهادة عدم محكومية من وزارة العدل الأصل.</li>
+            </ol>
+
+            <div class="d-flex justify-content-between align-items-end mt-auto mb-3">
+                <div class="fw-bold">توقيع مقدم الطلب <br><br> ............................</div>
+                <div class="fw-bold">حرر في: <span class="input-line" style="width: 100px;">@DateTime.Now.ToString("yyyy/MM/dd")</span></div>
+            </div>
+        </div>
+        <div class="footer-container">
+            <div class="footer-red-bar"></div>
+            <div class="footer-content">
+                <div class="footer-en">
+                    <span><i class="bi bi-geo-alt footer-icon"></i> Head Office: Jerusalem</span>
+                    <span><i class="bi bi-geo-alt footer-icon"></i> Ramallah: Al-Irsal St.</span>
+                    <span><i class="bi bi-geo-alt footer-icon"></i> Gaza: Anser Square - El khartom St.</span>
+                    <span><i class="bi bi-telephone footer-icon"></i> 08-2641960</span>
+                    <span><i class="bi bi-printer footer-icon"></i> 08-2641783</span>
+                </div>
+                <div class="footer-ar">
+                    <span><i class="bi bi-geo-alt footer-icon"></i> المركز الرئيسي: القدس <span class="footer-empty-box"></span></span>
+                    <span><i class="bi bi-geo-alt footer-icon"></i> رام الله: شارع الإرسال <span class="footer-empty-box"></span></span>
+                    <span><i class="bi bi-geo-alt footer-icon"></i> غزة: دوار انصار - شارع الخرطوم <span class="footer-empty-box"></span></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="a4-page">
+        <img src="/Content/Images/logo.png" class="watermark">
+        <div class="page-content">
+            <div class="header-container">
+                <div class="header-red-bar"></div>
+                <div class="header-text">
+                    <h4>نقابة المحامين الفلسطينيين</h4>
+                    <span>PALESTINIAN BAR ASSOCIATION</span>
+                </div>
+                <img src="/Content/Images/logo.png" class="header-logo" alt="Logo">
+            </div>
+
+            <div class="form-title-container">
+                <span class="form-title">شهادة ابتداء تدريب وتعهد</span>
+            </div>
+
+            <p class="mt-4">انا المحامي/ة <span class="input-line" style="width: 80%;">@(Model.Supervisor?.ArabicName)</span></p>
+            <p>مارست مهنة المحاماة لمدة أكثر من خمس سنوات ومجاز/ة لممارسة مهنة المحاماة في فلسطين ويحق لي أن أكون استاذاً/ة للمحامين المتدربين الذين يقضون مدة التدريب</p>
+            <p>ولي مكتب في/ <span class="input-line" style="width: 80%;">@(string.IsNullOrEmpty(Model.Supervisor?.OfficeCity) ? "..................." : Model.Supervisor?.OfficeCity + " - " + Model.Supervisor?.OfficeStreet)</span></p>
+            <p>أعلن انني سأقوم بتدريب الأستاذ/ة / <span class="input-line" style="width: 60%;">@Model.ArabicName</span></p>
+
+            <p class="text-center mt-5">بمقتضى أحكام قانون المحامين النظاميين الفلسطينيين رقم "3" لسنة 1999م. وتعديلاته <br> والأنظمة الصادرة بمقتضاه وذلك بتاريخه.</p>
+
+            <p class="fw-bold mt-5">وأتعهد بأن أعلم مجلس النقابة بمدينة غزة بما يلي :</p>
+            <ol class="fw-bold" style="line-height: 1.8;">
+                <li>إذا لم يثابر المتدرب/ة المذكور/ة أعلاه على الحضور بانتظام إلى مكتبي.</li>
+                <li>إذا ترك المتدرب/ة مكتبي.</li>
+                <li>إذا رغبت بانهاء تدريبه فإنني أتعهد بأن أعلم مجلس النقابة عن الأسباب التي تدعوني إلى ذلك.</li>
+            </ol>
+
+            <div class="d-flex justify-content-between align-items-end mt-auto mb-4">
+                <div class="fw-bold">توقيع وختم المحامي المدرب<br><br> ............................</div>
+                <div class="fw-bold">حرر في: <span class="input-line" style="width: 100px;">@DateTime.Now.ToString("yyyy/MM/dd")</span></div>
+            </div>
+        </div>
+        <div class="footer-container">
+            <div class="footer-red-bar"></div>
+            <div class="footer-content">
+                <div class="footer-en">
+                    <span><i class="bi bi-geo-alt footer-icon"></i> Head Office: Jerusalem</span>
+                    <span><i class="bi bi-geo-alt footer-icon"></i> Ramallah: Al-Irsal St.</span>
+                    <span><i class="bi bi-geo-alt footer-icon"></i> Gaza: Anser Square - El khartom St.</span>
+                    <span><i class="bi bi-telephone footer-icon"></i> 08-2641960</span>
+                    <span><i class="bi bi-printer footer-icon"></i> 08-2641783</span>
+                </div>
+                <div class="footer-ar">
+                    <span><i class="bi bi-geo-alt footer-icon"></i> المركز الرئيسي: القدس <span class="footer-empty-box"></span></span>
+                    <span><i class="bi bi-geo-alt footer-icon"></i> رام الله: شارع الإرسال <span class="footer-empty-box"></span></span>
+                    <span><i class="bi bi-geo-alt footer-icon"></i> غزة: دوار انصار - شارع الخرطوم <span class="footer-empty-box"></span></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="a4-page">
+        <img src="/Content/Images/logo.png" class="watermark">
+        <div class="page-content">
+            <div class="header-container">
+                <div class="header-red-bar"></div>
+                <div class="header-text">
+                    <h4>نقابة المحامين الفلسطينيين</h4>
+                    <span>PALESTINIAN BAR ASSOCIATION</span>
+                </div>
+                <img src="/Content/Images/logo.png" class="header-logo" alt="Logo">
+            </div>
+
+            <div class="form-title-container">
+                <span class="form-title">إقرار وتعهد والتزام</span>
+            </div>
+
+            <p class="mt-3">انا الموقع/ة أدناه / <span class="input-line" style="width: 75%;">@Model.ArabicName</span></p>
+            <p>من سكان / <span class="input-line" style="width: 35%;">@(Model.ContactInfo?.City)</span> وأحمل رقم هوية / <span class="input-line font-monospace" style="width: 35%;">@Model.NationalIdNumber</span></p>
+
+            <p class="mt-3" style="line-height: 1.8; text-align: justify; font-size: 14px;">
+                أقر بأنني غير موظف/ة لدى أي جهة رسمية أو غير رسمية أو أهلية ولا أعمل حالياً في أي وظيفة مدنية أو عسكرية دائمة أو مؤقتة براتب أو بمكافأة وأتعهد بإعلام النقابة إذا توظفت في أي وظيفة خلال أسبوع من تاريخ وقوعه وإذا ثبت خلاف ما ذكر فإنني أتحمل المسؤولية القانونية الكاملة بما في ذلك إلغاء وسحب إجازة ممارسة المحاماة واعتبارها كأن لم تكن وكذلك اعتبار فترة التدريب كأن لم تكن ويتم شطب اسمي من سجلات النقابة علاوة على توقيع العقوبات المقررة في قانون المحامين النظاميين الفلسطينيين رقم "3" لسنة 1999م. وتعديلاته وإذا ثبت لمجلس النقابة انني حصلت على إجازة المحاماة دون وجه حق ، يحق لمجلس النقابة ان تلغي اجازة ممارسة المحاماة واعتبارها كأن لم تكن ,و دون ان ترتب أي أثر قانوني ، وإحالة الملف إلى الأستاذ النائب العام إذا استلزم الأمر ذلك وهذا إقرار مني بما ذكر أعلاه.
+            </p>
+
+            <p class="fw-bold mt-4 text-center">وقد وقعت على هذا القرار بعد أن تفهمت مضمونه حرفياً وأنا بارادة حرة ومعتبرة شرعياً وقانونياً.</p>
+
+            <div class="d-flex justify-content-between align-items-start mt-auto mb-4">
+                <div class="fw-bold text-center">
+                    المقر بما فيه<br>التوقيع<br><br>............................
+                </div>
+                <div class="fw-bold">حرر في: <span class="input-line" style="width: 100px;">@DateTime.Now.ToString("yyyy/MM/dd")</span></div>
+            </div>
+        </div>
+        <div class="footer-container">
+            <div class="footer-red-bar"></div>
+            <div class="footer-content">
+                <div class="footer-en">
+                    <span><i class="bi bi-geo-alt footer-icon"></i> Head Office: Jerusalem</span>
+                    <span><i class="bi bi-geo-alt footer-icon"></i> Ramallah: Al-Irsal St.</span>
+                    <span><i class="bi bi-geo-alt footer-icon"></i> Gaza: Anser Square - El khartom St.</span>
+                    <span><i class="bi bi-telephone footer-icon"></i> 08-2641960</span>
+                    <span><i class="bi bi-printer footer-icon"></i> 08-2641783</span>
+                </div>
+                <div class="footer-ar">
+                    <span><i class="bi bi-geo-alt footer-icon"></i> المركز الرئيسي: القدس <span class="footer-empty-box"></span></span>
+                    <span><i class="bi bi-geo-alt footer-icon"></i> رام الله: شارع الإرسال <span class="footer-empty-box"></span></span>
+                    <span><i class="bi bi-geo-alt footer-icon"></i> غزة: دوار انصار - شارع الخرطوم <span class="footer-empty-box"></span></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="a4-page">
+        <img src="/Content/Images/logo.png" class="watermark">
+        <div class="page-content">
+            <div class="header-container">
+                <div class="header-red-bar"></div>
+                <div class="header-text">
+                    <h4>نقابة المحامين الفلسطينيين</h4>
+                    <span>PALESTINIAN BAR ASSOCIATION</span>
+                </div>
+                <img src="/Content/Images/logo.png" class="header-logo" alt="Logo">
+            </div>
+
+            <div class="form-title-container">
+                <span class="form-title">تصريح مشفوع بالقسم</span>
+            </div>
+
+            <p class="mt-4">انا الموقع أدناه / <span class="input-line" style="width: 75%;">@Model.ArabicName</span></p>
+            <p>من سكان / <span class="input-line" style="width: 35%;">@(Model.ContactInfo?.City)</span> وأحمل رقم هوية / <span class="input-line font-monospace" style="width: 35%;">@Model.NationalIdNumber</span></p>
+
+            <p class="fw-bold mt-4 mb-2">اصرح بما يلي :</p>
+            <ol class="fw-bold" style="line-height: 1.8;">
+                <li>انني اقيم في فلسطين وأنوي الإقامة فيها أثناء فترة التدريب على مهنة المحاماة في فلسطين.</li>
+                <li>أنني لا أمارس في أي حرفة ولا اعمل في أي محل تجاري، ولا أنوي أن أعمل بصورة مباشرة أو غير مباشرة في أي عمل تجاري أو أية مهنة أو حرفة ما دام اسمي مسجلاً في سجل المحامين المتدربين.</li>
+                <li>انني لا أمارس أي عمل أو حرفة ولا اشغل أي وظيفة في أي مؤسسة خاصة أو عامة وانني متفرغ تفرغاً كاملاً لفترة التدريب.</li>
+                <li>انني لست مفلساً ولم يرد لي اعتباري.</li>
+                <li>لم يصدر بحقي أي قرار من أي محكمة يقضي بارتكابي أي جرم مخل بالشرف أو الأمانة</li>
+            </ol>
+
+            <div class="d-flex justify-content-between align-items-center mt-auto">
+                <div class="fw-bold text-center">معطي التصريح<br><br>............................</div>
+                <div class="fw-bold">حرر في: <span class="input-line" style="width: 100px;">@DateTime.Now.ToString("yyyy/MM/dd")</span></div>
+            </div>
+
+            <div class="fw-bold mt-5 mb-4">القاضي المحلف<br><br>............................</div>
+        </div>
+        <div class="footer-container">
+            <div class="footer-red-bar"></div>
+            <div class="footer-content">
+                <div class="footer-en">
+                    <span><i class="bi bi-geo-alt footer-icon"></i> Head Office: Jerusalem</span>
+                    <span><i class="bi bi-geo-alt footer-icon"></i> Ramallah: Al-Irsal St.</span>
+                    <span><i class="bi bi-geo-alt footer-icon"></i> Gaza: Anser Square - El khartom St.</span>
+                    <span><i class="bi bi-telephone footer-icon"></i> 08-2641960</span>
+                    <span><i class="bi bi-printer footer-icon"></i> 08-2641783</span>
+                </div>
+                <div class="footer-ar">
+                    <span><i class="bi bi-geo-alt footer-icon"></i> المركز الرئيسي: القدس <span class="footer-empty-box"></span></span>
+                    <span><i class="bi bi-geo-alt footer-icon"></i> رام الله: شارع الإرسال <span class="footer-empty-box"></span></span>
+                    <span><i class="bi bi-geo-alt footer-icon"></i> غزة: دوار انصار - شارع الخرطوم <span class="footer-empty-box"></span></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="a4-page">
+        <img src="/Content/Images/logo.png" class="watermark">
+        <div class="page-content">
+            <div class="header-container">
+                <div class="header-red-bar"></div>
+                <div class="header-text">
+                    <h4>نقابة المحامين الفلسطينيين</h4>
+                    <span>PALESTINIAN BAR ASSOCIATION</span>
+                </div>
+                <img src="/Content/Images/logo.png" class="header-logo" alt="Logo">
+            </div>
+
+            <div class="form-title-container" style="margin-bottom: 5px;">
+                <span class="form-title">تحديث بيانات المحامي المدرب</span>
+            </div>
+
+            <div class="section-title-right mt-2">البيانات الشخصية</div>
+            <table class="table-pba mb-2">
+                <tr>
+                    <th style="width: 15%;">رقم الهوية</th>
+                    <td style="width: 35%;" class="font-monospace">@(Model.Supervisor?.NationalIdNumber)</td>
+                    <th style="width: 15%;">رقم العضوية</th>
+                    <td style="width: 35%;" class="font-monospace">@(Model.Supervisor?.TraineeSerialNo)</td>
+                </tr>
+                <tr>
+                    <th>الإسم رباعي</th>
+                    <td colspan="3">@(Model.Supervisor?.ArabicName)</td>
+                </tr>
+                <tr>
+                    <th>مكان الميلاد</th>
+                    <td>@(Model.Supervisor?.BirthPlace)</td>
+                    <th>تاريخ الميلاد</th>
+                    <td class="font-monospace">@(Model.Supervisor?.BirthDate.Year > 1900 ? Model.Supervisor?.BirthDate.ToString("yyyy/MM/dd") : "")</td>
+                </tr>
+                <tr>
+                    <th>الجنس</th>
+                    <td>@(Model.Supervisor?.Gender?.Name)</td>
+                    <th>الحالة الاجتماعية</th>
+                    <td class="text-center" style="font-size: 13px;">
+                        <span class="ms-1">أرمل <input type="radio" class="me-2"></span>
+                        <span class="ms-1">مطلق <input type="radio" class="me-2"></span>
+                        <span class="ms-1">متزوج <input type="radio" class="me-2"></span>
+                        <span>اعزب <input type="radio"></span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>عدد أفراد الأسرة</th>
+                    <td colspan="3">
+                        <div class="d-flex justify-content-between px-2 text-muted fw-bold">
+                            <span>زوج/ة: ...................</span>
+                            <span>ذكور: ...................</span>
+                            <span>إناث: ...................</span>
+                            <span>معالين: ...................</span>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>جـوال</th>
+                    <td class="font-monospace">@(Model.Supervisor?.ContactInfo?.MobileNumber)</td>
+                    <th>تليفون المنزل</th>
+                    <td></td>
+                </tr>
+                <tr>
+                    <th>عنوان المنزل</th>
+                    <td>@(Model.Supervisor?.ContactInfo?.Governorate) - @(Model.Supervisor?.ContactInfo?.City)</td>
+                    <th>البريد الإلكتروني</th>
+                    <td class="font-monospace">@(Model.Supervisor?.ContactInfo?.Email)</td>
+                </tr>
+                <tr>
+                    <th>الجامعة</th>
+                    <td></td>
+                    <th>سنة التخرج</th>
+                    <td></td>
+                </tr>
+                <tr>
+                    <th>الأستاذ المدرب</th>
+                    <td colspan="3"></td>
+                </tr>
+            </table>
+
+            <div class="section-title-right">بيانات العمل</div>
+            <table class="table-pba mb-2">
+                <tr>
+                    <th style="width: 15%;">اسم المكتب</th>
+                    <td style="width: 35%;">@(Model.Supervisor?.OfficeName)</td>
+                    <th style="width: 15%;">تاريخ افتتاح المكتب</th>
+                    <td style="width: 35%;"></td>
+                </tr>
+                <tr>
+                    <th>عنوان المكتب</th>
+                    <td colspan="3">@(Model.Supervisor?.OfficeCity) - @(Model.Supervisor?.OfficeStreet)</td>
+                </tr>
+                <tr>
+                    <th>جوال المكتب</th>
+                    <td class="font-monospace">@(Model.Supervisor?.OfficeMobile)</td>
+                    <th>تليفون المكتب</th>
+                    <td class="font-monospace">@(Model.Supervisor?.OfficePhone)</td>
+                </tr>
+                <tr>
+                    <th>الفاكس</th>
+                    <td></td>
+                    <th>اسم البنك</th>
+                    <td>@(Model.Supervisor?.BankName)</td>
+                </tr>
+                <tr>
+                    <th>فرع البنك</th>
+                    <td>@(Model.Supervisor?.BankBranch)</td>
+                    <th>رقم الحساب</th>
+                    <td class="font-monospace">@(Model.Supervisor?.AccountNumber)</td>
+                </tr>
+                <tr>
+                    <th>شركاء المكتب</th>
+                    <td colspan="3"></td>
+                </tr>
+                <tr>
+                    <th>محامين عاملين</th>
+                    <td colspan="3"></td>
+                </tr>
+            </table>
+
+            <div class="section-title-right">بيانات التواصل في حالة الطوارئ</div>
+            <table class="table-pba">
+                <tr>
+                    <th style="width: 15%;">الإسم رباعي</th>
+                    <td colspan="3" style="width: 85%;"></td>
+                </tr>
+                <tr>
+                    <th>العنوان</th>
+                    <td colspan="3"></td>
+                </tr>
+                <tr>
+                    <th>رقم جوال</th>
+                    <td style="width: 35%;"></td>
+                    <th style="width: 15%;">رقم تليفون</th>
+                    <td style="width: 35%;"></td>
+                </tr>
+            </table>
+
+            <p class="fw-bold mt-1 text-center small">أقر بصحة البيانات أعلاه المقدمة مني وانا المسؤول عنها</p>
+
+            <div class="d-flex justify-content-between align-items-center mt-auto mb-2">
+                <div class="fw-bold">حرر في : <span class="input-line" style="width: 100px;">@DateTime.Now.ToString("yyyy/MM/dd")</span></div>
+                <div class="fw-bold text-center">توقيع وختم المحامي المدرب<br><br>............................</div>
+            </div>
+        </div>
+        <div class="footer-container">
+            <div class="footer-red-bar"></div>
+            <div class="footer-content">
+                <div class="footer-en">
+                    <span><i class="bi bi-geo-alt footer-icon"></i> Head Office: Jerusalem</span>
+                    <span><i class="bi bi-geo-alt footer-icon"></i> Ramallah: Al-Irsal St.</span>
+                    <span><i class="bi bi-geo-alt footer-icon"></i> Gaza: Anser Square - El khartom St.</span>
+                    <span><i class="bi bi-telephone footer-icon"></i> 08-2641960</span>
+                    <span><i class="bi bi-printer footer-icon"></i> 08-2641783</span>
+                </div>
+                <div class="footer-ar">
+                    <span><i class="bi bi-geo-alt footer-icon"></i> المركز الرئيسي: القدس <span class="footer-empty-box"></span></span>
+                    <span><i class="bi bi-geo-alt footer-icon"></i> رام الله: شارع الإرسال <span class="footer-empty-box"></span></span>
+                    <span><i class="bi bi-geo-alt footer-icon"></i> غزة: دوار انصار - شارع الخرطوم <span class="footer-empty-box"></span></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="a4-page">
+        <img src="/Content/Images/logo.png" class="watermark">
+        <div class="page-content">
+            <div class="header-container">
+                <div class="header-red-bar"></div>
+                <div class="header-text">
+                    <h4>نقابة المحامين الفلسطينيين</h4>
+                    <span>PALESTINIAN BAR ASSOCIATION</span>
+                </div>
+                <img src="/Content/Images/logo.png" class="header-logo" alt="Logo">
+            </div>
+
+            <div class="form-title-container">
+                <span class="form-title">مرفقات الطلب / خاص بالنقابة</span>
+            </div>
+
+            <div class="mt-2" style="max-width: 600px; margin: 0 auto;">
+                @{
+                    var docs = new[] {
+                        "نموذج تسجيل في سجل المحامين المتدربين", "طلب موافقة على التسجيل في سجل المحامين المتدربين",
+                        "شهادة ابتداء تدريب وتعهد", "اقرار وتعهد والتزام", "تصريح مشفوع بالقسم", "تحديث بيانات المحامي المدرب",
+                        "صورة الهوية", "شهادة الميلاد", "صورة شهادة الثانوية العامة مصدقة", "صورة الشهادة الجامعية مصدقة",
+                        "صورة كشف الدرجات مصدقة", "شهادة خلو طرف من المالية المدنية", "شهادة خلو طرف من المالية العسكرية",
+                        "شهادة حسن سير وسلوك من وزارة الداخلية", "شهادة عدم محكومية من وزارة العدل",
+                        "كشف المحامي المدرب", "كتاب استيعاب من المحامي المدرب"
+                    };
+                }
+                @foreach (var doc in docs)
+                {
+                    <div class="attachment-item">
+                        <span>@doc</span>
+                        <div class="attachment-box"></div>
+                    </div>
+                }
+            </div>
+        </div>
+        <div class="footer-container">
+            <div class="footer-red-bar"></div>
+            <div class="footer-content">
+                <div class="footer-en">
+                    <span><i class="bi bi-geo-alt footer-icon"></i> Head Office: Jerusalem</span>
+                    <span><i class="bi bi-geo-alt footer-icon"></i> Ramallah: Al-Irsal St.</span>
+                    <span><i class="bi bi-geo-alt footer-icon"></i> Gaza: Anser Square - El khartom St.</span>
+                    <span><i class="bi bi-telephone footer-icon"></i> 08-2641960</span>
+                    <span><i class="bi bi-printer footer-icon"></i> 08-2641783</span>
+                </div>
+                <div class="footer-ar">
+                    <span><i class="bi bi-geo-alt footer-icon"></i> المركز الرئيسي: القدس <span class="footer-empty-box"></span></span>
+                    <span><i class="bi bi-geo-alt footer-icon"></i> رام الله: شارع الإرسال <span class="footer-empty-box"></span></span>
+                    <span><i class="bi bi-geo-alt footer-icon"></i> غزة: دوار انصار - شارع الخرطوم <span class="footer-empty-box"></span></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

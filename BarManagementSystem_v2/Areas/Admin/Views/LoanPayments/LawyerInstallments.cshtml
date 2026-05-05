@@ -1,0 +1,75 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.LoanInstallment>
+@{
+    var lawyer = ViewBag.Lawyer as BarManagementSystem_v2.Models.GraduateApplication;
+    ViewBag.Title = "أقساط المحامي: " + lawyer.ArabicName;
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="mb-1 text-primary fw-bold"><i class="bi bi-calendar3 ms-2"></i> سجل الأقساط الزمنية</h4>
+            <p class="text-muted small mb-0">المحامي: <strong>@lawyer.ArabicName</strong> | الهوية: @lawyer.NationalIdNumber</p>
+        </div>
+        <a href="@Url.Action("Index")" class="btn btn-secondary fw-bold shadow-sm">عودة للبحث</a>
+    </div>
+
+    @foreach (var loanGroup in Model.GroupBy(i => i.LoanApplicationId))
+    {
+        var firstInst = loanGroup.First();
+        <div class="card shadow-sm border-0 rounded-4 mb-4">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="m-0 fw-bold text-primary">@firstInst.LoanApplication.LoanType.Name (طلب #@loanGroup.Key)</h6>
+                <span class="badge bg-light text-dark border">
+                    المدفوع: @loanGroup.Count(i => i.IsPaid) / @loanGroup.Count() قسط
+                </span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle text-center mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>القسط</th>
+                                <th>تاريخ الاستحقاق</th>
+                                <th>المبلغ</th>
+                                <th>تاريخ السداد</th>
+                                <th>الحالة</th>
+                                <th>الإجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var inst in loanGroup.OrderBy(i => i.DueDate))
+                            {
+                                bool isOverdue = !inst.IsPaid && inst.DueDate < DateTime.Now;
+                                <tr class="@(isOverdue ? "table-danger" : "")">
+                                    <td class="fw-bold">@inst.InstallmentNumber</td>
+                                    <td class="@(isOverdue ? "text-danger fw-bold" : "")">@inst.DueDate.ToString("yyyy/MM/dd")</td>
+                                    <td class="font-monospace fw-bold">@inst.Amount.ToString("N2") ₪</td>
+                                    <td>@(inst.IsPaid && inst.Receipt != null ? inst.Receipt.BankPaymentDate.ToString("yyyy/MM/dd") : "-")</td>
+                                    <td>
+                                        @if (inst.IsPaid)
+                                        {<span class="badge bg-success"><i class="bi bi-check2-all"></i> مدفوع</span> }
+                                        else if (isOverdue)
+                                        { <span class="badge bg-danger"><i class="bi bi-exclamation-triangle"></i> متأخر</span> }
+                                        else
+                                        { <span class="badge bg-warning text-dark"><i class="bi bi-clock"></i> مستحق</span>}
+                                    </td>
+                                    <td>
+                                        @if (!inst.IsPaid)
+                                        {
+                                            <a href="@Url.Action("CreateReceipt", new { id = inst.Id })" class="btn btn-sm btn-primary fw-bold px-3">سداد القسط</a>
+                                        }
+                                        else if (inst.ReceiptId != null)
+                                        {
+                                            <span class="badge bg-light text-success border border-success"><i class="bi bi-receipt"></i> إيصال #@inst.Receipt.SequenceNumber</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+</div>

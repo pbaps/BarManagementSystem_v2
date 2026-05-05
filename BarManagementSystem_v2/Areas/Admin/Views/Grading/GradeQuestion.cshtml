@@ -1,0 +1,100 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.GradePaperViewModel
+
+@{
+    ViewBag.Title = "تصحيح ورقة";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+
+            <div class="alert alert-warning border-warning d-flex justify-content-between align-items-center shadow-sm mb-4">
+                <div class="d-flex align-items-center">
+                    <div class="bg-warning text-dark rounded-circle p-2 me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                        <i class="bi bi-shield-lock-fill fs-5"></i>
+                    </div>
+                    <div>
+                        <h6 class="mb-0 fw-bold text-dark">وضع التصحيح السري</h6>
+                        <small class="text-dark opacity-75">بيانات الطالب مخفية لضمان النزاهة والشفافية.</small>
+                    </div>
+                </div>
+                <span class="badge bg-dark fs-6 px-3 py-2 rounded-pill">متبقي: @Model.RemainingCount ورقة</span>
+            </div>
+
+            <div class="card shadow border-0 mb-4">
+                <div class="card-header bg-white py-4 border-bottom">
+                    <h6 class="text-uppercase text-primary fw-bold small mb-2">نص السؤال (الدرجة: @Model.MaxPoints)</h6>
+                    <h5 class="mb-0 text-dark" style="line-height: 1.6;">@Model.QuestionText</h5>
+                </div>
+
+                <div class="card-body p-4 bg-light">
+                    <h6 class="text-uppercase text-muted small fw-bold mb-3">
+                        <i class="bi bi-pencil-square me-1"></i> إجابة الطالب:
+                    </h6>
+                    <div class="bg-white p-4 rounded border border-2 shadow-sm" style="font-size: 1.15rem; line-height: 1.8; min-height: 200px; white-space: pre-wrap;">
+                        @if (string.IsNullOrWhiteSpace(Model.StudentAnswer))
+                        {
+                            <span class="text-muted fst-italic opacity-50">-- لم يكتب الطالب أي إجابة --</span>
+                        }
+                        else
+                        {
+                            @Model.StudentAnswer
+                        }
+                    </div>
+                </div>
+
+                <div class="card-footer bg-white p-4">
+                    @using (Html.BeginForm("SaveGrade", "Grading", FormMethod.Post, new { id = "gradingForm" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        @Html.HiddenFor(m => m.AnswerId)
+                        @Html.HiddenFor(m => m.QuestionText)
+                        @Html.HiddenFor(m => m.StudentAnswer)
+                        @Html.HiddenFor(m => m.MaxPoints)
+
+                        <div class="row align-items-end g-3">
+                            <div class="col-md-5">
+                                <label class="form-label fw-bold text-dark">الدرجة المستحقة</label>
+                                <div class="input-group input-group-lg">
+                                    @Html.TextBoxFor(m => m.Score, new { @class = "form-control text-center fw-bold text-primary", type = "number", step = "0.5", min = 0, max = Model.MaxPoints, required = "required", autofocus = "autofocus", placeholder = "0.0" })
+                                    <span class="input-group-text bg-light text-muted fw-bold">/ @Model.MaxPoints</span>
+                                </div>
+                                @Html.ValidationMessageFor(m => m.Score, "", new { @class = "text-danger small mt-1 d-block" })
+                            </div>
+
+                            <div class="col-md-4">
+                                <button type="submit" class="btn btn-success btn-lg w-100 fw-bold shadow-sm transition-all hover-scale">
+                                    <i class="bi bi-check2-circle me-2"></i> حفظ والتالي
+                                </button>
+                            </div>
+
+                            <div class="col-md-3 text-end">
+                                <a href="@Url.Action("Index")" class="btn btn-outline-secondary w-100 py-2 border-0">
+                                    <i class="bi bi-pause-circle me-1"></i> توقف وخروج
+                                </a>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // التحقق من أن الدرجة لا تتجاوز الحد الأقصى عند الكتابة
+            $('input[name="Score"]').on('input', function() {
+                var val = parseFloat($(this).val());
+                var max = parseFloat('@Model.MaxPoints');
+                if (val > max) {
+                    $(this).addClass('is-invalid');
+                } else {
+                    $(this).removeClass('is-invalid');
+                }
+            });
+        });
+    </script>
+}

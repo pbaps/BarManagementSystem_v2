@@ -1,0 +1,145 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.HeirDocument>
+@{
+    ViewBag.Title = "وثائق المستفيد";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+
+    <div class="card border-0 shadow-sm mb-4 rounded-4" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);">
+        <div class="card-body p-4 d-flex justify-content-between align-items-center">
+            <div class="text-white">
+                <h4 class="fw-bold mb-1"><i class="bi bi-file-earmark-medical-fill text-info me-2"></i> الوثائق الدورية للمستفيد</h4>
+                <p class="mb-0 opacity-75">إدارة الإفادات والوثائق الخاصة بالمستفيد: <span class="fw-bold text-warning">@ViewBag.HeirName</span></p>
+            </div>
+            <div>
+                <button class="btn btn-info btn-lg fw-bold shadow" data-bs-toggle="modal" data-bs-target="#addDocModal">
+                    <i class="bi bi-cloud-arrow-up-fill me-1"></i> رفع وثيقة جديدة
+                </button>
+                <a href="@Url.Action("Index", "LawyerHeirs", new { lawyerId = ViewBag.LawyerId })" class="btn btn-outline-light btn-lg ms-2 rounded-circle" title="العودة لسجل الورثة">
+                    <i class="bi bi-arrow-return-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 text-center">
+                <thead class="table-light text-secondary">
+                    <tr>
+                        <th class="text-start ps-4">نوع الوثيقة</th>
+                        <th>تاريخ الإصدار</th>
+                        <th>تاريخ الانتهاء</th>
+                        <th>الحالة</th>
+                        <th class="text-center pe-4">الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        bool isExpired = item.ExpiryDate.HasValue && item.ExpiryDate.Value < DateTime.Now.Date;
+                        <tr>
+                            <td class="text-start ps-4 fw-bold text-dark">
+                                @if (!string.IsNullOrEmpty(item.DocumentUrl))
+                                {
+                                    <a href="@Url.Content(item.DocumentUrl)" target="_blank" class="text-decoration-none">
+                                        <i class="bi bi-paperclip text-primary me-1"></i> @item.DocumentType
+                                    </a>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-file-text text-secondary me-1"></i> @item.DocumentType
+                                }
+                            </td>
+                            <td>@(item.IssueDate?.ToString("yyyy/MM/dd") ?? "---")</td>
+                            <td class="fw-bold @(isExpired ? "text-danger" : "text-success")">
+                                @(item.ExpiryDate?.ToString("yyyy/MM/dd") ?? "مفتوحة")
+                            </td>
+                            <td>
+                                @if (isExpired)
+                                {
+                                    <span class="badge bg-danger bg-opacity-10 text-danger px-3 py-2 rounded-pill"><i class="bi bi-x-circle me-1"></i> منتهية الصلاحية</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success bg-opacity-10 text-success px-3 py-2 rounded-pill"><i class="bi bi-check-circle me-1"></i> فعالة</span>
+                                }
+                            </td>
+                            <td class="text-center pe-4">
+                                @using (Html.BeginForm("DeleteDocument", "LawyerHeirs", new { area = "Admin" }, FormMethod.Post, new { id = "deleteForm_" + item.Id }))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button type="button" class="btn btn-sm btn-outline-danger fw-bold shadow-sm" onclick="confirmSweetDelete(event, 'deleteForm_@item.Id', '@item.DocumentType')">
+                                        <i class="bi bi-trash3-fill"></i> حذف
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center py-5 text-muted">
+                                <i class="bi bi-folder2-open fs-1 d-block mb-3 opacity-50"></i>
+                                <h5>لا يوجد وثائق مرفوعة لهذا المستفيد.</h5>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addDocModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-info border-0 rounded-top-4">
+                <h5 class="modal-title fw-bold text-dark"><i class="bi bi-cloud-arrow-up-fill me-2"></i> رفع وثيقة جديدة</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            @using (Html.BeginForm("UploadDocument", "LawyerHeirs", new { area = "Admin" }, FormMethod.Post, new { enctype = "multipart/form-data" }))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="LawyerHeirId" value="@ViewBag.HeirId" />
+
+                <div class="modal-body p-4 row g-3">
+                    <div class="col-12">
+                        <label class="form-label fw-bold">نوع الوثيقة</label>
+                        <select name="DocumentType" class="form-select fw-bold" required>
+                            <option value="" disabled selected>-- اختر النوع --</option>
+                            <option value="حجة ترمل">حجة ترمل (تُجدد)</option>
+                            <option value="حجة عزوبية">حجة عزوبية (تُجدد)</option>
+                            <option value="إفادة جامعية">إفادة استمرارية دراسة جامعية</option>
+                            <option value="شهادة قيد مدرسي">شهادة قيد مدرسي</option>
+                            <option value="شهادة وفاة">شهادة وفاة</option>
+                            <option value="هوية شخصية">صورة هوية شخصية</option>
+                            <option value="أخرى">أخرى</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">تاريخ الإصدار</label>
+                        <input type="date" name="IssueDate" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold text-danger">تاريخ الانتهاء (إن وُجد)</label>
+                        <input type="date" name="ExpiryDate" class="form-control border-danger" title="متى يجب طلب تجديد هذه الإفادة؟" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-bold">ملف الوثيقة الممسوح (PDF أو صورة)</label>
+                        <input type="file" name="DocumentFile" class="form-control" accept=".pdf,.jpg,.jpeg,.png" required />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-bold">ملاحظات إضافية</label>
+                        <textarea name="Notes" class="form-control" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 bg-light rounded-bottom-4">
+                    <button type="submit" class="btn btn-dark btn-lg w-100 fw-bold rounded-pill shadow">تأكيد ورفع المرفق</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>

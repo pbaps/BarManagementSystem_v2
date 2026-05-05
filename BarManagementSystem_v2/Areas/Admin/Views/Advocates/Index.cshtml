@@ -1,0 +1,139 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.GraduateApplication>
+@using BarManagementSystem_v2.Helpers
+@{
+    ViewBag.Title = "سجل الأساتذة المحامين";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold text-dark mb-1"><i class="bi bi-briefcase-fill text-warning me-2"></i> سجل الأساتذة المحامين</h4>
+            <p class="text-muted small mb-0">إدارة وعرض بيانات الأساتذة المحامين بمختلف حالاتهم النقابية.</p>
+        </div>
+        <div>
+            <a href="@Url.Action("Index", "DataMigration", new { area = "Admin" })" class="btn btn-outline-primary fw-bold shadow-sm">
+                <i class="bi bi-database-fill-down me-1"></i> استيراد محامين ورسوم (Excel)
+            </a>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body bg-light p-3 rounded">
+            @using (Html.BeginForm("Index", "Advocates", FormMethod.Get, new { @class = "row g-2" }))
+            {
+                <div class="col-md-7">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" name="searchTerm" class="form-control border-start-0" placeholder="ابحث برقم الهوية، الاسم، أو رقم القيد..." value="@ViewBag.SearchTerm">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    @Html.DropDownList("statusId", (SelectList)ViewBag.Statuses, "جميع الحالات النقابية", new { @class = "form-select fw-bold", onchange = "this.form.submit();" })
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-dark w-100 fw-bold">بحث</button>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 text-center">
+                <thead class="table-light text-secondary">
+                    <tr>
+                        <th class="text-start ps-4">الاسم الرباعي</th>
+                        <th>رقم الهوية / القيد</th>
+                        <th>الحالة النقابية</th>
+                        <th>تاريخ المزاولة</th>
+                        <th>بيانات الاتصال</th>
+                        <th class="text-center pe-4">الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="text-start ps-4 fw-bold text-primary">@item.ArabicName</td>
+                            <td>
+                                <div class="font-monospace">@item.MembershipId</div>
+
+                                <div class="font-monospace text-danger small fw-bold">@(string.IsNullOrEmpty(item.MembershipId) ? (item.TraineeSerialNo ?? "---") : item.MembershipId)</div>
+                            </td>
+
+
+                            <td>
+                                @{
+                                    string badgeClass = "bg-secondary";
+                                    string statusName = item.ApplicationStatus?.Name ?? "غير محدد";
+
+                                    if (statusName == "محامي مزاول") { badgeClass = "bg-success"; }
+                                    else if (statusName == "محامي غير مزاول") { badgeClass = "bg-warning text-dark"; }
+                                    // 💡 تم تصحيح الاسم هنا ليصبح "محامي متقاعد" ليتطابق مع الداتابيز
+                                    else if (statusName == "محامي متقاعد" || statusName == "موظف") { badgeClass = "bg-info text-dark"; }
+                                    else if (statusName == "مشطوب") { badgeClass = "bg-danger"; }
+                                    else if (statusName == "محامي متوفي") { badgeClass = "bg-dark"; }
+                                }
+                                <span class="badge rounded-pill @badgeClass px-3 py-2 shadow-sm">
+                                    @if (statusName == "محامي متوفي")
+                                    {
+                                        <i class="bi bi-peace me-1"></i>
+                                    }
+                                    else if (statusName == "محامي متقاعد")
+                                    {
+                                        <i class="bi bi-person-workspace me-1"></i>
+                                    }
+                                    @statusName
+                                </span>
+                            </td>
+
+                            <td>
+                                @if (item.PracticeStartDate.HasValue)
+                                {
+                                    <span class="badge bg-light text-dark border"><i class="bi bi-calendar-check text-success me-1"></i> @item.PracticeStartDate.Value.ToString("yyyy/MM/dd")</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">-</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="font-monospace" dir="ltr">@(item.ContactInfo?.MobileNumber ?? "-")</div>
+                                <div class="small text-muted">@(item.ContactInfo?.City ?? "-")</div>
+                            </td>
+
+                            <td class="text-center pe-4">
+                                <div class="d-flex justify-content-center gap-1">
+                                    <a href="@Url.Action("Details", "Advocates", new { id = item.Id, area = "Admin" })" class="btn btn-sm btn-dark fw-bold" title="عرض الملف الشامل">
+                                        <i class="bi bi-eye"></i> تفاصيل
+                                    </a>
+
+                                    @if (PermissionHelper.HasPermission("GraduateApplications_Edit"))
+                                    {
+                                        <a href="@Url.Action("Edit", "Advocates", new { id = item.Id, area = "Admin" })" class="btn btn-sm btn-warning fw-bold text-dark" title="تعديل ملف الخريج الأصل">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+                                    }
+
+                                    <a href="@Url.Action("Index", "LawyerArchive", new { lawyerId = item.Id, area = "Admin" })" class="btn btn-sm btn-info">
+                                        <i class="bi bi-folder-symlink"></i> الأرشيف الإلكتروني
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-muted">
+                                <i class="bi bi-folder-x fs-1 d-block mb-3 opacity-50"></i>
+                                <h5>لا يوجد محامين يطابقون شروط البحث.</h5>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

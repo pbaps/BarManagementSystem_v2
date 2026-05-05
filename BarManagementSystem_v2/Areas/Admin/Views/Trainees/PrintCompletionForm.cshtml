@@ -1,0 +1,678 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.TraineeReviewViewModel
+@{
+    Layout = null;
+
+    // تجهيز المتغيرات والتواريخ
+    string traineeName = Model.ArabicName;
+    string idNumber = Model.NationalIdNumber;
+    string address = Model.ContactInfo != null ? $"{Model.ContactInfo.Governorate} - {Model.ContactInfo.City} - {Model.ContactInfo.Street}" : "______________________";
+    string supervisorName = Model.Supervisor != null ? Model.Supervisor.ArabicName : "______________________";
+
+    string startDate = Model.TrainingStartDate?.ToString("yyyy/MM/dd") ?? "____/__/__";
+    string endDate = Model.TrainingStartDate.HasValue ? Model.TrainingStartDate.Value.AddYears(2).ToString("yyyy/MM/dd") : DateTime.Now.ToString("yyyy/MM/dd");
+    string todayDate = DateTime.Now.ToString("yyyy/MM/dd");
+}
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نموذج إنهاء التدريب - @traineeName</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: #525659;
+            color: #000;
+        }
+
+        .page {
+            width: 21cm;
+            min-height: 29.7cm;
+            padding: 1cm 1.5cm;
+            margin: 1cm auto;
+            background: white;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            position: relative;
+            page-break-after: always;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .watermark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 65%;
+            opacity: 0.05;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .content-wrapper {
+            position: relative;
+            z-index: 1;
+            flex-grow: 1;
+        }
+
+        /* 💡 الترويسة المخصصة (شريط أحمر وشعار + QR Code) 💡 */
+        .official-header {
+            position: relative;
+            margin-bottom: 25px;
+            padding-top: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .header-red-bar {
+            position: absolute;
+            top: 40px;
+            left: 0;
+            right: 0;
+            height: 10px;
+            background-color: #d32f2f;
+            z-index: -1;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+        }
+
+        .header-text {
+            background: #fff;
+            padding: 0 15px;
+            text-align: right;
+        }
+
+        .header-text h3 {
+            font-size: 16pt;
+            font-weight: 800;
+        }
+
+        .header-text h6 {
+            font-size: 10pt;
+        }
+
+        .header-logo-container {
+            background: #fff;
+            padding: 0 15px;
+        }
+
+        .header-logo {
+            height: 70px;
+        }
+
+        /* 💡 مربع الـ QR Code في الترويسة 💡 */
+        .qr-code-wrapper {
+            background: #fff;
+            padding: 5px;
+            text-align: center;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            z-index: 2; /* ليكون فوق الخط الأحمر */
+            margin-top: 5px;
+        }
+
+        .qr-code-wrapper img {
+            width: 60px !important;
+            height: 60px !important;
+            margin: 0 auto;
+        }
+
+        /* التذييل المخصص */
+        .official-footer {
+            margin-top: auto;
+            padding-top: 15px;
+            border-top: 3px solid #d32f2f;
+            font-size: 9pt;
+            font-weight: bold;
+        }
+
+        /* ============================================== */
+        /* 💡 تنسيقات النصوص المخصصة للطباعة (بناءً على طلبك) 💡 */
+        /* ============================================== */
+
+        .form-title {
+            text-align: center;
+            font-size: 14pt; /* العناوين الرئيسية للنماذج */
+            font-weight: 800;
+            margin-bottom: 30px;
+        }
+
+        .form-title span {
+            border-bottom: 2px solid #000;
+            padding-bottom: 5px;
+        }
+
+        .doc-text {
+            font-size: 12pt; /* النصوص الأساسية والعناوين المباشرة */
+            font-weight: 700;
+            color: #000;
+        }
+
+        .doc-text-paragraph {
+            font-size: 12pt; /* الفقرات الطويلة */
+            font-weight: 700;
+            line-height: 1.8;
+            text-align: justify;
+        }
+
+        /* الحقول المعبأة */
+        .fill-line {
+            border-bottom: 1px solid #000;
+            display: inline-block;
+            min-width: 120px;
+            text-align: center;
+            font-weight: 800;
+            font-size: 11pt; /* النصوص المعبأة في الفراغات */
+            color: #0f172a;
+        }
+
+        .flex-fill-line {
+            flex-grow: 1;
+            border-bottom: 1px solid #000;
+            text-align: center;
+            font-weight: 800;
+            font-size: 11pt; /* النصوص المعبأة في الفراغات */
+            color: #0f172a;
+            margin: 0 10px;
+        }
+
+        .list-numbered {
+            list-style-type: decimal;
+            padding-right: 25px;
+            line-height: 1.8;
+            font-size: 12pt; /* القوائم والفقرات */
+            font-weight: 700;
+        }
+
+        /* التفاصيل الدقيقة داخل الجداول */
+        .table-details th, .table-details td {
+            font-size: 10pt; /* التفاصيل الدقيقة داخل الجداول */
+            padding: 0.4rem;
+        }
+
+        @@media print {
+            body { background: transparent; margin: 0; }
+            .page { margin: 0; box-shadow: none; border: none; width: 100%; height: 100%; padding: 1cm; }
+            .no-print { display: none !important; }
+            @@page { margin: 0; size: A4 portrait; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="text-center no-print my-3">
+        <button onclick="window.print()" class="btn btn-primary fw-bold px-4 me-2 shadow-sm">
+            <i class="bi bi-printer me-1"></i> طباعة النماذج
+        </button>
+        <button onclick="window.close()" class="btn btn-secondary fw-bold px-4 shadow-sm">
+            <i class="bi bi-x-circle me-1"></i> إغلاق الصفحة
+        </button>
+    </div>
+
+    <div class="page">
+        <img src="~/Content/Images/logo.png" class="watermark" />
+        <div class="content-wrapper">
+            <div class="official-header">
+                <div class="header-red-bar"></div>
+                <div class="qr-code-wrapper">
+                    <div class="qrcode-element"></div>
+                    <div class="fw-bold mt-1" style="font-size: 7pt;">امسح للتحقق</div>
+                </div>
+                <div class="header-content">
+                    <div class="header-text">
+                        <h3 class="fw-bold mb-0">نقابة المحامين الفلسطينيين</h3>
+                        <h6 class="fw-bold mb-0" style="letter-spacing: 1px;">PALESTINIAN BAR ASSOCIATION</h6>
+                    </div>
+                    <div class="header-logo-container"><img src="~/Content/Images/logo.png" class="header-logo" onerror="this.style.display='none'"></div>
+                </div>
+            </div>
+
+            <div class="form-title"><span>طلب عقد جلسة امتحان نهاية تدريب</span></div>
+
+            <div class="doc-text mb-3">السادة / نقيب وأعضاء مجلس نقابة المحامين الفلسطينيين &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; المحترمين</div>
+            <div class="doc-text text-center mb-4">تحية الحق والعدل وبعد ،،،</div>
+
+            <div class="d-flex mb-4 doc-text align-items-end mt-4">
+                <span>مقدمه /</span>
+                <span class="flex-fill-line">@traineeName</span>
+                <span>حيث انني أنهيت فترة التدريب القانونية</span>
+            </div>
+
+            <div class="d-flex mb-4 doc-text align-items-end">
+                <span>لدى مكتب الأستاذ/ة</span>
+                <span class="flex-fill-line">@supervisorName</span>
+                <span>بتاريخ:</span>
+                <span class="fill-line px-3" dir="ltr">@endDate</span>
+            </div>
+
+            <p class="doc-text-paragraph mt-4">
+                لذلك امل من سيادتكم النظر في دعوة مجلس النقابة للانعقاد وتحديد ميعاد لأداء اليمين القانونية كآخر متطلب من متطلبات الحصول على رخصة ممارسة مهنة المحاماة في فلسطين وتسجيل اسمي في السجل العام سجل المحامين المزاولين تبعا لذلك حسب الأصول.
+            </p>
+
+            <div class="doc-text text-center mt-4 mb-4">وتفضلوا بقبول فائق الاحترام والتقدير</div>
+
+            <h6 class="fw-bold text-decoration-underline mb-2 mt-4 doc-text">مرفقات الطلب :</h6>
+            <ol class="list-numbered">
+                <li>شهادة خلو طرف من المالية العسكرية الأصل.</li>
+                <li>شهادة خلو طرف من المالية المدنية الأصل.</li>
+                <li>شهادة حسن سير وسلوك من وزارة الداخلية الأصل.</li>
+                <li>تقرير المواظبة بالتدريب من قبل المدرب.</li>
+                <li>شهادة عدم محكومية من وزارة العدل الأصل.</li>
+                <li>حلف اليمين.</li>
+                <li>شهادة انتهاء تدريب.</li>
+                <li>إقرار وتعهد من المتدرب.</li>
+                <li>احضار صور عن محاضر جلسات قام المتدرب بالمرافعة بها أمام المحكمة.</li>
+            </ol>
+
+            <div class="d-flex justify-content-between doc-text mt-5 pt-3">
+                <div>توقيع المحامي المتدرب</div>
+                <div>حرر في : <span class="font-monospace ms-2" dir="ltr">@todayDate</span></div>
+            </div>
+        </div>
+        <div class="official-footer d-flex justify-content-between">
+            <div><i class="bi bi-geo-alt-fill text-danger"></i> المركز الرئيسي: القدس</div>
+            <div><i class="bi bi-geo-alt-fill text-danger"></i> رام الله: شارع الإرسال</div>
+            <div><i class="bi bi-geo-alt-fill text-danger"></i> غزة: دوار انصار - شارع الخرطوم</div>
+            <div dir="ltr"><i class="bi bi-telephone-fill text-danger"></i> 08-2641960 | 08-2641783</div>
+        </div>
+    </div>
+
+    <div class="page">
+        <img src="~/Content/Images/logo.png" class="watermark" />
+        <div class="content-wrapper">
+            <div class="official-header">
+                <div class="header-red-bar"></div>
+                <div class="qr-code-wrapper">
+                    <div class="qrcode-element"></div>
+                    <div class="fw-bold mt-1" style="font-size: 7pt;">امسح للتحقق</div>
+                </div>
+                <div class="header-content">
+                    <div class="header-text">
+                        <h3 class="fw-bold mb-0">نقابة المحامين الفلسطينيين</h3>
+                        <h6 class="fw-bold mb-0" style="letter-spacing: 1px;">PALESTINIAN BAR ASSOCIATION</h6>
+                    </div>
+                    <div class="header-logo-container"><img src="~/Content/Images/logo.png" class="header-logo" onerror="this.style.display='none'"></div>
+                </div>
+            </div>
+
+            <div class="form-title mt-4"><span>إقرار وتعهد</span></div>
+
+            <div class="d-flex mb-4 doc-text align-items-end mt-5">
+                <span>أقر انا المحامي المتدرب/ة</span>
+                <span class="flex-fill-line">@traineeName</span>
+            </div>
+
+            <div class="d-flex mb-4 doc-text align-items-end">
+                <span>من سكان /</span>
+                <span class="flex-fill-line">@address</span>
+                <span>وأحمل رقم هوية /</span>
+                <span class="fill-line px-3 font-monospace">@idNumber</span>
+            </div>
+
+            <div class="d-flex mb-4 doc-text align-items-end">
+                <span>بانني قد تدربت لدى مكتب المحامي المدرب الأستاذ/ة</span>
+                <span class="flex-fill-line">@supervisorName</span>
+            </div>
+
+            <div class="d-flex mb-4 doc-text align-items-end">
+                <span>من تاريخ:</span>
+                <span class="fill-line px-3" dir="ltr">@startDate</span>
+            </div>
+
+            <p class="doc-text-paragraph mt-5">
+                وانني كنت ملتزماً بالتدريب ولم اخالف نظام التدريب وتعديلاته او قرارات مجلس النقابة وانني لم أزاول أي عمل يخالف التصريح المشفوع بالقسم الذي قدمته للنقابة وفي حالة ظهور عكس ذلك أتحمل المسؤولية القانونية كاملة ويحق لمجلس النقابة اتخاذ الإجراءات القانونية اللازمة بحقي.
+            </p>
+
+            <div class="d-flex justify-content-between doc-text mt-5 pt-5">
+                <div>توقيع المحامي المتدرب/ة</div>
+                <div>حرر في : <span class="font-monospace ms-2" dir="ltr">@todayDate</span></div>
+            </div>
+        </div>
+        <div class="official-footer d-flex justify-content-between">
+            <div><i class="bi bi-geo-alt-fill text-danger"></i> المركز الرئيسي: القدس</div>
+            <div><i class="bi bi-geo-alt-fill text-danger"></i> رام الله: شارع الإرسال</div>
+            <div><i class="bi bi-geo-alt-fill text-danger"></i> غزة: دوار انصار - شارع الخرطوم</div>
+            <div dir="ltr"><i class="bi bi-telephone-fill text-danger"></i> 08-2641960 | 08-2641783</div>
+        </div>
+    </div>
+
+    <div class="page">
+        <img src="~/Content/Images/logo.png" class="watermark" />
+        <div class="content-wrapper">
+            <div class="official-header">
+                <div class="header-red-bar"></div>
+                <div class="qr-code-wrapper">
+                    <div class="qrcode-element"></div>
+                    <div class="fw-bold mt-1" style="font-size: 7pt;">امسح للتحقق</div>
+                </div>
+                <div class="header-content">
+                    <div class="header-text">
+                        <h3 class="fw-bold mb-0">نقابة المحامين الفلسطينيين</h3>
+                        <h6 class="fw-bold mb-0" style="letter-spacing: 1px;">PALESTINIAN BAR ASSOCIATION</h6>
+                    </div>
+                    <div class="header-logo-container"><img src="~/Content/Images/logo.png" class="header-logo" onerror="this.style.display='none'"></div>
+                </div>
+            </div>
+
+            <div class="form-title mt-4"><span>شهادة انتهاء تدريب</span></div>
+
+            <div class="d-flex mb-4 doc-text align-items-end mt-4">
+                <span>أقر انا المحامي / ة</span>
+                <span class="flex-fill-line">@supervisorName</span>
+            </div>
+
+            <p class="doc-text-paragraph mb-4">
+                مارست مهنة المحاماة لمدة أكثر من خمس سنوات ومجاز بممارسة مهنة المحاماة في فلسطين ويحق لي ان اكون استاذاً للمحامين المتدربين الذين يقضون مدة التدريب.
+            </p>
+
+            <div class="d-flex mb-4 doc-text align-items-end">
+                <span>أعلن ان الأستاذ/ة</span>
+                <span class="flex-fill-line">@traineeName</span>
+            </div>
+
+            <div class="d-flex mb-4 doc-text align-items-end">
+                <span>ولي مكتب في/</span>
+                <span class="flex-fill-line">___________________________________</span>
+            </div>
+
+            <div class="d-flex mb-4 doc-text align-items-end">
+                <span>تدرب/ت في مكتبي ابتداءً من :</span>
+                <span class="fill-line px-3 font-monospace" dir="ltr">@startDate</span>
+                <span class="ms-3">إلى</span>
+                <span class="fill-line px-3 font-monospace ms-3" dir="ltr">@endDate</span>
+            </div>
+
+            <div class="doc-text mb-2 mt-4">وانه خلال هذه المدة :</div>
+            <ol class="list-numbered">
+                <li>قد ثابر/ت بانتظام على الحضور باستثناء الأوقات التي تغيب/ت فيها من مرض أو أعياد أو أي سبب قاهر.</li>
+                <li>قد تدرب/ت في الأشغال القضائية في مكتبي.</li>
+                <li>لم أعلم انه يمارس اية حرفة أو مهنة أخرى.</li>
+                <li>لم يزد مقدار تغيبه/ا عن مكتبي عن شهر واحد طيلة مدة التدريب (ما عدا أيام الأعياد).</li>
+            </ol>
+
+            <div class="d-flex justify-content-between doc-text mt-5 pt-5">
+                <div>توقيع وختم المحامي المدرب/ة</div>
+                <div>حرر في : <span class="font-monospace ms-2" dir="ltr">@todayDate</span></div>
+            </div>
+        </div>
+        <div class="official-footer d-flex justify-content-between">
+            <div><i class="bi bi-geo-alt-fill text-danger"></i> المركز الرئيسي: القدس</div>
+            <div><i class="bi bi-geo-alt-fill text-danger"></i> رام الله: شارع الإرسال</div>
+            <div><i class="bi bi-geo-alt-fill text-danger"></i> غزة: دوار انصار - شارع الخرطوم</div>
+            <div dir="ltr"><i class="bi bi-telephone-fill text-danger"></i> 08-2641960 | 08-2641783</div>
+        </div>
+    </div>
+
+    <div class="page">
+        <img src="~/Content/Images/logo.png" class="watermark" />
+        <div class="content-wrapper">
+            <div class="official-header">
+                <div class="header-red-bar"></div>
+                <div class="qr-code-wrapper">
+                    <div class="qrcode-element"></div>
+                    <div class="fw-bold mt-1" style="font-size: 7pt;">امسح للتحقق</div>
+                </div>
+                <div class="header-content">
+                    <div class="header-text">
+                        <h3 class="fw-bold mb-0">نقابة المحامين الفلسطينيين</h3>
+                        <h6 class="fw-bold mb-0" style="letter-spacing: 1px;">PALESTINIAN BAR ASSOCIATION</h6>
+                    </div>
+                    <div class="header-logo-container"><img src="~/Content/Images/logo.png" class="header-logo" onerror="this.style.display='none'"></div>
+                </div>
+            </div>
+
+            <div class="form-title mt-4"><span>تصريح مشفوع باليمين</span></div>
+
+            <div class="d-flex mb-4 doc-text align-items-end mt-4">
+                <span>انا الموقع/ة أدناه /</span>
+                <span class="flex-fill-line">@traineeName</span>
+            </div>
+
+            <div class="d-flex mb-4 doc-text align-items-end">
+                <span>من سكان /</span>
+                <span class="flex-fill-line">@address</span>
+                <span>احمل هوية رقم /</span>
+                <span class="fill-line px-3 font-monospace">@idNumber</span>
+            </div>
+
+            <div class="doc-text mb-2 mt-4">اصرح بما يلي:</div>
+            <ol class="list-numbered">
+                <li>أنني كنت مقيماً في فلسطين اثناء فترة التدريب على مهنة المحاماة ولم أغادر قطاع غزة.</li>
+                <li>أنني لم اعمل في أي حرفة ولم اعمل في محل تجاري ، خاص أو غير ذلك ولا انوي ان اعمل أو اشتغل بصورة مباشرة أو غير مباشرة في أي عمل تجاري أو اية مهنة أو حرفة ما دام اسمي مسجلاً في سجل المحامين.</li>
+                <li>انني لم أمارس أي عمل أو حرفة ولم اشتغل أي وظيفة في أي مؤسسة خاصة أو عامة وانني كنت متفرغ تفرغاً كاملاً اثناء فترة التدريب.</li>
+                <li>انني لست موظفاً ولم اعمل لدى أي جهة رسمية أو غير رسمية ، مدنية أو عسكرية لا بصورة دائمة ولا مؤقتة ولا براتب ولا بمكافأة أو عقد أثناء فترة التدريب.</li>
+                <li>انني لست مفلساً ولم يرد لي اعتباري.</li>
+                <li>لم يصدر بحقي أي حكم من أي محكمة يقضي بارتكابي أي جرم مخل بالشرف والأمانة ولم يصدر بحقي اي لوائح اتهام لارتكابي اي جريمة مخلة بالشرف والأمانة.</li>
+                <li>أتحمل المسؤولية القانونية كاملة عن صحة ما ورد في هذا التصريح.</li>
+            </ol>
+
+            <div class="d-flex justify-content-between doc-text mt-4 mb-4">
+                <div>مُعطي التصريح</div>
+                <div>حرر في : <span class="font-monospace ms-2" dir="ltr">@todayDate</span></div>
+            </div>
+
+            <div class="text-center doc-text mt-5">لقد حضر امامي المذكور أعلاه واقسم اليمين القانونية على صحة ما ورد أعلاه</div>
+            <div class="text-end doc-text mt-4 pe-5">توقيع القاضي المحلف</div>
+        </div>
+        <div class="official-footer d-flex justify-content-between">
+            <div><i class="bi bi-geo-alt-fill text-danger"></i> المركز الرئيسي: القدس</div>
+            <div><i class="bi bi-geo-alt-fill text-danger"></i> رام الله: شارع الإرسال</div>
+            <div><i class="bi bi-geo-alt-fill text-danger"></i> غزة: دوار انصار - شارع الخرطوم</div>
+            <div dir="ltr"><i class="bi bi-telephone-fill text-danger"></i> 08-2641960 | 08-2641783</div>
+        </div>
+    </div>
+
+    <div class="page">
+        <img src="~/Content/Images/logo.png" class="watermark" />
+        <div class="content-wrapper">
+            <div class="official-header">
+                <div class="header-red-bar"></div>
+                <div class="qr-code-wrapper">
+                    <div class="qrcode-element"></div>
+                    <div class="fw-bold mt-1" style="font-size: 7pt;">امسح للتحقق</div>
+                </div>
+                <div class="header-content">
+                    <div class="header-text">
+                        <h3 class="fw-bold mb-0">نقابة المحامين الفلسطينيين</h3>
+                        <h6 class="fw-bold mb-0" style="letter-spacing: 1px;">PALESTINIAN BAR ASSOCIATION</h6>
+                    </div>
+                    <div class="header-logo-container"><img src="~/Content/Images/logo.png" class="header-logo" onerror="this.style.display='none'"></div>
+                </div>
+            </div>
+
+            <div class="form-title mt-5 pt-3"><span>شهادة لمن يهمه الأمر</span></div>
+
+            <div class="d-flex mb-5 doc-text align-items-end mt-5 pt-5">
+                <span>يشهد امين المكتبة بان الأستاذ/ة</span>
+                <span class="flex-fill-line">@traineeName</span>
+            </div>
+
+            <p class="doc-text-paragraph text-center mt-5 mb-5">
+                لم يستعير أي كتاب من المكتبة طوال الفترة السابقة أو/ و قد قام بارجاع جميع الكتب المستعارة وان ذمته خالية تجاه مكتبة النقابة.
+            </p>
+
+            <div class="d-flex justify-content-between doc-text mt-5 pt-5">
+                <div>توقيع امين المكتبة</div>
+                <div>حرر في : <span class="font-monospace ms-2" dir="ltr">@todayDate</span></div>
+            </div>
+        </div>
+        <div class="official-footer d-flex justify-content-between">
+            <div><i class="bi bi-geo-alt-fill text-danger"></i> المركز الرئيسي: القدس</div>
+            <div><i class="bi bi-geo-alt-fill text-danger"></i> رام الله: شارع الإرسال</div>
+            <div><i class="bi bi-geo-alt-fill text-danger"></i> غزة: دوار انصار - شارع الخرطوم</div>
+            <div dir="ltr"><i class="bi bi-telephone-fill text-danger"></i> 08-2641960 | 08-2641783</div>
+        </div>
+    </div>
+
+    <div class="page">
+        <img src="~/Content/Images/logo.png" class="watermark" />
+        <div class="content-wrapper">
+            <div class="official-header">
+                <div class="header-red-bar"></div>
+                <div class="qr-code-wrapper">
+                    <div class="qrcode-element"></div>
+                    <div class="fw-bold mt-1" style="font-size: 7pt;">امسح للتحقق</div>
+                </div>
+                <div class="header-content">
+                    <div class="header-text">
+                        <h3 class="fw-bold mb-0">نقابة المحامين الفلسطينيين</h3>
+                        <h6 class="fw-bold mb-0" style="letter-spacing: 1px;">PALESTINIAN BAR ASSOCIATION</h6>
+                    </div>
+                    <div class="header-logo-container"><img src="~/Content/Images/logo.png" class="header-logo" onerror="this.style.display='none'"></div>
+                </div>
+            </div>
+
+            <div class="form-title mt-2"><span>خلاصة الملف وقرار مجلس النقابة</span></div>
+
+            <table class="table table-bordered border-dark text-center align-middle mt-3 table-details">
+                <thead class="table-light">
+                    <tr>
+                        <th colspan="4" class="fw-bold py-2" style="font-size: 12pt;">البيانات الأساسية للمتدرب</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="fw-bold" style="width: 20%; background-color: #f8f9fa;">الاسم الرباعي:</td>
+                        <td class="fw-bold text-primary" style="width: 30%; font-size: 11pt;">@traineeName</td>
+                        <td class="fw-bold" style="width: 20%; background-color: #f8f9fa;">رقم الهوية:</td>
+                        <td class="font-monospace fw-bold" style="width: 30%; font-size: 11pt;">@idNumber</td>
+                    </tr>
+                    <tr>
+                        <td class="fw-bold" style="background-color: #f8f9fa;">المحامي المشرف:</td>
+                        <td class="fw-bold" style="font-size: 11pt;">@supervisorName</td>
+                        <td class="fw-bold" style="background-color: #f8f9fa;">فترة التدريب:</td>
+                        <td class="font-monospace fw-bold" dir="ltr"><span>@startDate</span> <br /> <span>@endDate</span></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <table class="table table-bordered border-dark text-center align-middle mt-3 table-details">
+                <thead class="table-light">
+                    <tr>
+                        <th colspan="5" class="fw-bold py-2" style="font-size: 12pt;">التدقيق الأكاديمي والإداري</th>
+                    </tr>
+                    <tr style="background-color: #f8f9fa;">
+                        <th>المدة (24 شهر)</th>
+                        <th>المحاضرات</th>
+                        <th>الامتحان التحريري</th>
+                        <th>الامتحان الشفوي</th>
+                        <th>البحث القانوني</th>
+                    </tr>
+                </thead>
+                <tbody class="fw-bold">
+                    <tr>
+                        <td>@(Model.IsPeriodCompleted ? "✔️ مستوفى" : "❌ غير مستوفى")</td>
+                        <td>@(Model.HoursCompleted ? "✔️ مستوفى" : "❌ غير مستوفى")</td>
+                        <td>@(Model.PassedWrittenExam ? "✔️ مستوفى" : "❌ غير مستوفى")</td>
+                        <td>@(Model.PassedOralExam ? "✔️ مستوفى" : "❌ غير مستوفى")</td>
+                        <td>@(Model.ResearchCompleted ? "✔️ مستوفى" : "❌ غير مستوفى")</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <table class="table table-bordered border-dark text-center align-middle mt-3 table-details">
+                <thead class="table-light">
+                    <tr>
+                        <th colspan="5" class="fw-bold py-2" style="font-size: 12pt;">التدقيق المالي (رسوم المزاولة وأداء اليمين)</th>
+                    </tr>
+                    <tr style="background-color: #f8f9fa;">
+                        <th>براءة الذمة (السنوية)</th>
+                        <th>الانتماء والزمالة</th>
+                        <th>التعاون</th>
+                        <th>التقاعد (العمر: @ViewBag.TraineeAge)</th>
+                        <th style="background-color: #fff3cd;">الإجمالي المطلوب</th>
+                    </tr>
+                </thead>
+                <tbody class="fw-bold">
+                    <tr>
+                        <td class="text-danger">
+                            @(Model.NeedsAnnualRenewal ? string.Join("، ", Model.PendingRenewalYears) : "✔️ بريء الذمة")
+                        </td>
+                        <td class="font-monospace">@(ViewBag.IntimaaFee + ViewBag.ZimalahFee) دينار</td>
+                        <td class="font-monospace">@ViewBag.TaawonFee دينار</td>
+                        <td class="font-monospace">@ViewBag.PensionFee دينار</td>
+                        <td class="font-monospace text-danger" style="font-size: 12pt; background-color: #fff3cd;">@ViewBag.TotalOathFees دينار</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="border border-2 border-dark p-3 mt-3" style="min-height: 150px;">
+                <div class="fw-bold doc-text mb-2 text-decoration-underline">قرار مجلس النقابة:</div>
+                <div class="doc-text mb-2" style="line-height: 1.8;">
+                    قرر مجلس نقابة المحامين في جلسته رقم ( .................... ) المنعقدة بتاريخ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; / &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; / 202 م
+                </div>
+                <div class="doc-text" style="line-height: 1.8;">
+                    <i class="bi bi-square me-2"></i> <strong>قبول</strong> الطلب وتسجيل المحامي في سجل المحامين المزاولين بعد استيفاء الرسوم الموضحة أعلاه وأداء اليمين القانونية.<br />
+                    <i class="bi bi-square me-2"></i> <strong>رفض / تأجيل</strong> الطلب للأسباب التالية: .........................................................................................
+                </div>
+            </div>
+
+            <div class="row text-center mt-5 pt-3 doc-text" style="font-size: 11pt;">
+                @if (ViewBag.BoardMembers != null)
+                {
+                    var members = (IEnumerable<BarManagementSystem_v2.Models.BoardMember>)ViewBag.BoardMembers;
+                    if (members.Any())
+                    {
+                        foreach (var member in members)
+                        {
+                            <div class="col-4 mb-3">
+                                <div class="fw-bold mb-4">@member.Title</div>
+                                <div>..................................</div>
+                                <div class="fw-light mt-2">@member.Name</div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="col-12 text-muted small">لم يتم إضافة أعضاء مجلس النقابة في الإعدادات بعد.</div>
+                    }
+                }
+            </div>
+
+        </div>
+        <div class="official-footer d-flex justify-content-between">
+            <div><i class="bi bi-geo-alt-fill text-danger"></i> المركز الرئيسي: القدس</div>
+            <div><i class="bi bi-geo-alt-fill text-danger"></i> رام الله: شارع الإرسال</div>
+            <div><i class="bi bi-geo-alt-fill text-danger"></i> غزة: دوار انصار - شارع الخرطوم</div>
+            <div dir="ltr"><i class="bi bi-telephone-fill text-danger"></i> 08-2641960 | 08-2641783</div>
+        </div>
+    </div>
+
+    <script>
+        window.onload = function () {
+            var verificationUrl = window.location.origin + "/Verify/TraineeReport/" + "@Model.Id";
+
+            // تحديد جميع عناصر الـ QR Code في كل الصفحات وتوليد الرمز بداخلها
+            var qrElements = document.querySelectorAll(".qrcode-element");
+            qrElements.forEach(function(el) {
+                new QRCode(el, {
+                    text: verificationUrl,
+                    width: 256, // دقة عالية
+                    height: 256,
+                    colorDark: "#000000",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            });
+
+            // تأخير 800 ملي ثانية لضمان رسم جميع رموز الـ QR قبل الطباعة
+            setTimeout(function () {
+                window.print();
+            }, 800);
+        }
+    </script>
+</body>
+</html>

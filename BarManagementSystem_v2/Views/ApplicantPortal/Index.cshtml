@@ -1,0 +1,173 @@
+﻿@model BarManagementSystem_v2.Models.ExamApplication
+@{
+    ViewBag.Title = "بوابة المتقدم للخريجين";
+    Layout = "~/Views/Shared/_PublicLayout.cshtml";
+    var voucher = ViewBag.ActiveVoucher as BarManagementSystem_v2.Models.PaymentVoucher;
+    var gradApp = ViewBag.GradApp as BarManagementSystem_v2.Models.GraduateApplication;
+}
+
+<div class="container py-5 mt-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+
+            @if (TempData["SuccessMessage"] != null)
+            {<div class="alert alert-success shadow-sm">@TempData["SuccessMessage"]</div>}
+            @if (TempData["ErrorMessage"] != null)
+            {<div class="alert alert-danger shadow-sm">@TempData["ErrorMessage"]</div>}
+
+            <div class="card shadow-lg border-0 rounded-4">
+                <div class="card-header bg-primary text-white p-4 text-center rounded-top-4">
+                    <h3 class="mb-0 fw-bold">أهلاً بك، @Model.FullName</h3>
+                    <p class="mb-0 mt-2 opacity-75">حالة طلبك الحالية: <span class="badge bg-light text-primary fs-6">@Model.Status</span></p>
+                </div>
+
+                <div class="bg-light px-4 py-2 border-bottom d-flex justify-content-end">
+                    <a href="@Url.Action("Logout", "ApplicantPortal")" class="btn btn-outline-danger btn-sm fw-bold">
+                        <i class="bi bi-box-arrow-right me-1"></i> تسجيل الخروج
+                    </a>
+                </div>
+
+                <div class="card-body p-5">
+
+                    @* ==== 1. حالة الفاتورة المعلقة (رسوم الامتحان) ==== *@
+                    @if (voucher != null && !voucher.IsReceiptUploaded && voucher.Status != "مسدد")
+                    {
+                        <div class="alert alert-warning border-warning shadow-sm">
+                            <h5 class="alert-heading fw-bold"><i class="bi bi-exclamation-triangle-fill me-2"></i> خطوة مطلوبة: سداد الرسوم المستحقة</h5>
+                            <p>يرجى طباعة القسيمة أدناه والتوجه إلى أقرب فرع بنك معتمد لسداد الرسوم، ثم قم بتصوير الفيشة ورفعها هنا.</p>
+                            <hr>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h3 class="text-danger fw-bold mb-0">@voucher.TotalAmount.ToString("N2") ₪</h3>
+                                    <small class="text-muted">رقم القسيمة: #@voucher.Id.ToString("D5")</small>
+                                </div>
+                                <a href="@Url.Action("PrintVoucher", "ApplicantPortal", new { id = voucher.Id, area = "" })" target="_blank" class="btn btn-dark fw-bold px-4">
+                                    <i class="bi bi-printer me-2"></i> طباعة القسيمة
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="mt-5 p-4 bg-light rounded border">
+                            <h5 class="fw-bold mb-3"><i class="bi bi-cloud-arrow-up me-2"></i> رفع صورة إيصال الدفع (الفيشة)</h5>
+                            @using (Html.BeginForm("UploadBankReceipt", "ApplicantPortal", FormMethod.Post, new { enctype = "multipart/form-data" }))
+                            {
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="voucherId" value="@voucher.Id" />
+
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold">اختر صورة أو ملف PDF للإيصال المختوم من البنك</label>
+                                    <input type="file" name="receiptImage" class="form-control form-control-lg" accept="image/*,application/pdf" required />
+                                </div>
+                                <button type="submit" class="btn btn-success btn-lg w-100 fw-bold">
+                                    <i class="bi bi-check-circle me-2"></i> اعتماد ورفع الإيصال
+                                </button>
+                            }
+                        </div>
+                    }
+
+                    @* ==== 2. حالة التدقيق المالي ==== *@
+                    else if (Model.Status == "بانتظار التدقيق المالي" || (voucher != null && voucher.IsReceiptUploaded))
+                    {
+                        <div class="text-center py-5">
+                            <i class="bi bi-hourglass-split display-1 text-warning mb-3"></i>
+                            <h4 class="fw-bold">جاري تدقيق الدفعة المالية</h4>
+                            <p class="text-muted">لقد قمت برفع الإيصال بنجاح. يرجى الانتظار حتى يقوم قسم المالية بمطابقة الرصيد واعتماده لتتمكن من دخول الامتحان.</p>
+                        </div>
+                    }
+
+                    @* ==== 3. مرحلة ما بعد النجاح في الامتحان (تحديد المشرف) ==== *@
+                    else if (Model.Status == "ناجح" || Model.Status == "ناجح في الامتحان")
+                    {
+                        <div class="text-center mb-5 pb-3 border-bottom">
+                            <i class="bi bi-trophy-fill display-2 text-warning mb-3"></i>
+                            <h3 class="fw-bold text-success">مبارك! لقد اجتزت امتحان القبول بنجاح</h3>
+                            <p class="text-muted fs-5 mb-0">أنت الآن في مرحلة استكمال ملف التدريب والمزاولة.</p>
+                        </div>
+
+                        // لم يختر المشرف بعد
+                        if (gradApp == null || gradApp.SupervisorId == null)
+                        {
+                            <div class="card bg-light border-primary border-opacity-25 shadow-sm">
+                                <div class="card-body p-4">
+                                    <h5 class="fw-bold mb-3"><i class="bi bi-person-badge me-2 text-primary"></i> الخطوة (1): اختيار المحامي المدرب (المشرف)</h5>
+                                    <p class="text-muted small">يرجى إدخال رقم هوية المحامي المزاول الذي ترغب بالتدرب لديه لاستخراج نموذج الموافقة.</p>
+
+                                    @using (Html.BeginForm("AssignSupervisor", "ApplicantPortal", FormMethod.Post))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <div class="row g-2 align-items-center mt-3">
+                                            <div class="col-md-8">
+                                                <input type="text" name="supervisorIdNumber" class="form-control form-control-lg font-monospace text-start" placeholder="أدخل رقم هوية المحامي..." required pattern="\d{9}" maxlength="9" />
+                                            </div>
+                                            <div class="col-md-4">
+                                                <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold">تحقق واعتماد</button>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                        // اختار المشرف ولكن لم يرفع النموذج بعد
+                        else if (string.IsNullOrEmpty(gradApp.SupervisorApprovalPath))
+                        {
+                            <div class="card bg-light border-success border-opacity-25 shadow-sm mt-4">
+                                <div class="card-body p-4">
+                                    <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-4">
+                                        <div>
+                                            <h5 class="fw-bold text-success mb-1"><i class="bi bi-printer-fill me-2"></i> الخطوة (2): طباعة نموذج الموافقة</h5>
+                                            <p class="text-muted small mb-0">المشرف المعتمد: <span class="fw-bold text-dark">@gradApp.Supervisor.ArabicName</span></p>
+                                        </div>
+                                        <a href="@Url.Action("PrintSupervisorForm", new { id = gradApp.Id })" target="_blank" class="btn btn-dark fw-bold px-4">
+                                            <i class="bi bi-printer me-2"></i> طباعة النموذج
+                                        </a>
+                                    </div>
+
+                                    <h6 class="fw-bold mb-3"><i class="bi bi-cloud-arrow-up me-2 text-primary"></i> الخطوة (3): رفع النموذج بعد توقيع المشرف</h6>
+                                    <p class="text-muted small mb-3">يرجى توقيع النموذج وختمه من قبل المشرف ثم تصويره ورفعه هنا بصيغة صورة أو PDF.</p>
+
+                                    @using (Html.BeginForm("UploadSupervisorForm", "ApplicantPortal", FormMethod.Post, new { enctype = "multipart/form-data" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <div class="input-group">
+                                            <input type="file" name="formFile" class="form-control form-control-lg" accept="image/*,application/pdf" required />
+                                            <button type="submit" class="btn btn-success btn-lg fw-bold px-4">رفع واعتماد</button>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                        // قام بالرفع وينتظر الإدارة
+                        else if (gradApp.ApplicationStatus.Name == "قيد المراجعة المبدئية" || gradApp.ApplicationStatus.Name == "بانتظار الاعتماد النهائي")
+                        {
+                            <div class="alert alert-info border-info shadow-sm text-center py-5">
+                                <i class="bi bi-hourglass-split display-4 text-info mb-3"></i>
+                                <h4 class="fw-bold">جاري تدقيق نموذج موافقة المشرف</h4>
+                                <p class="text-muted mb-0">تم رفع النموذج بنجاح. يرجى الانتظار حتى يقوم قسم شؤون المتدربين بتدقيقه واعتماده لفتح مرحلة (نموذج التدريب الشامل).</p>
+                                <a href="@gradApp.SupervisorApprovalPath" target="_blank" class="btn btn-outline-info mt-3 fw-bold px-4">عرض النموذج المرفوع</a>
+                            </div>
+                        }
+                    }
+
+                    @* ==== 4. حالة أخرى (مقبول للامتحان ولكن لم يُمتحن بعد، إلخ) ==== *@
+                    else if (Model.Status == "مقبول للامتحان" || Model.Status == "معفى من الامتحان")
+                    {
+                        <div class="text-center py-5">
+                            <i class="bi bi-check-circle-fill display-1 text-success mb-3"></i>
+                            <h4 class="fw-bold text-success">تم الاعتماد المالي والإداري!</h4>
+                            <p class="text-muted fs-5">أنت الآن مؤهل بالكامل لدخول الامتحان. سيتم إعلامك بالموعد والمكان قريباً.</p>
+                        </div>
+                    }
+
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="bi bi-file-earmark-text display-1 text-secondary mb-3"></i>
+                            <h4 class="fw-bold">طلبك قيد المراجعة</h4>
+                            <p class="text-muted">سنقوم بتحديث هذه الصفحة فور اتخاذ الإدارة أي إجراء بخصوص طلبك.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

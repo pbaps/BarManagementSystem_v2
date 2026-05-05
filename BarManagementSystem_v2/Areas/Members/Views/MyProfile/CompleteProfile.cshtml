@@ -1,0 +1,166 @@
+﻿@model BarManagementSystem_v2.Areas.Members.ViewModels.CompleteProfileViewModel
+
+@{
+    ViewBag.Title = "المرحلة (1): البيانات الأساسية";
+    Layout = "~/Areas/Members/Views/Shared/_Layout.cshtml";
+    string statusForBtn = ViewBag.CurrentStatus as string ?? "";
+    bool isNewApp = statusForBtn.Contains("غير مستكمل") || statusForBtn.Contains("جديد") || statusForBtn.Contains("نواقص");
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+
+            <div class="text-center mb-5 animate__animated animate__fadeInDown">
+                <div class="display-4 text-primary mb-3"><i class="bi bi-1-circle-fill"></i></div>
+                <h2 class="fw-bold text-dark">مرحباً بك في نقابة المحامين</h2>
+                <p class="text-muted fs-5">
+                    @if (isNewApp)
+                    {
+                        <span>الخطوة الأولى: تهانينا على اجتيازك مرحلة القبول. يرجى الآن استكمال بياناتك الأساسية بدقة للبدء بإجراءات التدريب.</span>
+                    }
+                    else
+                    {
+                        <span>مرحلة التحديث: يرجى مراجعة وتحديث بياناتك الشخصية وجهات الاتصال الخاصة بك بدقة.</span>
+                    }
+                </p>
+            </div>
+
+            @using (Html.BeginForm("CompleteProfile", "MyProfile", FormMethod.Post, new { enctype = "multipart/form-data" }))
+            {
+                @Html.AntiForgeryToken()
+                @Html.HiddenFor(m => m.Id)
+
+                <div class="row g-4">
+                    <div class="col-lg-8">
+                        <div class="card border-0 shadow-sm mb-4 rounded-4 overflow-hidden">
+                            <div class="card-header bg-primary bg-opacity-10 border-0 py-3">
+                                <h5 class="fw-bold text-primary mb-0"><i class="bi bi-person-vcard me-2"></i> البيانات الشخصية</h5>
+                            </div>
+                            <div class="card-body p-4">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">الاسم الرباعي (عربي)</label>
+                                        @Html.TextBoxFor(m => m.ArabicName, new { @class = "form-control fw-bold text-primary", required = "required" })
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">الاسم بالإنجليزية (للبطاقة)</label>
+                                        @Html.TextBoxFor(m => m.EnglishName, new { @class = "form-control", dir = "ltr" })
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">رقم الهوية</label>
+                                        <div class="input-group">
+                                            @Html.DropDownListFor(m => m.NationalIdTypeId, Model.NationalIdTypes, new { @class = "form-select", style = "max-width: 120px;" })
+                                            @Html.TextBoxFor(m => m.NationalIdNumber, new { @class = "form-control font-monospace bg-light", @readonly = "readonly" })
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">الجنسية</label>
+                                        @Html.DropDownListFor(m => m.Nationality, Model.Countries, "--- اختر ---", new { @class = "form-select", required = "required" })
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-bold">تاريخ الميلاد</label>
+                                        @Html.TextBoxFor(m => m.BirthDate, "{0:yyyy-MM-dd}", new { @class = "form-control font-monospace", type = "date", required = "required" })
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-bold">مكان الميلاد</label>
+                                        @Html.TextBoxFor(m => m.BirthPlace, new { @class = "form-control" })
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-bold">الجنس</label>
+                                        @Html.DropDownListFor(m => m.GenderId, Model.Genders, "--- اختر ---", new { @class = "form-select", required = "required" })
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card border-0 shadow-sm mb-4 rounded-4 overflow-hidden">
+                            <div class="card-header bg-success bg-opacity-10 border-0 py-3">
+                                <h5 class="fw-bold text-success mb-0"><i class="bi bi-geo-alt me-2"></i> العنوان التفصيلي</h5>
+                            </div>
+                            <div class="card-body p-4">
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-bold">المحافظة</label>
+                                        @Html.DropDownListFor(m => m.Governorate, new SelectList(new[] { "شمال غزة", "غزة", "الوسطى", "خان يونس", "رفح" }), "اختر...", new { @class = "form-select", required = "required" })
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-bold">المدينة / المنطقة</label>
+                                        @Html.TextBoxFor(m => m.City, new { @class = "form-control", required = "required" })
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-bold">الشارع / المعلم</label>
+                                        @Html.TextBoxFor(m => m.Street, new { @class = "form-control" })
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4">
+                        <div class="card shadow-sm border-0 mb-4 rounded-4 text-center">
+                            <div class="card-body p-4">
+                                <label class="form-label fw-bold d-block mb-3">الصورة الشخصية الرسمية</label>
+                                <img id="photoPreview" src="@(!string.IsNullOrEmpty(Model.PersonalPhotoPath) ? Url.Content(Model.PersonalPhotoPath) : "https://placehold.co/200x200/f8f9fa/6c757d?text=صورة+شخصية")"
+                                     class="img-thumbnail rounded-circle mb-3 shadow-sm" style="width: 200px; height: 200px; object-fit: cover;">
+
+                                <div class="mt-2 text-start">
+                                    <input type="file" name="PersonalPhoto" class="form-control form-control-sm" accept="image/*"
+                                           onchange="document.getElementById('photoPreview').src = window.URL.createObjectURL(this.files[0])"
+                                           @(string.IsNullOrEmpty(Model.PersonalPhotoPath) ? "required" : "") />
+                                    <small class="text-muted mt-1 d-block">يفضل صورة بخلفية زرقاء أو بيضاء.</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card shadow-sm border-0 mb-4 rounded-4">
+                            <div class="card-body p-4">
+                                <label class="form-label fw-bold text-warning"><i class="bi bi-briefcase-fill me-2"></i> المحامي المشرف (المزاول)</label>
+                                <p class="text-muted small mb-2">أدخل رقم هوية المشرف أو رقمه النقابي للبحث عنه.</p>
+
+                                <div class="input-group mb-2">
+                                    @Html.HiddenFor(m => m.SupervisorName, new { id = "SupervisorIdHidden" })
+
+                                    <input type="text" id="SupervisorSearchInput" class="form-control" placeholder="رقم الهوية / رقم العضوية..." value="@Model.SupervisorName">
+                                    <button type="button" class="btn btn-secondary fw-bold px-3" onclick="verifySupervisor()">
+                                        <i class="bi bi-search"></i> تحقق
+                                    </button>
+                                </div>
+                                <div id="SupervisorResult" class="fw-bold mt-2"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                    <button type="submit" class="btn btn-primary btn-lg fw-bold rounded-pill shadow px-5">
+                        حفظ ومتابعة للمؤهلات والمرفقات <i class="bi bi-arrow-left ms-2"></i>
+                    </button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script>
+        function verifySupervisor() {
+            var id = $('#SupervisorSearchInput').val();
+            if (!id) {
+                $('#SupervisorResult').html('<span class="text-danger small">أدخل الرقم أولاً.</span>');
+                return;
+            }
+
+            $('#SupervisorResult').html('<span class="text-muted small"><i class="spinner-border spinner-border-sm me-1"></i> جاري البحث...</span>');
+
+            $.get('@Url.Action("CheckSupervisor", "MyProfile")', { id: id }, function(res) {
+                if (res.success) {
+                    $('#SupervisorResult').html('<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i> المشرف: ' + res.name + '</span>');
+                    $('#SupervisorIdHidden').val(id); // حفظ الهوية للـ Post
+                } else {
+                    $('#SupervisorResult').html('<span class="text-danger"><i class="bi bi-x-circle-fill me-1"></i> ' + res.message + '</span>');
+                    $('#SupervisorIdHidden').val('');
+                }
+            });
+        }
+    </script>
+}

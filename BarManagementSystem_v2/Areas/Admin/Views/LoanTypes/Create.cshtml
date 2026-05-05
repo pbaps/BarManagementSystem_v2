@@ -1,0 +1,48 @@
+﻿@model BarManagementSystem_v2.Models.LoanType
+@{
+    ViewBag.Title = "إضافة نوع قرض جديد";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4 pb-5">
+    <div class="card shadow-sm border-0 rounded-4 max-w-700 mx-auto">
+        <div class="card-header bg-white py-3 border-bottom">
+            <h5 class="m-0 fw-bold text-primary"><i class="bi bi-plus-circle me-2"></i> بيانات القرض الجديد</h5>
+        </div>
+        @using (Html.BeginForm())
+        {
+            @Html.AntiForgeryToken()
+            <div class="card-body p-4">
+                <div class="row g-4">
+                    <div class="col-md-12">
+                        @Html.LabelFor(model => model.Name, new { @class = "form-label fw-bold" })
+                        @Html.TextBoxFor(model => model.Name, new { @class = "form-control", required = "required", placeholder = "مثال: قرض سكن، قرض زواج..." })
+                    </div>
+                    <div class="col-md-6">
+                        @Html.LabelFor(model => model.MaxAmount, new { @class = "form-label fw-bold" })
+                        @Html.TextBoxFor(model => model.MaxAmount, new { @class = "form-control", type = "number", required = "required" })
+                    </div>
+                    <div class="col-md-6">
+                        @Html.LabelFor(model => model.MaxInstallments, new { @class = "form-label fw-bold" })
+                        @Html.TextBoxFor(model => model.MaxInstallments, new { @class = "form-control", type = "number", required = "required" })
+                    </div>
+                    <div class="col-md-12">
+                        <label class="form-label fw-bold">الحساب البنكي المرتبط بالسداد</label>
+                        @Html.DropDownList("BankAccountForRepaymentId", null, "--- اختر البنك ---", htmlAttributes: new { @class = "form-select", required = "required" })
+                        <div class="form-text">سيتم ترحيل مبالغ الأقساط المسددة إلى هذا الحساب في القيود المحاسبية.</div>
+                    </div>
+                    <div class="col-md-12">
+                        <div class="form-check form-switch mt-2">
+                            @Html.CheckBoxFor(model => model.IsActive, new { @class = "form-check-input", @checked = "checked" })
+                            <label class="form-check-label fw-bold ms-2">النوع متاح للاستخدام (فعال)</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer bg-light border-0 p-3 text-center rounded-bottom-4">
+                <button type="submit" class="btn btn-primary fw-bold px-5">حفظ البيانات</button>
+                <a href="@Url.Action("Index")" class="btn btn-secondary fw-bold px-4 ms-2">إلغاء</a>
+            </div>
+        }
+    </div>
+</div>

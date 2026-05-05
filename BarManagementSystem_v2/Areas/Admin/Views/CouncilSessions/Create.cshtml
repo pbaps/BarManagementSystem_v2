@@ -1,0 +1,61 @@
+﻿@model BarManagementSystem_v2.Models.CouncilSession
+@{
+    ViewBag.Title = "فتح جلسة جديدة";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+
+            <div class="text-center mb-4">
+                <div class="d-inline-flex align-items-center justify-content-center bg-success bg-opacity-10 text-success rounded-circle mb-3" style="width: 70px; height: 70px;">
+                    <i class="bi bi-calendar2-plus-fill fs-2"></i>
+                </div>
+                <h4 class="fw-bold">فتح جلسة مجلس جديدة</h4>
+                <p class="text-muted">قم بتحديد تفاصيل الجلسة للبدء بإدراج بنود جدول الأعمال.</p>
+            </div>
+
+            <div class="card shadow-sm border-0 rounded-4">
+                <div class="card-body p-4 p-md-5">
+                    @using (Html.BeginForm())
+                    {
+                        @Html.AntiForgeryToken()
+                        @Html.ValidationSummary(true, "", new { @class = "alert alert-danger" })
+
+                        <div class="row g-4 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold text-muted">العام</label>
+                                @Html.EditorFor(model => model.Year, new { htmlAttributes = new { @class = "form-control bg-light", @readonly = "readonly" } })
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold text-muted">رقم الجلسة (تسلسلي)</label>
+                                @Html.EditorFor(model => model.SessionNumber, new { htmlAttributes = new { @class = "form-control font-monospace fw-bold text-primary", type = "number" } })
+                                <small class="text-secondary mt-1 d-block"><i class="bi bi-info-circle me-1"></i> مقترح آلياً بناءً على آخر جلسة.</small>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-muted">تاريخ الانعقاد</label>
+                            @Html.EditorFor(model => model.SessionDate, new { htmlAttributes = new { @class = "form-control", type = "date" } })
+                            @Html.ValidationMessageFor(model => model.SessionDate, "", new { @class = "text-danger small" })
+                        </div>
+
+                        <div class="mb-5">
+                            <label class="form-label fw-bold text-muted">مكان الانعقاد</label>
+                            @Html.EditorFor(model => model.Location, new { htmlAttributes = new { @class = "form-control", placeholder = "مثال: مقر النقابة - قاعة الاجتماعات" } })
+                            @Html.ValidationMessageFor(model => model.Location, "", new { @class = "text-danger small" })
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-success fw-bold flex-grow-1 py-2">
+                                <i class="bi bi-check-circle me-1"></i> حفظ وفتح الجلسة
+                            </button>
+                            <a href="@Url.Action("Index")" class="btn btn-light border text-dark fw-bold px-4 py-2">إلغاء</a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

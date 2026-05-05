@@ -1,0 +1,319 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.TraineeIDCardViewModel
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بطاقة محامي مزاول - @Model.TraineeName</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Cairo', sans-serif !important;
+        }
+
+        body {
+            background-color: #525659;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        .id-card {
+            width: 85.6mm;
+            height: 54mm;
+            background-color: #f6f4ea;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            border-radius: 2mm;
+            border: 1px solid #e0d8c3;
+        }
+
+        .watermark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            height: 80%;
+            opacity: 0.12;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .header {
+            position: absolute;
+            top: 2.5mm;
+            left: 3mm;
+            right: 3mm;
+            height: 11mm;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            z-index: 2;
+        }
+
+        .header-right {
+            width: 16mm;
+            text-align: right;
+        }
+
+        .year-text {
+            color: #b71c1c;
+            font-size: 16pt;
+            font-weight: 900;
+            line-height: 1;
+        }
+
+        .header-center {
+            flex-grow: 1;
+            text-align: center;
+            margin-top: -1mm;
+        }
+
+        .title-ar {
+            color: #b71c1c;
+            font-size: 10pt;
+            font-weight: 900;
+            margin: 0;
+            line-height: 1.2;
+        }
+
+        .title-en {
+            color: #000;
+            font-size: 6pt;
+            font-weight: 900;
+            margin: 0;
+            letter-spacing: 0.3px;
+        }
+
+        .header-left {
+            width: 16mm;
+            text-align: left;
+        }
+
+            .header-left img {
+                height: 10mm;
+            }
+
+        .body-container {
+            position: absolute;
+            top: 14mm;
+            left: 3mm;
+            right: 3mm;
+            bottom: 2mm;
+            display: flex;
+            z-index: 2;
+        }
+
+        .data-col {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding-left: 3mm;
+            padding-bottom: 0.5mm;
+        }
+
+        .info-row {
+            display: flex;
+            align-items: flex-end;
+            margin-bottom: 0.5mm;
+        }
+
+        .info-label {
+            font-size: 8.5pt;
+            font-weight: 900;
+            color: #000;
+            margin-left: 1.5mm;
+            line-height: 1;
+            white-space: nowrap;
+        }
+
+        .info-value {
+            flex-grow: 1;
+            border-bottom: 1.5px dotted #333;
+            text-align: center;
+            font-size: 8.5pt;
+            font-weight: 800;
+            color: #000;
+            line-height: 1.1;
+            padding-bottom: 1px;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .footer-text {
+            font-size: 7.5pt;
+            font-weight: 900;
+            color: #000;
+            text-align: center;
+            margin-top: auto;
+        }
+
+        /* 💡 التعديل الجوهري: استخدام Flexbox لترتيب الصورة والتوقيع والـ QR عمودياً 💡 */
+        .media-col {
+            width: 25mm;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between; /* يوزع المساحة المتاحة بالتساوي بينهم */
+            align-items: flex-start; /* محاذاة لليسار */
+            height: 100%;
+        }
+
+        .photo-container {
+            width: 100%;
+            text-align: left;
+        }
+
+            .photo-container img {
+                width: 16mm;
+                height: 19mm;
+                object-fit: cover;
+                border: 1px solid #999;
+                background: #fff;
+                padding: 1px;
+            }
+
+        .sig-container {
+            width: 100%;
+            text-align: center;
+            line-height: 1.2;
+            margin-top: 1mm;
+        }
+
+        .sig-title {
+            font-size: 5pt;
+            font-weight: 800;
+            color: #000;
+        }
+
+        .sig-name {
+            font-size: 6pt;
+            font-weight: 900;
+            color: #000;
+        }
+
+        .qr-container {
+            width: 100%;
+            text-align: left;
+        }
+
+            .qr-container img {
+                width: 10mm !important;
+                height: 10mm !important;
+            }
+
+        .print-controls {
+            position: absolute;
+            top: 20px;
+            text-align: center;
+            width: 100%;
+        }
+
+        .btn {
+            background-color: #0d6efd;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 0 5px;
+        }
+
+        @@media print {
+            body {
+                background: transparent;
+                margin: 0;
+            }
+
+            .print-controls {
+                display: none;
+            }
+
+            .id-card {
+                box-shadow: none;
+                border: none;
+            }
+
+            @@page {
+                size: 8.6cm 5.4cm landscape;
+                margin: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="print-controls no-print">
+        <button class="btn" onclick="window.print()">🖨️ طباعة بطاقة المزاولة</button>
+        <button class="btn" style="background:#6c757d" onclick="window.close()">❌ إغلاق</button>
+    </div>
+
+    <div class="id-card">
+        <img src="~/Content/Images/logo.png" class="watermark" onerror="this.style.display='none'">
+
+        <div class="content-layer">
+            <div class="header">
+                <div class="header-right"><span class="year-text">@Model.CurrentYear</span></div>
+                <div class="header-center">
+                    <h1 class="title-ar">نقابة المحامين الفلسطينيين</h1>
+                    <p class="title-en">PALESTINIAN BAR ASSOCIATION</p>
+                </div>
+                <div class="header-left"><img src="~/Content/Images/logo.png" onerror="this.style.display='none'"></div>
+            </div>
+
+            <div class="body-container">
+                <div class="data-col">
+                    <div class="info-row"><span class="info-label">الاسم رباعي:</span><span class="info-value">@Model.TraineeName</span></div>
+                    <div class="info-row"><span class="info-label">الصفة:</span><span class="info-value">محامي مزاول</span></div>
+                    <div class="info-row"><span class="info-label">رقم العضوية:</span><span class="info-value font-monospace">@Model.MembershipId</span></div>
+
+                    <div class="info-row"><span class="info-label">هوية رقم:</span><span class="info-value font-monospace">@Model.NationalId</span></div>
+                    <div class="info-row"><span class="info-label">تاريخ المزاولة:</span><span class="info-value font-monospace">@(Model.TrainingStartDate?.ToString("yyyy/MM/dd") ?? "---")</span></div>
+                    <div class="info-row"><span class="info-label">سارية حتى:</span><span class="info-value font-monospace">@Model.ValidUntil.ToString("yyyy/MM/dd")</span></div>
+
+                    <div class="footer-text">صاحب البطاقة محام له حصانة وفقاً للقانون</div>
+                </div>
+
+                <div class="media-col">
+                    <div class="photo-container">
+                        <img src="@(!string.IsNullOrEmpty(Model.PersonalPhotoPath) ? Url.Content(Model.PersonalPhotoPath) : "/Content/Images/default-avatar.png")" onerror="this.src='/Content/Images/default-avatar.png'">
+                    </div>
+                    <div class="sig-container">
+                        <div class="sig-title">@Model.BoardMemberTitle</div>
+                        <div class="sig-name">@Model.BoardMemberName</div>
+                    </div>
+                    <div id="qrcode" class="qr-container"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.onload = function () {
+            var verificationUrl = window.location.origin + "/Verify/Card/" + "@Model.NationalId";
+            new QRCode(document.getElementById("qrcode"), {
+                text: verificationUrl,
+                width: 50,
+                height: 50,
+                colorDark: "#000",
+                colorLight: "#f6f4ea",
+                correctLevel: QRCode.CorrectLevel.L
+            });
+        }
+    </script>
+</body>
+</html>

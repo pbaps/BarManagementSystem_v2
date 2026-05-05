@@ -1,0 +1,49 @@
+﻿@model BarManagementSystem_v2.Models.BoardMember
+@{
+    ViewBag.Title = Model.Id == 0 ? "إضافة عضو مجلس" : "تعديل عضو المجلس";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid py-4">
+    <h4 class="fw-bold mb-4 text-primary"><i class="bi bi-person-add me-2"></i> @ViewBag.Title</h4>
+
+    <div class="card shadow-sm border-0 rounded-4" style="max-width: 800px;">
+        <div class="card-body p-4">
+            @using (Html.BeginForm())
+            {
+                @Html.AntiForgeryToken()
+                @Html.HiddenFor(m => m.Id)
+
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">الاسم (كما يظهر بالطباعة)</label>
+                        @Html.EditorFor(m => m.Name, new { htmlAttributes = new { @class = "form-control", placeholder = "مثال: الأستاذ / علي محمد" } })
+                        @Html.ValidationMessageFor(m => m.Name, "", new { @class = "text-danger small" })
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">الصفة / المنصب</label>
+                        @Html.EditorFor(m => m.Title, new { htmlAttributes = new { @class = "form-control", placeholder = "مثال: أمين السر" } })
+                        @Html.ValidationMessageFor(m => m.Title, "", new { @class = "text-danger small" })
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">الترتيب</label>
+                        @Html.EditorFor(m => m.DisplayOrder, new { htmlAttributes = new { @class = "form-control font-monospace", type = "number" } })
+                        <small class="text-muted">رقم 1 يظهر أولاً من اليمين في الطباعة.</small>
+                    </div>
+                    <div class="col-md-6 d-flex align-items-center mt-auto">
+                        <div class="form-check form-switch fs-5">
+                            @Html.CheckBoxFor(m => m.IsActive, new { @class = "form-check-input" })
+                            <label class="form-check-label ms-2 fw-bold" for="IsActive">تفعيل ظهوره في المطبوعات</label>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="my-4">
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary fw-bold px-5"><i class="bi bi-save me-1"></i> حفظ البيانات</button>
+                    <a href="@Url.Action("Index")" class="btn btn-secondary fw-bold px-4">إلغاء</a>
+                </div>
+            }
+        </div>
+    </div>
+</div>

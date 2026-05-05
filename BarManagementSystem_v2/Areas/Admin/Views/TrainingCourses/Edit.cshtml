@@ -1,0 +1,48 @@
+﻿@model BarManagementSystem_v2.Models.TrainingCourse
+@{
+    ViewBag.Title = "تعديل الدورة: " + Model.CourseName;
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="text-primary fw-bold"><i class="bi bi-pencil-square me-2"></i> @ViewBag.Title</h4>
+        <a href="@Url.Action("Index")" class="btn btn-outline-secondary fw-bold shadow-sm">
+            <i class="bi bi-arrow-right me-1"></i> عودة للقائمة
+        </a>
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-4" style="max-width: 800px;">
+        <div class="card-body p-4">
+            @using (Html.BeginForm())
+            {
+                @Html.AntiForgeryToken()
+                @Html.HiddenFor(model => model.Id)
+                @Html.ValidationSummary(true, "", new { @class = "text-danger mb-3 fw-bold" })
+
+                <div class="mb-4">
+                    @Html.LabelFor(model => model.CourseName, htmlAttributes: new { @class = "form-label fw-bold" }) <span class="text-danger">*</span>
+                    @Html.EditorFor(model => model.CourseName, new { htmlAttributes = new { @class = "form-control form-control-lg" } })
+                    @Html.ValidationMessageFor(model => model.CourseName, "", new { @class = "text-danger small" })
+                </div>
+
+                <div class="mb-4">
+                    @Html.LabelFor(model => model.Description, htmlAttributes: new { @class = "form-label fw-bold" })
+                    @Html.TextAreaFor(model => model.Description, new { @class = "form-control", rows = "4" })
+                    @Html.ValidationMessageFor(model => model.Description, "", new { @class = "text-danger small" })
+                </div>
+
+                <hr class="my-4 text-muted" />
+                <div class="text-end">
+                    <button type="submit" class="btn btn-primary fw-bold px-5 shadow-sm">
+                        <i class="bi bi-check2-circle me-1"></i> حفظ التعديلات
+                    </button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @Scripts.Render("~/bundles/jqueryval")
+}

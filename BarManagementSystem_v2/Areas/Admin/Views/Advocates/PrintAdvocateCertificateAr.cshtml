@@ -1,0 +1,272 @@
+﻿@model BarManagementSystem_v2.Areas.Admin.ViewModels.AdvocateCertificateViewModel
+@{ Layout = null; }
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <title>إجازة محاماة - @Model.ArabicName</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Aref+Ruqaa:wght@700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #525659;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* 💡 مقاس A4 صارم 💡 */
+        .page {
+            width: 210mm;
+            height: 297mm;
+            margin: 1cm auto;
+            background: white;
+            position: relative;
+            padding: 8px;
+        }
+
+        .border-black-outer {
+            border: 6px solid #000;
+            height: 100%;
+            padding: 4px;
+        }
+
+        .border-green {
+            border: 4px solid #1a4d2e;
+            height: 100%;
+            padding: 4px;
+        }
+
+        .border-black-inner {
+            border: 2px solid #000;
+            height: 100%;
+            padding: 30px;
+            position: relative;
+            text-align: center;
+        }
+
+        .top-logo {
+            position: absolute;
+            top: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            height: 90px;
+            background: white;
+            border-radius: 50%;
+            padding: 5px;
+        }
+
+        .bottom-logo {
+            position: absolute;
+            bottom: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            height: 90px;
+            background: white;
+            border-radius: 50%;
+            padding: 5px;
+        }
+
+        .state-title {
+            font-family: 'Aref Ruqaa', serif;
+            font-size: 42pt;
+            font-weight: 900;
+            margin: 10px 0 0 0;
+        }
+
+        .eagle-logo {
+            height: 100px;
+            margin: 5px 0;
+        }
+
+        .pba-title {
+            font-family: 'Aref Ruqaa', serif;
+            font-size: 28pt;
+            margin: 0;
+        }
+
+        .cert-title {
+            color: #d32f2f;
+            font-family: 'Aref Ruqaa', serif;
+            font-size: 32pt;
+            margin: 10px 0 30px 0;
+        }
+
+        .cert-number {
+            border-bottom: 2px solid #d32f2f;
+            display: inline-block;
+            min-width: 100px;
+            text-align: center;
+            color: #d32f2f;
+        }
+
+        .content-body {
+            font-family: 'Cairo', sans-serif;
+            text-align: justify;
+            text-align-last: center;
+            line-height: 2.2;
+            font-size: 15pt;
+            font-weight: 800;
+            padding: 0 10px;
+        }
+
+        .dotted-line {
+            border-bottom: 2px dotted #000;
+            display: inline-block;
+            padding: 0 10px;
+            font-weight: 900;
+            color: #000;
+            min-width: 120px;
+            text-align: center;
+        }
+
+        .footer-text {
+            font-family: 'Cairo', sans-serif;
+            font-size: 16pt;
+            font-weight: 900;
+            margin-top: 40px;
+        }
+
+        .reg-date {
+            font-family: 'Cairo', sans-serif;
+            font-size: 14pt;
+            font-weight: 800;
+            margin-top: 20px;
+            text-align: right;
+        }
+
+        /* 💡 منطقة التوقيع والـ QR 💡 */
+        .bottom-section {
+            display: flex;
+            justify-content: space-between; /* توزيع الأطراف */
+            align-items: flex-end;
+            flex-direction: row-reverse; /* عكس الاتجاه: يضع الـ QR يميناً والتوقيع يساراً */
+            margin-top: 30px;
+            padding: 0 20px;
+        }
+
+        .sig-block {
+            text-align: center;
+            font-family: 'Cairo', sans-serif;
+        }
+
+        .sig-title {
+            font-size: 16pt;
+            font-weight: 900;
+        }
+
+        .sig-name {
+            font-size: 14pt;
+            font-weight: 800;
+            margin-top: 5px;
+        }
+
+        .qr-code {
+            background: #fff;
+            padding: 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+            .qr-code img {
+                width: 90px;
+                height: 90px;
+            }
+
+        .no-print {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .btn {
+            background-color: #0d6efd;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        @@media print {
+            body {
+                background: none;
+            }
+
+            .page {
+                margin: 0;
+                box-shadow: none;
+                border: none;
+            }
+
+            .no-print {
+                display: none;
+            }
+
+            @@page {
+                margin: 0;
+                size: A4 portrait;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="no-print"><button class="btn" onclick="window.print()">🖨️ طباعة الشهادة</button></div>
+
+    <div class="page">
+        <div class="border-black-outer">
+            <div class="border-green">
+                <div class="border-black-inner">
+                    <img src="~/Content/Images/logo.png" class="top-logo" onerror="this.style.display='none'">
+
+                    <h1 class="state-title">دولة فلسطين</h1>
+                    <img src="~/Content/Images/palestine-eagle.png" class="eagle-logo" onerror="this.style.display='none'">
+
+                    <h2 class="pba-title">نقابة المحامين الفلسطينيين</h2>
+                    <h2 class="cert-title">إجازة محاماة رقم ( <span class="cert-number">@Model.MembershipNo</span> )</h2>
+
+                    <div class="content-body">
+                        بناءً على إتمام متطلبات الحصول على إجازة ممارسة مهنة المحاماة حسب القوانين
+                        والأنظمة المتبعة فقد قرر مجلس نقابة المحامين الفلسطينيين بجلسته
+                        رقم / <span class="dotted-line" style="min-width:60px">@Model.SessionNo</span> المنعقدة بتاريخ / <span class="dotted-line">@Model.SessionDate.ToString("yyyy/MM/dd")</span>
+                        <br>منح الأستاذ/ة <span class="dotted-line" style="min-width:350px">@Model.ArabicName</span>
+                        <br>هوية رقم / <span class="dotted-line">@Model.NationalId</span> تاريخ الميلاد / <span class="dotted-line">@Model.BirthDate.ToString("yyyy/MM/dd")</span>
+                        <br>إجازة ممارسة مهنة المحاماة في فلسطين ومع كل ما يترتب على منح
+                        هذه الإجازة من حقوق وإمتيازات وإلتزامات وواجبات بمقتضى قانون
+                        المحامين النظاميين الفلسطينيين رقم (3) لسنة (1999م) وتعديلاته
+                        وسائر القوانين والأنظمة سارية المفعول.
+                    </div>
+
+                    <div class="footer-text">صدرت عن مجلس نقابة المحامين الفلسطينيين - مركز غزة</div>
+
+                    <div class="reg-date">
+                        تاريخ التسجيل في السجل العام ـ سجل المحامين الأساتذة المزاولين: <span class="dotted-line">@Model.PracticeStartDate.ToString("yyyy/MM/dd")</span>
+                    </div>
+
+                    <div class="bottom-section">
+                        <div class="sig-block">
+                            <div class="sig-title">@Model.SignatoryTitle</div>
+                            <div class="sig-name">المستشار / @Model.SignatoryName</div>
+                        </div>
+                        <div class="qr-code" id="qrcode"></div>
+                    </div>
+
+                    <img src="~/Content/Images/logo.png" class="bottom-logo" onerror="this.style.display='none'">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.onload = function () {
+            var verificationUrl = window.location.origin + "/Verify/Advocate/" + "@Model.MembershipNo";
+            new QRCode(document.getElementById("qrcode"), { text: verificationUrl, width: 90, height: 90, colorDark: "#000", colorLight: "#fff" });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+﻿@model IEnumerable<BarManagementSystem_v2.Models.UserType>
+@{
+    ViewBag.Title = "إدارة أنواع الصلاحيات (الأدوار)";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid pt-4 px-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="mb-1 text-primary fw-bold"><i class="bi bi-shield-lock-fill me-2"></i> @ViewBag.Title</h4>
+            <p class="text-muted small mb-0">إضافة وتعديل المسميات الوظيفية للموظفين.</p>
+        </div>
+        <button type="button" class="btn btn-primary fw-bold shadow-sm" onclick="openModal(0, '', '')">
+            <i class="bi bi-plus-circle me-1"></i> إضافة مسمى وظيفي
+        </button>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4" style="width: 10%;">#</th>
+                            <th style="width: 35%;">المسمى الوظيفي (عربي)</th>
+                            <th style="width: 30%;">الاسم البرمجي (إنجليزي)</th>
+                            <th class="text-end pe-4" style="width: 25%;">الإجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="ps-4 fw-bold text-muted">@item.Id</td>
+                                <td class="fw-bold text-dark fs-5">@item.NameArabic</td>
+                                <td class="font-monospace text-secondary">@item.NameEnglish</td>
+                                <td class="text-end pe-4">
+                                    <button class="btn btn-sm btn-outline-primary me-1" onclick="openModal(@item.Id, '@item.NameArabic', '@item.NameEnglish')">
+                                        <i class="bi bi-pencil-square"></i> تعديل
+                                    </button>
+                                    @if (item.NameEnglish != "Admin")
+                                    {
+                                        using (Html.BeginForm("Delete", "UserTypes", FormMethod.Post, new { @class = "d-inline", onsubmit = "return confirm('هل أنت متأكد من حذف هذا المسمى الوظيفي؟');" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> حذف</button>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <button class="btn btn-sm btn-outline-secondary" disabled title="لا يمكن حذف مدير النظام الأساسي"><i class="bi bi-shield-shaded"></i> أساسي</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        @if (!Model.Any())
+                        {
+                            <tr><td colspan="4" class="text-center py-4 text-muted">لا يوجد مسميات وظيفية.</td></tr>
+}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="dataModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fw-bold" id="modalTitle">إضافة مسمى وظيفي جديد</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            @using (Html.BeginForm("Save", "UserTypes", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="recordId" name="id" value="0" />
+
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">المسمى الوظيفي (عربي)</label>
+                        <input type="text" id="recordNameArabic" name="nameArabic" class="form-control form-control-lg" placeholder="مثال: محاسب، موظف تسجيل..." required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">الاسم البرمجي (إنجليزي)</label>
+                        <input type="text" id="recordNameEnglish" name="nameEnglish" class="form-control form-control-lg text-start font-monospace" placeholder="مثال: Accountant" required dir="ltr" />
+                        <small class="text-muted">يُفضل كتابته بحروف إنجليزية بدون مسافات.</small>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-primary fw-bold px-4">حفظ البيانات</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function openModal(id, nameAr, nameEn) {
+            document.getElementById('recordId').value = id;
+            document.getElementById('recordNameArabic').value = nameAr;
+            document.getElementById('recordNameEnglish').value = nameEn;
+            document.getElementById('modalTitle').innerText = id == 0 ? 'إضافة مسمى وظيفي جديد' : 'تعديل المسمى الوظيفي';
+            new bootstrap.Modal(document.getElementById('dataModal')).show();
+        }
+    </script>
+}
